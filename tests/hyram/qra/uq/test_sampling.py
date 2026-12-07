@@ -1,598 +1,335 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
-import unittest
 from copy import deepcopy
+import unittest
 
 import numpy as np
+from scipy.stats.qmc import LatinHypercube
 
 from hyram.qra.uq import sampling
 from hyram.qra.uq import distributions
+
+
+
+num_samples = 3
+random_seed = 1234
+dummy_mixed_variables = [
+    distributions.ConstantInput(
+        name='input1',
+        value=5
+    ),
+    distributions.UncertainInput(
+        name='input2',
+        distribution_type='normal',
+        parameters={
+            'mean': 10,
+            'std_deviation': 2
+        }
+    ),
+    distributions.UQMultiInput(
+        name='input3',
+        inputs=[
+            distributions.UncertainInput(
+                name='subinput1',
+                distribution_type='normal',
+                parameters={
+                    'mean': 1500,
+                    'std_deviation': 100
+                }
+            ),
+            distributions.ConstantInput(
+                name='subinput2',
+                value=2000
+            ),
+        ]
+    ),
+    distributions.UQMultiInput(
+        name='input3', # intentionally repeated to test duplicate handling
+        quantity=2,
+        inputs=[
+            distributions.UncertainInput(
+                name='subinput3',
+                distribution_type='normal',
+                parameters={
+                    'mean': 1000,
+                    'std_deviation': 50
+                }
+            )
+        ]
+    )
+]
+
 
 class SamplingTestCase(unittest.TestCase):
     """Class for unit tests of sampling module"""
 
     def setUp(self):
         """ function to specify common sampling inputs """
-        self.parameters = {}
-        self.parameters['var_a1'] = \
-            distributions.NormalDistribution(name='var_a1',
-                                           mean=.5,
-                                           std_deviation=2,
-                                           uncertainty_type='aleatory')
-        self.parameters['var_a2'] = \
-            distributions.NormalDistribution(name='var_a2',
-                                           mean=.57,
-                                           std_deviation=1,
-                                           uncertainty_type='aleatory')
-        self.parameters['var_e1'] = \
-            distributions.UniformDistribution(name='var_e1',
-                                            lower_bound=0,
-                                            upper_bound=1,
-                                            uncertainty_type='epistemic')
-        self.parameters['var_e2'] = \
-            distributions.UniformDistribution(name='var_e2',
-                                            lower_bound=-1,
-                                            upper_bound=3,
-                                            uncertainty_type='epistemic')
-        self.parameters['var_e3'] = \
-            distributions.NormalDistribution(name='var_e3',
-                                           mean=.5,
-                                           std_deviation=4,
-                                           uncertainty_type='epistemic')
-
-        self.parameters['var_d1'] = \
-            distributions.DeterministicCharacterization(name='var_d1',
-                                                        value=42)
-        self.num_aleatory_samples = 2
-        self.num_epistemic_samples = 3
-        self.random_seed = 123
-        self.uncertainty_study = sampling.UncertaintyStudy(
-            num_aleatory_samples=self.num_aleatory_samples,
-            num_epistemic_samples=self.num_epistemic_samples,
-            random_seed=self.random_seed)
-
-        self.samples = {'sample1': np.array([1, 11, 2, 22, 3], dtype=float),
-                        'sample2': np.array([4, 44, 5, 55, 6], dtype=float)}
-
-    def test_get_parameter_names(self):
-        self.uncertainty_study.add_variables(self.parameters)
-        exp_parameter_names = ['var_d1', 'var_a1', 'var_a2',
-                               'var_e1', 'var_e2', 'var_e3']
-        test_parameter_names = self.uncertainty_study.get_parameter_names()
-
-        self.assertListEqual(test_parameter_names, exp_parameter_names)
-
-    def test_get_uncertain_parameter_names(self):
-        self.uncertainty_study.add_variables(self.parameters)
-        exp_parameter_names = ['var_a1', 'var_a2',
-                               'var_e1', 'var_e2', 'var_e3']
-        test_parameter_names = (
-            self.uncertainty_study.get_uncertain_parameter_names())
-
-        self.assertListEqual(test_parameter_names, exp_parameter_names)
-
-    def test_add_variables_check_keys(self):
-        self.uncertainty_study.add_variables(self.parameters)
-        exp_aleatory_keys = ['var_a1', 'var_a2']
-        exp_epistemic_keys = ['var_e1', 'var_e2', 'var_e3']
-        exp_deterministic_keys = ['var_d1']
-
-        self.assertListEqual(
-            list(self.uncertainty_study.aleatory_variables.keys()),
-            exp_aleatory_keys)
-        self.assertListEqual(
-            list(self.uncertainty_study.epistemic_variables.keys()),
-            exp_epistemic_keys)
-        self.assertListEqual(
-            list(self.uncertainty_study.deterministic_variables.keys()),
-            exp_deterministic_keys)
-
-    def test_add_variables_check_value_types(self):
-        self.uncertainty_study.add_variables(self.parameters)
-        exp_aleatory_types = [distributions.NormalDistribution] * 2
-        exp_epistemic_types = [distributions.UniformDistribution,
-                               distributions.UniformDistribution,
-                               distributions.NormalDistribution]
-        exp_deterministic_types = [distributions.DeterministicCharacterization]
-        self.assertListEqual(
-            [type(aleatory_var) for aleatory_var
-             in self.uncertainty_study.aleatory_variables.values()],
-            exp_aleatory_types)
-        self.assertListEqual(
-            [type(epistemic_var) for epistemic_var
-             in self.uncertainty_study.epistemic_variables.values()],
-            exp_epistemic_types)
-        self.assertListEqual(
-            [type(deterministic_var) for deterministic_var
-             in self.uncertainty_study.deterministic_variables.values()],
-            exp_deterministic_types)
-
-    def test_add_variables_bad_parameter(self):
-        study = sampling.UncertaintyStudy(
-            num_aleatory_samples=self.num_aleatory_samples,
-            num_epistemic_samples=self.num_epistemic_samples,
-            random_seed=self.random_seed)
-        bad_parameter = {'bad': 'not a distribution'}
-        parameters_w_bad = deepcopy(self.parameters)
-        parameters_w_bad.update(bad_parameter)
-
-        with self.assertRaises(ValueError) as error_msg:
-            study.add_variables(parameters_w_bad)
-
-        self.assertEqual(str(error_msg.exception),
-                         'input parameter bad must be specified as ' +
-                         'uncertainty distribution or as deterministic')
-
-    def test_check_unique_var_names_aleatory_w_epistemic(self):
-        var1 = distributions.NormalDistribution(name='var',
-                                                mean=.5,
-                                                std_deviation=2,
-                                                uncertainty_type='aleatory')
-        var2 = distributions.NormalDistribution(name='var',
-                                                mean=.5,
-                                                std_deviation=2,
-                                                uncertainty_type='epistemic')
-
-        with self.assertRaises(ValueError) as error_msg:
-            self.uncertainty_study.add_variables(
-                {'var_a1': var1,
-                 'var_e1': var2})
-        self.assertEqual(str(error_msg.exception),
-                         r"{'var'} uncertain variables specified for " +
-                         "both uncertainty types")
-
-    def test_check_unique_var_names_uncertain_w_deterministic(self):
-        var1 = distributions.NormalDistribution(name='var',
-                                                mean=.5,
-                                                std_deviation=2,
-                                                uncertainty_type='aleatory')
-        var2 = distributions.DeterministicCharacterization(name='var',
-                                                           value=.5)
-
-        with self.assertRaises(ValueError) as error_msg:
-            self.uncertainty_study.add_variables(
-                {'var_a1': var1,
-                 'var_d1': var2})
-        self.assertEqual(str(error_msg.exception),
-                         r"{'var'} variables specified for both uncertain " +
-                         "and deterministic")
-
-    def test_check_distribution_and_sample_size_no_dist(self):
-        var_a1 = distributions.NormalDistribution(name='var_a1',
-                                                mean=.5,
-                                                std_deviation=2,
-                                                uncertainty_type='aleatory')
-        var_e1 = distributions.NormalDistribution(name='var_e1',
-                                                mean=.5,
-                                                std_deviation=2,
-                                                uncertainty_type='epistemic')
-        random_study = sampling.RandomStudy(
-            num_aleatory_samples=1,
-            num_epistemic_samples=1,
-            random_seed=self.random_seed)
-
-        with self.assertRaises(ValueError) as error_msg:
-            study = deepcopy(random_study)
-            study.add_variables({'var_a1': var_a1})
-        self.assertEqual(str(error_msg.exception),
-                         'A number of epistemic samples is defined ' +
-                         'without epistemic variables')
-
-        with self.assertRaises(ValueError) as error_msg:
-            study = deepcopy(random_study)
-            study.add_variables({'var_e1': var_e1})
-        self.assertEqual(str(error_msg.exception),
-                         'A number of aleatory samples is defined ' +
-                         'without aleatory variables')
-
-    def test_check_distribution_and_sample_size_no_sample_size(self):
-        var_a1 = distributions.NormalDistribution(name='var_a1',
-                                                mean=.5,
-                                                std_deviation=2,
-                                                uncertainty_type='aleatory')
-        var_e1 = distributions.NormalDistribution(name='var_e1',
-                                                mean=.5,
-                                                std_deviation=2,
-                                                uncertainty_type='epistemic')
-
-        random_study_no_aleatory = sampling.RandomStudy(
-            num_aleatory_samples=0,
-            num_epistemic_samples=1,
-            random_seed=self.random_seed)
-
-        random_study_no_epistemic = sampling.RandomStudy(
-            num_aleatory_samples=1,
-            num_epistemic_samples=0,
-            random_seed=self.random_seed)
-
-        with self.assertRaises(ValueError) as error_msg:
-            random_study_no_aleatory.add_variables({'var_a1': var_a1,
-                                                    'var_e1': var_e1})
-        self.assertEqual(str(error_msg.exception),
-                         'Aleatory variables are defined without ' +
-                         'a number of aleatory samples')
-
-        with self.assertRaises(ValueError) as error_msg:
-            random_study_no_epistemic.add_variables({'var_a1': var_a1,
-                                                     'var_e1': var_e1})
-        self.assertEqual(str(error_msg.exception),
-                         'Epistemic variables are defined without ' +
-                         'a number of epistemic samples')
-
-    def test_check_distribution_if_samples_present(self):
-        var_a1 = distributions.NormalDistribution(name='var_a1',
-                                                mean=.5,
-                                                std_deviation=2,
-                                                uncertainty_type='aleatory')
-        var_e1 = distributions.NormalDistribution(name='var_e1',
-                                                mean=.5,
-                                                std_deviation=2,
-                                                uncertainty_type='epistemic')
-        uncertainty_study = sampling.UncertaintyStudy(
-            num_aleatory_samples=1,
-            num_epistemic_samples=1,
-            random_seed=self.random_seed)
-
-        with self.assertRaises(ValueError) as error_msg:
-            study = deepcopy(uncertainty_study)
-            study.add_variables({'var_a1': var_a1})
-        self.assertEqual(str(error_msg.exception),
-                         'A number of epistemic samples is defined ' +
-                         'without epistemic variables')
-
-        with self.assertRaises(ValueError) as error_msg:
-            study = deepcopy(uncertainty_study)
-            study.add_variables({'var_e1': var_e1})
-        self.assertEqual(str(error_msg.exception),
-                         'A number of aleatory samples is defined ' +
-                         'without aleatory variables')
-
-    def test_add_variable_name_default(self):
-        var_a1 = distributions.NormalDistribution(name='var_a1',
-                                                mean=.5,
-                                                std_deviation=2,
-                                                uncertainty_type='aleatory')
-        exp_var_dict = {'var_a1': var_a1}
-        self.uncertainty_study.add_variable_name(
-            var_a1, self.uncertainty_study.aleatory_variables)
-        self.assertDictEqual(self.uncertainty_study.aleatory_variables,
-                             exp_var_dict)
-
-    def test_add_variable_name_duplicate(self):
-        var_a1 = distributions.NormalDistribution(
-            name='var_a1',
-            mean=.5,
-            std_deviation=2,
-            uncertainty_type='aleatory')
-        var_a1_repeat = distributions.UniformDistribution(
-            name='var_a1',
-            lower_bound=0,
-            upper_bound=1,
-            uncertainty_type='aleatory')
-        self.uncertainty_study.add_variable_name(
-            var_a1, self.uncertainty_study.aleatory_variables)
-        with self.assertRaises(ValueError) as error_msg:
-            self.uncertainty_study.add_variable_name(
-            var_a1_repeat, self.uncertainty_study.aleatory_variables)
-        self.assertEqual(str(error_msg.exception),
-                         'Two variables with same name')
-
-    def test_generate_lhs_samples(self):
-        num_variables = 3
-        num_samples = 4
-        test_lhs_samples = self.uncertainty_study.generate_lhs_samples(
-            num_variables, num_samples)
-        exp_lhs_sample_size = num_variables * num_samples
-        exp_lhs_sample_shape = (4, 3)
-        self.assertEqual(np.size(np.unique(test_lhs_samples)),
-                         exp_lhs_sample_size)
-        self.assertEqual(np.shape(test_lhs_samples),
-                         exp_lhs_sample_shape)
-
-    def test_add_aleatory_samples_to_sample_sheet_no_epistemic(self):
-        uncertainty_study = deepcopy(self.uncertainty_study)
-        uncertainty_study.num_epistemic_samples = 0
-        uncertainty_study.add_aleatory_samples_to_sample_sheet(self.samples)
-        test_sample_sheet_values = list(
-            self.uncertainty_study.sample_sheet.values())
-        exp_sample_sheet_values = list(self.samples.values())
-
-        self.assertTrue(all(
-            [np.allclose(test_sample, exp_sample) for (test_sample, exp_sample)
-             in zip(test_sample_sheet_values, exp_sample_sheet_values)]))
-
-    def test_add_aleatory_samples_to_sample_sheet_w_epistemic(self):
-        self.uncertainty_study.add_aleatory_samples_to_sample_sheet(
-            self.samples)
-        exp_sample_sheet = {
-            'sample1': np.array([1, 11, 2, 22, 3,
-                                 1, 11, 2, 22, 3,
-                                 1, 11, 2, 22, 3], dtype=float),
-            'sample2': np.array([4, 44, 5, 55, 6,
-                                 4, 44, 5, 55, 6,
-                                 4, 44, 5, 55, 6], dtype=float)}
-        test_sample_sheet_values = list(
-            self.uncertainty_study.sample_sheet.values())
-        exp_sample_sheet_values = list(exp_sample_sheet.values())
-
-        self.assertTrue(all(
-            [np.allclose(test_sample, exp_sample) for (test_sample, exp_sample)
-             in zip(test_sample_sheet_values, exp_sample_sheet_values)]))
-
-    def test_add_epistemic_samples_to_sample_sheet_no_aleatory(self):
-        uncertainty_study = deepcopy(self.uncertainty_study)
-        uncertainty_study.num_aleatory_samples = 0
-        uncertainty_study.add_epistemic_samples_to_sample_sheet(self.samples)
-        test_sample_sheet_values = list(
-            self.uncertainty_study.sample_sheet.values())
-        exp_sample_sheet_values = list(self.samples.values())
-
-        self.assertTrue(all(
-            [np.allclose(test_sample, exp_sample) for (test_sample, exp_sample)
-             in zip(test_sample_sheet_values, exp_sample_sheet_values)]))
-
-    def test_add_epistemic_samples_to_sample_sheet_w_aleatory(self):
-        self.uncertainty_study.add_epistemic_samples_to_sample_sheet(
-            self.samples)
-        exp_sample_sheet = {
-            'sample1': np.array([1, 1, 11, 11, 2, 2, 22, 22, 3, 3],
-                                dtype=float),
-            'sample2': np.array([4, 4, 44, 44, 5, 5, 55, 55, 6, 6],
-                                dtype=float)}
-        test_sample_sheet_values = list(
-            self.uncertainty_study.sample_sheet.values())
-        exp_sample_sheet_values = list(exp_sample_sheet.values())
-
-        self.assertTrue(all(
-            [np.allclose(test_sample, exp_sample) for (test_sample, exp_sample)
-             in zip(test_sample_sheet_values, exp_sample_sheet_values)]))
-
-    def test_add_deterministic_values_to_sample_sheet(self):
-        num_samples = 3
-        det_dist1 = distributions.DeterministicCharacterization(
-            name='var_d1', value=42)
-        det_dist2 = distributions.DeterministicCharacterization(
-            name='var_d2', value=43)
-        det_variables = {'var_d1': det_dist1, 'var_d2': det_dist2}
-        self.uncertainty_study.add_deterministic_values_to_sample_sheet(
-            det_variables, num_samples)
-        exp_sample_sheet = {
-            'var_d1': np.array([42, 42, 42], dtype=float),
-            'var_d2': np.array([43, 43, 43], dtype=float)}
-        test_sample_sheet_values = list(
-            self.uncertainty_study.sample_sheet.values())
-        exp_sample_sheet_values = list(exp_sample_sheet.values())
-
-        self.assertTrue(all(
-            [np.allclose(test_sample, exp_sample) for (test_sample, exp_sample)
-             in zip(test_sample_sheet_values, exp_sample_sheet_values)]))
-
-    def test_calc_total_num_uncertain_variables(self):
-        self.uncertainty_study.add_variables(self.parameters)
-        test_total_num_uncertain_variables = (
-            self.uncertainty_study.calc_total_num_uncertain_variables())
-        exp_total_num_uncertain_variables = (
-            self.num_aleatory_samples + self.num_epistemic_samples)
-
-        self.assertEqual(test_total_num_uncertain_variables,
-                         exp_total_num_uncertain_variables)
-
-    def test_calc_num_variables(self):
-        test_dict = {'a': 1, 'b': 2, 'c': 3}
-        test_num_variables = self.uncertainty_study.calc_num_variables(
-            test_dict)
-        exp_num_variables = 3
-
-        self.assertEqual(test_num_variables, exp_num_variables)
-
-    def test_get_total_double_loop_sample_size_default(self):
-        test_sample_size = (
-            self.uncertainty_study.get_total_double_loop_sample_size())
-        exp_sample_size = (self.num_aleatory_samples
-                         * self.num_epistemic_samples)
-
-        self.assertEqual(test_sample_size, exp_sample_size)
-
-    def test_get_total_double_loop_sample_size_no_epistemic(self):
-        uncertainty_study = deepcopy(self.uncertainty_study)
-        uncertainty_study.num_epistemic_samples = 0
-        test_sample_size = (
-            uncertainty_study.get_total_double_loop_sample_size())
-        exp_sample_size = self.num_aleatory_samples
-
-        self.assertEqual(test_sample_size, exp_sample_size)
-
-    def test_lhsstudy_collect_samples(self):
-        self.lhs_study = sampling.LHSStudy(
-            num_aleatory_samples=self.num_aleatory_samples,
-            num_epistemic_samples=self.num_epistemic_samples,
-            random_seed=self.random_seed)
-        parameters = deepcopy(self.parameters)
-        del parameters['var_d1']
-        self.lhs_study.add_variables(parameters)
-        num_samples = 3
-        test_samples = self.lhs_study.collect_samples(
-            parameters, num_samples)
-        exp_samples_keys = ['var_a1', 'var_a2', 'var_e1', 'var_e2', 'var_e3']
-
-        self.assertEqual(list(test_samples.keys()), exp_samples_keys)
-        self.assertEqual(len(test_samples['var_a1']), num_samples)
-
-    def test_lhs_random_seed_specification(self):
-        """unit test for random seed specification"""
-        samples = 5
-        seed_1 = 123
-        seed_2 = 321
-        test_study_1 = sampling.LHSStudy(num_aleatory_samples=samples,
-                                         num_epistemic_samples=samples,
-                                         random_seed=seed_1)
-
-        test_study_1.add_variables(input_parameters=self.parameters)
-        study_samples_1 = test_study_1.create_variable_sample_sheet()
-
-        test_study_2 = sampling.LHSStudy(num_aleatory_samples=samples,
-                                         num_epistemic_samples=samples,
-                                         random_seed=seed_1)
-        test_study_2.add_variables(input_parameters=self.parameters)
-        study_samples_2 = test_study_2.create_variable_sample_sheet()
-
-        test_study_3 = sampling.LHSStudy(num_aleatory_samples=samples,
-                                         num_epistemic_samples=samples,
-                                         random_seed=seed_2)
-        test_study_3.add_variables(input_parameters=self.parameters)
-        study_samples_3 = test_study_3.create_variable_sample_sheet()
-
-        self.assertIsNone(np.testing.assert_array_equal(
-            study_samples_1['var_a1'], study_samples_2['var_a1']))
-        self.assertIsNone(np.testing.assert_array_equal(
-            study_samples_1['var_e1'], study_samples_2['var_e1']))
-
-        with self.assertRaises(Exception):
-            np.testing.assert_array_equal(
-                study_samples_1['var_a2'], study_samples_3['var_a2'])
-
-        with self.assertRaises(Exception):
-            np.testing.assert_array_equal(
-                study_samples_1['var_e2'], study_samples_3['var_e2'])
-
-
-class RandomStudyTestCase(unittest.TestCase):
-    """Class for unit tests of RandomStudy object"""
-    def setUp(self):
-        self.parameters = {}
-        self.parameters['var_a1'] = \
-            distributions.NormalDistribution(name='var_a1',
-                                           mean=.5,
-                                           std_deviation=2,
-                                           uncertainty_type='aleatory')
-        self.parameters['var_a2'] = \
-            distributions.NormalDistribution(name='var_a2',
-                                           mean=.57,
-                                           std_deviation=1,
-                                           uncertainty_type='aleatory')
-        self.parameters['var_e1'] = \
-            distributions.UniformDistribution(name='var_e1',
-                                            lower_bound=0,
-                                            upper_bound=1,
-                                            uncertainty_type='epistemic')
-        self.parameters['var_e2'] = \
-            distributions.UniformDistribution(name='var_e2',
-                                            lower_bound=-1,
-                                            upper_bound=3,
-                                            uncertainty_type='epistemic')
-        self.parameters['var_e3'] = \
-            distributions.NormalDistribution(name='var_e3',
-                                           mean=.5,
-                                           std_deviation=4,
-                                           uncertainty_type='epistemic')
-
-        self.parameters['var_d1'] = \
-            distributions.DeterministicCharacterization(name='var_d1',
-                                                        value=42)
-        self.num_aleatory_samples = 2
-        self.num_epistemic_samples = 3
-        self.random_seed = 123
+        self.variables = [
+            distributions.UncertainInput(
+                name='uncinp1',
+                distribution_type='uniform',
+                parameters={'lower_bound': 0, 'upper_bound': 1}),
+            distributions.UncertainInput(
+                name='uncinp2',
+                distribution_type='normal',
+                parameters={'mean': 10, 'std_deviation': 2}),
+            distributions.ConstantInput(
+                name='coninp',
+                value=42),
+            distributions.UQMultiInput(
+                name='uqmultinp',
+                quantity=2,
+                inputs=[
+                    distributions.UncertainInput(
+                        name='sub_uncinp',
+                        distribution_type='beta',
+                        parameters={'a': 2, 'b': 0.2}),
+                    distributions.ConstantInput(
+                        name='sub_coninp',
+                        value=10)
+                ]
+            )
+        ]
+        self.num_samples = 3
+        self.random_seed = 1234
+        self.optimization_method = 'random-cd'
         self.random_study = sampling.RandomStudy(
-            num_aleatory_samples=self.num_aleatory_samples,
-            num_epistemic_samples=self.num_epistemic_samples,
+            sample_size=self.num_samples,
+            variables=self.variables,
             random_seed=self.random_seed)
+        self.lhs_study = sampling.LHSStudy(
+            sample_size=self.num_samples,
+            variables=self.variables,
+            random_seed=self.random_seed,
+            optimization=self.optimization_method)
 
-    def test_collect_samples(self):
-        parameters = deepcopy(self.parameters)
-        del parameters['var_d1']
-        self.random_study.add_variables(parameters)
-        num_samples = 3
-        test_samples = self.random_study.collect_samples(
-            parameters, num_samples)
-        exp_samples_keys = ['var_a1', 'var_a2', 'var_e1', 'var_e2', 'var_e3']
+    def test_randomstudy_init(self):
+        """Check that the initialization routine succeeds for a
+        random study object
+        """
+        self.assertEqual(self.random_study.num_uncertain_variables, 3)
 
-        self.assertEqual(list(test_samples.keys()), exp_samples_keys)
-        self.assertEqual(len(test_samples['var_a1']), num_samples)
+    def test_lhsstudy_init(self):
+        """Check that the initialization routine succeeds for a
+        Latin hypercube study object
+        """
+        self.assertEqual(self.random_study.num_uncertain_variables, 3)
+        self.assertTrue(isinstance(self.lhs_study.lhs_sampler,
+                                   LatinHypercube))
 
-    def test_create_variable_sample_sheet_general_format(self):
-        self.random_study.add_variables(input_parameters=self.parameters)
-        test_samples = self.random_study.create_variable_sample_sheet()
+    def test_lhsstudy_init_optimization_method_reset(self):
+        """Check that the optimization method is reset to None if
+        only one uncertain variable is given
+        """
+        lhs_study = sampling.LHSStudy(
+            sample_size=self.num_samples,
+            variables=[self.variables[0]],
+            random_seed=self.random_seed,
+            optimization=self.optimization_method)
+        self.assertEqual(lhs_study.optimization, None)
 
-        self.assertTrue(isinstance(test_samples, dict))
-        self.assertEqual(len(test_samples), 6)
+    def test_check_variable_types_bad_type(self):
+        """Check that the proper error is raised when an invalid type
+        is passed to a study object
+        """
+        bad_variables = deepcopy(self.variables)
+        bad_variables.append(4)
+        with self.assertRaises(TypeError) as error_msg:
+            sampling.UncertaintyStudy(
+                sample_size=self.num_samples,
+                variables=bad_variables)
 
-    def test_create_variable_sample_sheet_sample_size(self):
-        self.random_study.add_variables(input_parameters=self.parameters)
-        test_samples = self.random_study.create_variable_sample_sheet()
-        sample_lens = [len(var) for var in test_samples.values()]
-        exp_lens = [self.num_aleatory_samples*self.num_epistemic_samples] * 6
+        self.assertIn(
+            "All study variables must be a ConstantInput, UncertainInput, ",
+            str(error_msg.exception))
 
-        self.assertEqual(sample_lens, exp_lens)
+    def test_generate_samples_constant(self):
+        """Check that the samples from a constant input are indeed constant
+        """
+        constant_var = distributions.ConstantInput(
+            name='test var',
+            value=1.234)
+        study = sampling.RandomStudy(
+            sample_size=self.num_samples,
+            variables=[constant_var],
+            random_seed=self.random_seed
+        )
+        self.assertTrue((np.array(study.samples) == 1.234).all())
 
-    def test_create_variable_sample_sheet_aleatory_format(self):
-        self.random_study.add_variables(input_parameters=self.parameters)
-        test_samples = self.random_study.create_variable_sample_sheet()
+    def test_generate_samples_trunc_normal(self):
+        """Check that the bounding for truncated normal distributions
+        works correctly in a sampling study
+        """
+        uncertain_var = distributions.UncertainInput(
+            name='test var',
+            distribution_type='trunc_normal',
+            parameters={'mean': 0.5, 'std_deviation': 0.3,
+                        'lower_bound': 0.3, 'upper_bound': 0.7})
+        study = sampling.RandomStudy(
+            sample_size=self.num_samples,
+            variables=[uncertain_var],
+            random_seed=self.random_seed
+        )
 
-        self.assertEqual(test_samples['var_a2'][0],
-                         test_samples['var_a2'][self.num_aleatory_samples])
-        self.assertNotEqual(test_samples['var_a2'][0],
-                            test_samples['var_a2'][self.num_aleatory_samples-1])
-        self.assertEqual(len(np.unique(test_samples['var_a2'])),
-                         self.num_aleatory_samples)
+        self.assertTrue((np.array(study.samples) > 0.3).all())
+        self.assertTrue((np.array(study.samples) < 0.7).all())
 
-    def test_create_variable_sample_sheet_epistemic_format(self):
-        self.random_study.add_variables(input_parameters=self.parameters)
-        test_samples = self.random_study.create_variable_sample_sheet()
+    def test_generate_samples_trunc_lognormal(self):
+        """Check that the bounding for truncated lognormal distributions
+        works correctly in a sampling study
+        """
+        uncertain_var = \
+            distributions.UncertainInput(
+                name='test var',
+                distribution_type='trunc_lognormal',
+                parameters={'mu': -0.3, 'sigma': 0.3,
+                            'lower_bound': 0.4, 'upper_bound': 1.2})
+        study = sampling.RandomStudy(
+            sample_size=self.num_samples,
+            variables=[uncertain_var],
+            random_seed=self.random_seed
+        )
 
-        self.assertEqual(test_samples['var_e3'][0],
-                         test_samples['var_e3'][self.num_aleatory_samples-1])
-        self.assertNotEqual(test_samples['var_e3'][0],
-                            test_samples['var_e3'][self.num_aleatory_samples])
-        self.assertEqual(len(np.unique(test_samples['var_e2'])),
-                         self.num_epistemic_samples)
+        self.assertTrue((np.array(study.samples) > .4).all())
+        self.assertTrue((np.array(study.samples) < 1.2).all())
 
-    def test_create_variable_sample_sheet_deterministic_format(self):
-        self.random_study.add_variables(input_parameters=self.parameters)
-        test_samples = self.random_study.create_variable_sample_sheet()
-        exp_samples = np.ones(6) * 42
+    def test_randomstudy_generate_samples_regression(self):
+        """Check that the expected sampled list is returned in the expected
+        format for the given random seed number
+        """
+        study = deepcopy(self.random_study)
+        exp_samples = [
+            [0.1915194503788923, 0.6221087710398319, 0.4377277390071145],
+            [10.942870327464986, 7.618048610587071, 12.865413936852194],
+            [42.0, 42.0, 42.0],
+            [[0.8873046712837844, 0.9970903713508311],
+             [0.90171425801262, 0.3107837491261674],
+             [0.9983052483824809, 0.9733471600678182]],
+            [[10.0, 10.0],
+             [10.0, 10.0],
+             [10.0, 10.0]]
+        ]
 
-        self.assertTrue(np.allclose(test_samples['var_d1'], exp_samples))
+        for i in range(len(exp_samples)):
+            np.testing.assert_almost_equal(
+                study.samples[i], exp_samples[i])
 
-    def test_monte_carlo_random_seed_specification(self):
-        """unit test for random seed specification"""
-        samples = 5
-        seed_1 = 123
-        seed_2 = 321
-        test_study_1 = sampling.RandomStudy(
-            num_aleatory_samples=samples,
-            num_epistemic_samples=samples,
-            random_seed=seed_1)
+    def test_lhsstudy_generate_samples_regression(self):
+        """Check that the expected sampled list is returned in the expected
+        format for the given random seed number
+        """
+        study = deepcopy(self.lhs_study)
+        exp_samples = [
+            [0.3411000777672859, 0.2461025253788186, 0.919411235582405],
+            [7.465817474307175, 11.71239478741146, 10.806145580152037],
+            [42.0, 42.0, 42.0],
+            [[0.4815109572901507, 0.9999995945429238],
+             [0.9782563681943893, 0.9970793187666535],
+             [0.8784468922636963, 0.9992871905519322]],
+            [[10.0, 10.0],
+             [10.0, 10.0],
+             [10.0, 10.0]]
+        ]
 
-        test_study_1.add_variables(input_parameters=self.parameters)
-        study_samples_1 = test_study_1.create_variable_sample_sheet()
+        for i in range(len(exp_samples)):
+            np.testing.assert_almost_equal(
+                study.samples[i], exp_samples[i])
 
-        test_study_2 = sampling.RandomStudy(num_aleatory_samples=samples,
-                                            num_epistemic_samples=samples,
-                                            random_seed=seed_1)
-        test_study_2.add_variables(input_parameters=self.parameters)
-        study_samples_2 = test_study_2.create_variable_sample_sheet()
 
-        test_study_3 = sampling.RandomStudy(num_aleatory_samples=samples,
-                                            num_epistemic_samples=samples,
-                                            random_seed=seed_2)
-        test_study_3.add_variables(input_parameters=self.parameters)
-        study_samples_3 = test_study_3.create_variable_sample_sheet()
+class TestGetInputsPerSample(unittest.TestCase):
+    """
+    Tests for get_inputs_per_sample function
+    """
+    def test_get_inputs_per_sample_basic(self):
+        """
+        Check that the proper inputs are parsed from a list of samples
+        for basic parameters
+        """
+        study = sampling.RandomStudy(
+            sample_size=num_samples,
+            variables=dummy_mixed_variables,
+            random_seed=random_seed)
+        test_inputs_per_sample = sampling.get_inputs_per_sample(study)
+        exp_input1_val = 5
+        exp_keys = ['input1', 'input2', 'input3']
 
-        self.assertTrue(np.allclose(
-            study_samples_1['var_a1'], study_samples_2['var_a1']))
-        self.assertTrue(np.allclose(
-            study_samples_1['var_e1'], study_samples_2['var_e1']))
+        self.assertEqual(test_inputs_per_sample[0]['input1'], exp_input1_val)
+        self.assertEqual(len(test_inputs_per_sample), num_samples)
+        self.assertListEqual(list(test_inputs_per_sample[0].keys()),
+                             exp_keys)
 
-        with self.assertRaises(Exception):
-            np.testing.assert_array_equal(
-                study_samples_1['var_a2'], study_samples_3['var_a2'])
+    def test_get_inputs_per_sample_multiinput_handling(self):
+        """
+        Check that the proper inputs are parsed from a list of samples
+        for UQMultiInput parameters
+        """
+        study = sampling.RandomStudy(
+            sample_size=num_samples,
+            variables=dummy_mixed_variables,
+            random_seed=random_seed)
+        test_inputs_per_sample = sampling.get_inputs_per_sample(study)
+        test_input3 = test_inputs_per_sample[0]['input3']
+        exp_input3_keys = ['subinput1', 'subinput2', 'subinput3']
+        exp_input3_lens = [1, 1, 2]
+        exp_input3_subinput2_val = [2000]
 
-        with self.assertRaises(Exception):
-            np.testing.assert_array_equal(
-                study_samples_1['var_e2'], study_samples_3['var_e2'])
+        self.assertListEqual(list(test_input3.keys()),
+                             exp_input3_keys)
+        self.assertListEqual(
+            [len(subinput) for subinput in test_input3.values()],
+            exp_input3_lens)
+        self.assertEqual(test_input3['subinput2'], exp_input3_subinput2_val)
+
+
+class TestCreateStudy(unittest.TestCase):
+    """
+    Tests for create_study function
+    """
+    def test_create_study_basic(self):
+        """Check that the proper study object is created with the correct
+        number of samples
+        """
+        test_study_random = sampling.create_study(
+            study_type='random',
+            variables=dummy_mixed_variables,
+            num_samples=num_samples
+        )
+
+        test_study_lhs = sampling.create_study(
+            study_type='lhs',
+            variables=dummy_mixed_variables,
+            num_samples=num_samples
+        )
+
+        self.assertTrue(isinstance(test_study_random, sampling.RandomStudy))
+        self.assertTrue(isinstance(test_study_lhs, sampling.LHSStudy))
+
+    def test_create_study_complex(self):
+        """Check that the proper study object with correct attributes is
+        created when the optional arguments are used
+        """
+        test_study1 = sampling.create_study(
+            study_type='lhs',
+            num_samples=num_samples,
+            variables=dummy_mixed_variables,
+            random_seed=random_seed,
+            optimization_method='random-cd'
+        )
+
+        test_study2 = sampling.create_study(
+            study_type='lhs',
+            num_samples=1,
+            variables=dummy_mixed_variables[:2],  # only one ConstantInput and UncertainInput
+            random_seed=random_seed,
+            optimization_method='random-cd'
+        )
+
+        self.assertEqual(test_study1.optimization, 'random-cd')
+        self.assertEqual(test_study1.random_seed, random_seed)
+        self.assertEqual(test_study2.optimization, None)
+        self.assertEqual(test_study2.random_seed, random_seed)

@@ -1,12 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
-
-import copy
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import matplotlib.pyplot as plt
 from contourpy import contour_generator
@@ -14,285 +10,19 @@ import numpy as np
 from scipy import integrate, optimize
 import scipy.constants as const
 
-from ._fuel_props import FuelProperties
-from ._notional_nozzle import NotionalNozzle
-from ._comps import NozzleFlow
+from ._therm import FuelProperties
 from ._plots import plot_contour
-
-
-class DevelopingFlow:
-    def __init__(self, fluid, orifice, ambient, mdot=None,
-                 theta0=0, x0=0, y0=0,
-                 lam=1.16, betaA=0.28,
-                 nn_conserve_momentum=True, nn_T='solve_energy',
-                 T_establish_min=-1,
-                 suppressWarnings=False, verbose=False):
-        '''
-        Engineering correlations to calculate the Gaussian profile boundary conditions for
-        the Jet and Flame models
-        '''
-        self.fluid = fluid
-        self.ambient = ambient
-        self._lam = lam
-        self._betaA = betaA
-        self.verbose = verbose
-        self._theta0, self.x0, self.y0 = theta0, x0, y0
-        self.T_establish_min = T_establish_min
-        self._nn_T = nn_T
-        self._nn_conserve_momentum = nn_conserve_momentum
-        S0 = 0 # S always starts at 0. x and y may start somewhere else.
-        Y0 = 1 # pure fluid
-        
-        # Orifice flow
-        self._orifice = orifice
-        if self.verbose:
-            print('solving for orifice flow... ', end='')
-        
-        self.orifice_flow = NozzleFlow(fluid, self.orifice, ambient.P, mdot, suppressWarnings) # plug node at orifice exit
-        self.fluid_orifice = self.orifice_flow.fluid
-        
-        self.mass_flow_rate = self.orifice_flow.mdot
-        if self.verbose:
-            print('done')
-        self.d0 = orifice.d
-        self.orifice_node = PlugNode(orifice.d*np.sqrt(orifice.Cd), self.fluid_orifice.v, self.fluid_orifice.rho,# diameter scaled to account for Cd
-                                     1, self.fluid_orifice.T, theta0, x0, y0, S0)
-
-        # Underexpanded jet (gets fluid to atmospheric pressure (if needed, otherwise retains same properties))
-        self.fluid_exp, self.orifice_exp = self._expand(ambient, nn_T, nn_conserve_momentum)
- 
-        # Initial entrainment and heating (if needed: warms fluid to good T for thermodynamics)
-        self.expanded_plug_node = self._dev_plug(self.fluid_exp, self.orifice_exp, ambient, Y0, theta0, x0, y0, S0,
-                                                 T_establish_min, betaA)
-
-        # Develop into established Gaussian profile from plug flow
-        self.initial_node = self.expanded_plug_node.establish(ambient, self.fluid_exp, lam)
-
-    @property
-    def lam(self):
-        return self._lam
-
-    @lam.setter
-    def lam(self, val):
-        self._lam = val
-        self.initial_node = self.expanded_plug_node.establish(self.ambient, self.fluid_exp, val)
-
-    @property
-    def betaA(self):
-        return self._betaA
-
-    @betaA.setter
-    def betaA(self, val):
-        self.expanded_plug_node = self._dev_plug(self.fluid_exp, self.orifice_exp, self.ambient,
-                                                 1, self.theta0, self.x0, self.y0, 0,
-                                                 self.T_establish_min, val)
-        self.initial_node = self.expanded_plug_node.establish(self.ambient, self.fluid_exp, self.lam)
-        self._betaA = val
-
-    @property
-    def theta0(self):
-        return self._theta0
-
-    @theta0.setter
-    def theta0(self, val):
-        self.orifice_node.theta = val
-        S_out = self.expanded_plug_node.S
-        x0, y0 = self.orifice_node.x, self.orifice_node.y
-        self.expanded_plug_node.x = x0 + S_out*np.cos(val)
-        self.expanded_plug_node.y = y0 + S_out*np.sin(val)
-        self.expanded_plug_node.theta = val
-        SE = self.initial_node.S - self.expanded_plug_node.S
-        self.initial_node.x = self.expanded_plug_node.x + SE*np.cos(val)
-        self.initial_node.y = self.expanded_plug_node.y + SE*np.sin(val)
-        self.initial_node.theta = val
-        self._theta0 = val
-
-    @property
-    def orifice(self):
-        return self._orifice
-
-    #todo: could probably improve orifice.setter - can likely redo _expand with less overhead - if notional nozzle models were modified
-    @orifice.setter
-    def orifice(self, new_orifice):
-        self.orifice_flow.orifice = new_orifice
-        self.mass_flow_rate = self.orifice_flow.mdot
-        self.fluid_orifice = self.orifice_flow.fluid
-        self._orifice = new_orifice
-        self.d0 = new_orifice.d
-        self.orifice_node = PlugNode(self.d0*np.sqrt(new_orifice.Cd), self.fluid_orifice.v, self.fluid_orifice.rho,# diameter scaled to account for Cd
-                                     1, self.fluid_orifice.T, self.theta0, self.x0, self.y0, 0)
-        # Underexpanded jet (if needed: gets fluid to atmospheric pressure)
-        self.fluid_exp, self.orifice_exp = self._expand(self.ambient, self._nn_T, self._nn_conserve_momentum)
-
-        # Initial entrainment and heating (if needed: warms fluid to good T for thermodynamics)
-        self.expanded_plug_node = self._dev_plug(self.fluid_exp, self.orifice_exp, self.ambient,
-                                                 1, self.theta0, self.x0, self.y0, 0,
-                                                 self.T_establish_min, self.betaA)
-
-        # Develop into established Gaussian profile from plug flow
-        self.initial_node = self.expanded_plug_node.establish(self.ambient, self.fluid_exp, self.lam)
-
-
-    def _expand(self, ambient, nn_T, nn_conserve_momentum):
-        '''
-        expands an underexpanded jet, if needed
-        '''
-        if self.fluid_orifice.P > ambient.P: # use notional nozzle model
-            if self.verbose:
-                print('solving for notional nozzle... ', end='')
-            nn = NotionalNozzle(self.orifice_flow, ambient)
-            g, o = nn.calculate(nn_T, nn_conserve_momentum)
-            if self.verbose:
-                print('done.')
-        else:
-            g, o = self.fluid_orifice, self.orifice
-        return g, o
-
-    def _dev_plug(self, fluid, orifice, ambient, Y0, theta0, x0, y0, S0,
-                  T_establish_min, betaA):
-        '''
-        zone of initial entrainment and heating (if needed)
-        conservation of energy and mass while air being entrained
-        '''
-        if fluid.T > T_establish_min:
-            plug_node = PlugNode(orifice.d, fluid.v, fluid.rho, Y0, fluid.T, theta0, x0, y0, S0)
-        else:
-            if self.verbose:
-                print('solving for zone of initial entrainment and heating... ', end='')
-            air_out = copy.copy(ambient)
-            air_out.update(T = T_establish_min, P = air_out.P)
-            fluid_out = copy.copy(fluid)
-            fluid_out.update(T = T_establish_min, P = fluid_out.P)
-            mdot_in = orifice.mdot(fluid)
-            h_in = fluid.therm.h(T = fluid.T, D = fluid.rho) + fluid.v**2/2 # assumes mdot_in is pure
-            h_air_in = ambient.therm.h(T = ambient.T, P = ambient.P)
-            h_air_out = air_out.therm.h(T = air_out.T, D = air_out.rho)
-            h_fluid_out = fluid_out.therm.h(T = fluid_out.T, D = fluid_out.rho)
-            def errH(Y):
-                h_out = (1-Y)*h_air_out + Y*h_fluid_out
-                rho_out = 1/((1-Y)/air_out.rho + Y/fluid_out.rho)
-                mdot_out = mdot_in + (1-Y)/Y*mdot_in # assumes mdot_in is pure
-                v_out = fluid.v*mdot_in/mdot_out # need to think about whether this is right
-                h_out = h_out + v_out**2/2
-                return mdot_in*h_in + (mdot_out - mdot_in)*h_air_in - mdot_out*h_out
-            Y = optimize.brentq(errH, 1.e-6, 1)
-            rho_out = 1/((1-Y)/air_out.rho + Y/fluid_out.rho)
-            mdot_out = mdot_in + (1-Y)/Y*mdot_in
-            v_out = fluid.v*mdot_in/mdot_out
-            E = betaA*np.sqrt(orifice.mdot(fluid)*fluid.v/ambient.rho)
-            S_out = (1-Y)*(mdot_out - mdot_in)/E/ambient.rho
-            d_out = np.sqrt(mdot_out/(rho_out*v_out)*4/np.pi)
-            plug_node = PlugNode(d_out, v_out, rho_out, Y, fluid_out.T, theta0,
-                                 x0 + S_out*np.cos(theta0), y0 + S_out*np.sin(theta0), S0 + S_out)
-            if self.verbose:
-                print('done.')
-        return plug_node
-
-class PlugNode:
-    def __init__(self, d, v, rho, Y, T, theta, x = 0, y = 0, S = 0):
-        '''Plug flow node
-
-        Parameters
-        ----------
-        d: float, diameter (m)
-        v: float, velocity (m/s)
-        rho: float, density (kg/m^3)
-        Y: float, mass fraction fuel
-        theta: float, release angle from horizontal (rad)
-        x: float, x position (m),
-        y: float, y position (m),
-        S: float, distance along streamline (m)
-        '''
-        self.d, self.v, self.rho, self.Y = d, v, rho, Y
-        self.theta, self.x, self.y, self.S = theta, x, y, S
-        self.T = T
-
-    def Froude(self, rho_amb):
-        '''Densimetric Froude number'''
-        return self.v/np.sqrt(const.g*self.d*abs(rho_amb - self.rho)/self.rho) #ESH - 7/23/20 - added abs to work with negatively buoyant jets
-
-    def establish(self, ambient, fluid, lam):
-        '''
-        returns the gaussian node after flow establishment
-        '''
-        V_clE = self.v
-        BE = self.d/np.sqrt(2*(2*lam**2+1)/(lam**2*self.rho/ambient.rho + lam**2 + 1))
-        Y_clE = self.Y*(lam**2+1.)/(2.*lam**2)
-        h_amb, cp_ambient = ambient.therm.get_property(['H', 'C'], T = ambient.T, P = ambient.P)
-
-        cp_gas = fluid.therm.get_property('C', T = (self.T + ambient.T)/2., P = ambient.P)
-        MW_clE = 1 / (Y_clE / fluid.therm.MW + (1 - Y_clE) / ambient.therm.MW)
-        h_amb = ambient.T*cp_ambient
-        cp_s3 = self.Y * cp_gas + (1 - self.Y) * cp_ambient # this is just cp_gas - using self.Y screws it up
-
-        T_s3 = self.T
-        # TODO: Use ThermoProps to calculate enthalpy
-        h_s3 = cp_s3 * T_s3
-        h_clE = h_amb + (lam**2+1)/(2*lam**2)*(h_s3 - h_amb)
-        cp_clE = Y_clE * cp_gas + (1 - Y_clE) * cp_ambient
-        T_clE = h_clE / cp_clE
-
-        rho_clE = ambient.P*MW_clE/(const.R*T_clE)
-        Fr_den = self.Froude(ambient.rho)
-        SE = self.d*((6.2                  ) if (Fr_den**2 >= 40) else
-                     (3.9 + 0.057*Fr_den**2) if (5<=Fr_den**2<40) else
-                     (2.075+0.425*Fr_den**2) if (1<=Fr_den**2<5 ) else
-                     (0                    ))
-        xE = self.x + SE*np.cos(self.theta)
-        yE = self.y + SE*np.sin(self.theta)
-        SE = self.S + SE
-        thetaE = self.theta
-        return GaussianNode(BE, V_clE, rho_clE, Y_clE, thetaE, xE, yE, SE)
-
-class GaussianNode:
-    def __init__(self, B, v_cl, rho_cl, Y_cl, theta, x = 0, y = 0, S = 0):
-        '''
-        Describes the properties of a node
-
-        Parameters
-        ----------
-        B: float
-            Gaussian halfwidth (m)
-        v_cl : float
-            velocity at centerline (m/s)
-        rho_cl : float
-            density at centerline (kg/m^3)
-        Y_cl : float
-            mass fraction at centerline (kg/kg)
-        theta: float
-            angle of jet (rad, 0 is horizontal)
-        x: float
-            horizontal position of node (m)
-        y: float
-            vertical position of node (m)
-        S : float (optional)
-            length along jet(m)
-        '''
-        self.B, self.v_cl, self.rho_cl, self.Y_cl = B, v_cl, rho_cl, Y_cl
-        self.S, self.theta, self.x, self.y = S, theta, x, y
-
-    @property
-    def conditions(self):
-        return np.array([self.v_cl, self.B, self.rho_cl, self.Y_cl, self.theta, self.x, self.y])
-
-    def entrainment(self, Emom, rho_amb, alpha_buoy, alpha):
-        Fr_L = self.v_cl**2*self.rho_cl/(const.g*self.B*abs(rho_amb-self.rho_cl)) # ESH: added absolute value 07/23/20 - for negatively buoyant jets, this was a negative number - might need justification
-        E_buoy = alpha_buoy/Fr_L*(2*const.pi*self.v_cl*self.B)*np.sin(self.theta)  # m**2/s
-        E = Emom + E_buoy
-        alphatest = E/(2*const.pi*self.v_cl*self.B)
-        if alphatest > alpha:
-            E = alpha*2*const.pi*self.B*self.v_cl
-        return E
-
+from ._jet_base import GaussianNode, DevelopingFlow, Entrainment
 
 class Jet:
-    def __init__(self, fluid, orifice, ambient, mdot=None,
+    def __init__(self, fluid, orifice, ambient, wind=None, mdot=None,
                  theta0=0, x0=0, y0=0,
                  lam=1.16, betaA=0.28,
-                 nn_conserve_momentum=True, nn_T='solve_energy',
+                 nn_specification={'conserve_momentum': True, 'T': 'solve_energy'},
                  T_establish_min=-1,
-                 Ymin=7e-4, dS=None, Smax=np.inf,
-                 max_steps=5000, tol=1e-8,
+                 c_entrain_parallel = 0.9, c_entrain_perpendicular = 1.8,
+                 Ymin=7e-4, Smax=np.inf,
+                 max_steps=1e5,
                  alpha=0.082, Yamb=0, numB=5, numpts=500,
                  developing_flow = None,
                  suppressWarnings=False, verbose=False):
@@ -302,12 +32,14 @@ class Jet:
 
         Parameters
         ----------
-        fluid: fluid object
+        fluid: Fluid
             the fluid (fluid) that is being released
-        orifice: orifice object
-            the release
-        ambient: fluid object
+        orifice: Orifice
+            the orifice through which the fluid flows
+        ambient: Fluid
             the fluid into which the release occurs
+        wind: Wind
+            a wind object with information about wind velocity and direction, if None - there is no wind
         mdot: float, optional defaults to None
             mass flow rate (kg/s). Only used if flow is not choked.
         theta0 : float, optional defaults to horizontal
@@ -320,30 +52,31 @@ class Jet:
             Relative spreading ratio of concentration to velocity
         betaA : float, optional
             proportionality constant for air entrainment (see Li et al IJHE 2015)
-        nn_conserve_momentum: boolean, optional
-            whether notional nozzle model should conserve mass and momentum, or mass only,
-            together with nn_T determines which notional nozzle model to use (see below)
-        nn_T: string, optional
-            either 'solve_energy', 'Tthroat' or specified temperature (stagnation temperature)
-            with nn_conserve_momentum leads to one of the following notional nozzle models:
-            YuceilOtugen - conserve_momentum = True, T = 'solve_energy'
-            EwanMoodie - conserve_momentum = False, T = 'Tthroat'
-            Birch - conserve_momentum = False, T = T0
-            Birch2 - conserve_momentum = True, T = T0
-            Molkov - conserve_momentum = False, T = 'solve_energy'
+        nn_specification: dict or string, optional
+            - if dictionary, requires two keywords, 'conserve_momentum' and 'T': 
+                - 'conserve_momentum': boolean
+                    whether notional nozzle model should conserve mass and momentum, or mass only,
+                - 'T': float or string
+                    either 'solve_energy', 'Tthroat' or specified temperature (stagnation temperature)
+            - if string, name based on authors, corresponding balances/specifications as below
+                - 'yuce' - YuceilOtugen - conserve_momentum = True, T = 'solve_energy'
+                - 'ewan' - EwanMoodie - conserve_momentum = False, T = 'Tthroat'
+                - 'birc' - Birch - conserve_momentum = False, T = T0
+                - 'bir2' - Birch2 - conserve_momentum = True, T = T0
+                - 'molk' - Molkov - conserve_momentum = False, T = 'solve_energy'
         T_establish_min: float, optional
             minimum temperature (K) at the zone of flow establishment, if specified, will implement the
             zone of initial entrainment and heating if temperature after notional nozzle model is lower
+        c_entrain_parallel: float, optional
+            constant for amount of entrainment due to the parallel component of the wind to the streamline
+        c_entrain_perpendicular: float, optional
+            constant for amount of entrainment due to the perpendicular component of the wind to the streamline
         Ymin: float, optional
             minimum mass fraction to integrate to (default is about 1 mol%)
-        dS: float, optional
-            integrator step size, if None, defaults to 500 diameters, solver adds steps in high gradient areas
         Smax: float, optional
             maximum limit of integration, integrator will stop when it reaches Ymin or Smax
         max_steps: float, optional
-            maximum steps for integrator
-        tol: float, optional
-            relative and absolute tolerance for integrator
+            maximum steps for integrator, defaults to 1e5
         alpha: float, optional
             empirical buoyancy induced entrainment constant
         Yamb: float, optional
@@ -377,12 +110,13 @@ class Jet:
             self.developing_flow = DevelopingFlow(fluid, orifice, ambient, mdot,
                                                   theta0=theta0, x0=x0, y0=y0,
                                                   lam=lam, betaA=betaA,
-                                                  nn_conserve_momentum=nn_conserve_momentum, nn_T=nn_T,
+                                                  nn_specification=nn_specification,
                                                   T_establish_min=T_establish_min,
                                                   suppressWarnings=suppressWarnings,
                                                   verbose=verbose)
         else:
             self.developing_flow = developing_flow
+        self.wind = wind
         self.initial_node = self.developing_flow.initial_node
         self.mass_flow_rate = self.developing_flow.mass_flow_rate
 
@@ -390,16 +124,19 @@ class Jet:
         Fr_den = self.developing_flow.expanded_plug_node.Froude(ambient.rho)
         self.Fr_den = Fr_den
         if Fr_den < 268:
-            self._alpha_buoy = 17.313-0.11665*Fr_den+(2.0771e-4)*Fr_den**2
+            alpha_buoy = 17.313-0.11665*Fr_den+(2.0771e-4)*Fr_den**2
         else:
-            self._alpha_buoy = 0.97
+            alpha_buoy = 0.97
         expanded_plug_node = self.developing_flow.expanded_plug_node
-        self._Emom = betaA*np.sqrt(const.pi/4*expanded_plug_node.d**2*
-                                   expanded_plug_node.rho*expanded_plug_node.v**2/ambient.rho)
+        Emom = betaA*np.sqrt(const.pi/4*expanded_plug_node.d**2*
+                             expanded_plug_node.rho*expanded_plug_node.v**2/ambient.rho)
+        self.entrainment = Entrainment(True, Emom, alpha_buoy, alpha = alpha, rho_amb = ambient.rho,
+                                       c_entrain_parallel = c_entrain_parallel, 
+                                       c_entrain_perpendicular = c_entrain_perpendicular)
+        self.lam, self.fluid, self.ambient = lam, fluid, ambient
         # some other objects and parameters that I don't want to keep recalculating
         # note: method of calculating heat capacity and enthalpy makes a significant difference in terms
         # of trajectory and density in the calculations...
-        self.lam, self.fluid, self.ambient = lam, fluid, ambient
         #####################################################################################################
         # TODO: account for variations in heat capacity as a function of temperature - used when getting rid of
         #       heat capacity in _gov_eqns
@@ -411,13 +148,15 @@ class Jet:
         self._Cp_air, self._h_amb0 = ambient.therm.get_property(['C', 'H'], T = ambient.T, P = ambient.P)
 
         # Integrate in the zone of established flow
-        self.solve(Ymin, dS, Smax, max_steps, tol, alpha, Yamb, numB, numpts)
+        self.solve(Ymin, Smax, max_steps, alpha, Yamb, numB, numpts)
 
     @classmethod
     def from_developed_flow(cls, developing_flow,
+                            wind = None,
+                            c_entrain_parallel = 0.9, c_entrain_perpendicular = 1.8,
                             lam=1.16, betaA=0.28,
-                            Ymin=7e-4, dS=None, Smax=np.inf,
-                            max_steps=5000, tol=1e-8,
+                            Ymin=7e-4, Smax=np.inf,
+                            max_steps=5000,
                             alpha=0.082, Yamb=0, numB=5, numpts=500,
                             suppressWarnings=False, verbose=False):
         '''
@@ -430,50 +169,54 @@ class Jet:
         if developing_flow.betaA != betaA:
             developing_flow.betaA = betaA
         return cls(developing_flow.fluid, developing_flow.orifice, developing_flow.ambient,
-                   mdot=None,
-                   theta0= 0, x0=0, y0=0,
+                   wind=wind, mdot=None,
+                   theta0=0, x0=0, y0=0,
                    lam=developing_flow.lam, betaA=developing_flow.betaA,
-                   nn_conserve_momentum=True, nn_T='solve_energy',
+                   nn_specification={'conserve_momentum': True, 'T': 'solve_energy'},
                    T_establish_min=-1,
-                   Ymin=Ymin, dS=dS, Smax=Smax,
-                   max_steps=max_steps, tol=tol,
+                   c_entrain_parallel = c_entrain_parallel, c_entrain_perpendicular = c_entrain_perpendicular,
+                   Ymin=Ymin, Smax=Smax,
+                   max_steps=max_steps,
                    alpha=alpha, Yamb=Yamb, numB=numB, numpts=numpts,
                    developing_flow = developing_flow,
                    suppressWarnings=suppressWarnings, verbose=verbose)
 
-    def solve(self, Ymin = 7e-4, dS = None, Smax = np.inf,
-              max_steps = 5000, tol = 1e-8,
-              alpha = 0.082, Yamb = 0, numB = 5, numpts = 500):
+    def solve(self, Ymin, Smax, max_steps, 
+              alpha, Yamb, numB, numpts):
         '''
         solves (integrates) the model equations from the initial node out to limit
         '''
         if self.verbose:
             print('integrating... ', end='')
 
-        if dS is None and Smax == np.inf:
-            dS = 500*self.developing_flow.expanded_plug_node.d # somewhat arbitrary - solver will add points anyway
-                                        # may integrate past Ymin
-        elif dS is None:
-            dS = Smax
+        n_steps = 0
 
-        r = integrate.ode(self._govEqns).set_f_params(alpha, Yamb, numB, numpts)
-        r.set_integrator('dopri5', atol = tol, rtol = tol)
+        # Set function attribute 'terminal' to end integration when one of these events is met
+        def eventAttr():
+            def decorator(f):
+                f.terminal = True
+                return f
+            return decorator
 
-        T, Y = [], []
-        def solout(t, y):
-            T.append(t)
-            Y.append(np.array(y))
-        r.set_solout(solout)
-        r.set_initial_value(self.initial_node.conditions, self.initial_node.S)
+        @eventAttr()
+        def over_max_steps(*args):
+            nonlocal n_steps
+            n_steps += 1
+            return max_steps - n_steps
 
-        i = 0
-        while r.successful() and r.y[3] > Ymin and i < max_steps and r.t < Smax:
-            r.integrate(r.t + dS)
-            i += 1
+        @eventAttr()
+        def y_min(*args):
+            return Ymin - args[1][3]
 
-        Y = np.array(Y)
+        sol = integrate.solve_ivp(self._govEqns, (self.initial_node.S, Smax), self.initial_node.conditions,
+                                  method='BDF',
+                                  events=(over_max_steps, y_min),
+                                  args=(alpha, Yamb, numB, numpts))
+        
+        T = sol['t']
+        Y = np.array(sol['y'])
 
-        for key, val in zip(['V_cl', 'B', 'rho_cl', 'Y_cl', 'theta', 'x', 'y'], Y.T):
+        for key, val in zip(['V_cl', 'B', 'rho_cl', 'Y_cl', 'theta', 'x', 'y'], Y):
             self.__dict__[key] = val
         self.__dict__['S'] = np.array(T)
 
@@ -506,7 +249,12 @@ class Jet:
         Pamb = self.ambient.P
         h_amb0, Cp_fluid, Cp_air = self._h_amb0, self._Cp_fluid, self._Cp_air
         h_amb0 = Cp_air * self.ambient.T
-        E = node_in.entrainment(self._Emom, rho_amb, self._alpha_buoy, alpha = alpha)
+        E = self.entrainment.entrainment(node_in, self.wind)
+        if self.wind is not None:
+            x_mom_wind = self.wind.v*np.cos(self.wind.theta)*self.ambient.rho*E
+            y_mom_wind = self.wind.v*np.sin(self.wind.theta)*self.ambient.rho*E
+        else:
+            x_mom_wind, y_mom_wind = 0, 0
 
         # some stuff needed to integrate to infinity (numB*B):
         r = np.append(np.array([0]), np.logspace(-5, np.log10(numB*max(B, 1e-99)), numpts))
@@ -546,7 +294,7 @@ class Jet:
                             0,                                                    #d/dS(Y_cl)
                             -(2*lam**2*rho_cl+rho_amb)*(B*V_cl)**2*np.sin(theta)/2 #d/dS(theta)
                             ])*const.pi/(2*lam**2+1)
-        RHSxmom = 0
+        RHSxmom = x_mom_wind
 
         LHSymom = np.array([(2*lam**2*rho_cl+rho_amb)*B**2*V_cl*np.sin(theta),     #d/dS(V_cl)
                             (2*lam**2*rho_cl+rho_amb)*B*V_cl**2*np.sin(theta),     #d/dS(B)
@@ -554,7 +302,7 @@ class Jet:
                             0,                                                    #d/dS(Y_cl)
                             (2*lam**2*rho_cl+rho_amb)*(B*V_cl)**2*np.cos(theta)/2  #d/dS(theta)
                             ])*const.pi/(2*lam**2+1)
-        RHSymom = -const.pi*lam**2*const.g*(rho_cl - rho_amb)*B**2
+        RHSymom = -const.pi*lam**2*const.g*(rho_cl - rho_amb)*B**2 + y_mom_wind
 
         LHSspec = np.array([B*Y_cl*rho_cl,                                         #d/dS(V_cl)
                             2*V_cl*Y_cl*rho_cl,                                    #d/dS(B)
@@ -614,13 +362,11 @@ class Jet:
 
     def m_flammable(self, X_lean=None, X_rich=None, Hmax=np.inf):
         '''
-        Calculates the amount of mass in the plume
+        Calculates the amount of mass in the Jet
         that is within the flammability limits
 
         Parameters
         ----------
-        plume : Plume class
-            Class of plume results
         X_lean : float, optional
             Mole fraction lower flammability limit
             Default is None: will use default LFL for fuel
@@ -634,7 +380,7 @@ class Jet:
         Outputs
         -------
         mass : float
-            Flammable mass in plume, up to height H (kg)
+            Flammable mass in Jet, up to height H (kg)
         '''
         MW_fluid = self.fluid.therm.MW
         MW_air = self.ambient.therm.MW
@@ -722,15 +468,26 @@ class Jet:
 
         poshalf = np.logspace(-5, np.log10(3*np.max(self.B)))
         r = np.concatenate((-1 * poshalf[::-1], [0], poshalf))
+        
+        rho_amb, Tamb, Pamb = self.ambient.rho, self.ambient.T, self.ambient.P
+        MW_fluid, MW_air = self.fluid.therm.MW, self.ambient.therm.MW
+        
+        x0 = self.developing_flow.expanded_plug_node.x + r*np.sin(self.developing_flow.expanded_plug_node.theta)
+        y0 = self.developing_flow.expanded_plug_node.y - r*np.cos(self.developing_flow.expanded_plug_node.theta)
+        in_plug = abs(2*r) <= self.developing_flow.expanded_plug_node.d
+        Y0 = np.zeros_like(r)
+        Y0[in_plug] = self.developing_flow.expanded_plug_node.Y
+        X0 = MW_air*Y0/(Y0*(MW_air-MW_fluid) + MW_fluid)
+        v0 = np.zeros_like(r)
+        v0[in_plug] = self.developing_flow.expanded_plug_node.v
+        T0 = np.ones_like(r)*Tamb
+        T0[in_plug] = self.developing_flow.expanded_plug_node.T
 
         r, iS = np.meshgrid(r, iS)
         B = self.B[iS]
         rho_cl = self.rho_cl[iS]
         Y_cl = self.Y_cl[iS]
         V_cl = self.V_cl[iS]
-
-        rho_amb, Tamb, Pamb = self.ambient.rho, self.ambient.T, self.ambient.P
-        MW_fluid, MW_air = self.fluid.therm.MW, self.ambient.therm.MW
 
         rho = rho_amb + (rho_cl - rho_amb)*np.exp(-r**2/self.lam**2/B**2)
         Y   = Y_cl*rho_cl*np.exp(-(r**2)/((self.lam*B)**2))/rho
@@ -742,6 +499,14 @@ class Jet:
 
         x = self.x[iS] + r*np.sin(self.theta[iS])
         y = self.y[iS] - r*np.cos(self.theta[iS])
+        
+        x = np.insert(x, 0, x0, axis = 0)
+        y = np.insert(y, 0, y0, axis = 0)
+        X = np.insert(X, 0, X0, axis = 0)
+        Y = np.insert(Y, 0, Y0, axis = 0)
+        v = np.insert(v, 0, v0, axis = 0)
+        T = np.insert(T, 0, T0, axis = 0)
+               
         return x, y, X, Y, v, T
 
     def _radial_profile(self, distance, ind_var = 'Y', nB = 3):
@@ -800,6 +565,16 @@ class Jet:
 
         Sends parameters to phys._plots plot_contour function and runs it.
         '''
+        if contour_levels is not None:
+            contour_levels = [contour_levels] if type(contour_levels) in [int, float] else contour_levels
+
+            contour_levels = [FuelProperties(self.fluid.species).LFL if value == 'LFL' else value for value in contour_levels]
+            contour_levels = [FuelProperties(self.fluid.species).UFL if value == 'UFL' else value for value in contour_levels]
+
+            for contour in contour_levels:
+                if contour <= 0 or contour >= 1:
+                    error_msg = (f'Mole fraction contour values must be >0 and <1 (current value: {contour})')
+                    raise ValueError(error_msg)
         return plot_contour(data_type='mole', jet_or_flame=self,
                             mcolors=mcolors, xlims=xlims, ylims=ylims, vlims=vlims,
                             contour_levels=contour_levels, add_colorbar=add_colorbar, plot_color=plot_color,
@@ -808,7 +583,7 @@ class Jet:
                             subplot_params=subplot_params, ax=ax, fig=fig)
 
     def plot_massFrac_contour(self, mcolors='w', xlims=None, ylims=None, vlims=(0,1),
-                              contour_levels=None, addColorBar=True, plot_color=None,
+                              contour_levels=None, add_colorbar=True, plot_color=None,
                               plot_title=None, x_label=None, y_label=None,
                               fig_params={}, plot_params={}, subplot_params={}, fig=None, ax=None):
         '''
@@ -818,13 +593,13 @@ class Jet:
         '''
         return plot_contour(data_type='mass', jet_or_flame=self,
                             mcolors=mcolors, xlims=xlims, ylims=ylims, vlims=vlims,
-                            contour_levels=contour_levels, add_colorbar=addColorBar, plot_color=plot_color,
+                            contour_levels=contour_levels, add_colorbar=add_colorbar, plot_color=plot_color,
                             plot_title=plot_title, x_label=x_label, y_label=y_label,
                             fig_params=fig_params, plot_params=plot_params,
                             subplot_params=subplot_params, ax=ax, fig=fig)
 
     def plot_velocity_contour(self, mcolors='w', xlims=None, ylims=None, vlims=(0,0.1),
-                              contour_levels=None, addColorBar=True, plot_color=None,
+                              contour_levels=None, add_colorbar=True, plot_color=None,
                               plot_title=None, x_label=None, y_label=None,
                               fig_params={}, plot_params={}, subplot_params={}, fig=None, ax=None):
         '''
@@ -834,7 +609,7 @@ class Jet:
         '''
         return plot_contour(data_type='velocity', jet_or_flame=self,
                             mcolors=mcolors, xlims=xlims, ylims=ylims, vlims=vlims,
-                            contour_levels=contour_levels, add_colorbar=addColorBar, plot_color=plot_color,
+                            contour_levels=contour_levels, add_colorbar=add_colorbar, plot_color=plot_color,
                             plot_title=plot_title, x_label=x_label, y_label=y_label,
                             fig_params=fig_params, plot_params=plot_params,
                             subplot_params=subplot_params, ax=ax, fig=fig)
@@ -868,10 +643,8 @@ class Jet:
         -------
         distances: dictionary
             Minimum and maximum distances of the form:
-            {
-                contour1: {[(min_x, max_x), (min_y, max_y)]},
-                contour2: {...}
-            }
+            {contour1: {[(min_x, max_x), (min_y, max_y)]},
+            contour2: {...}}
         """
         contours = [fracs] if type(fracs) in [int, float] else fracs
         x_values, y_values, molefrac_values, __, __, __ = self._contourdata

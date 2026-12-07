@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 
 def check_probability_value(probability):
@@ -42,6 +40,7 @@ def calc_end_state_probabilities(event_probabilities):
         end_state_probability = event_probability * previous_event_probability
         end_state_probabilities.append(end_state_probability)
         previous_event_probability *= calc_probability_not_occur(event_probability)
+    
     final_end_state_probability = previous_event_probability
     end_state_probabilities.append(final_end_state_probability)
     return end_state_probabilities

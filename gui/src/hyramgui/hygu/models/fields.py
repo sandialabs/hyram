@@ -1,5 +1,5 @@
 """
-Copyright 2024 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+Copyright 2023-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
 Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
 You should have received a copy of the BSD License along with HELPR.
@@ -8,9 +8,13 @@ You should have received a copy of the BSD License along with HELPR.
 import numpy as np
 
 from ..utils.distributions import BaseChoiceList
-from ..utils.helpers import InputStatus, ValidationResponse, get_num_str, count_decimal_places, convert_to_float_list
+from ..utils.helpers import get_num_str, c_num_str, count_decimal_places, convert_to_float_list
 from ..utils.units_of_measurement import (UnitType, Unitless, get_unit_type_from_unit_key, get_unit_type)
 from ..utils.events import Event
+from ..utils.validation import (
+    InputStatus, ValidationResponse, FieldValidator,
+    min_value_rule, max_value_rule,
+)
 
 
 MAX_INT = int(2e9)
@@ -42,9 +46,22 @@ class FieldBase:
         Descriptive representation of parameter for populating tooltip.
 
     changed : Event
-        Event emitted when user changes value via GUI.
+        Instance-level event emitted when the user edits the value via the
+        GUI. ``FormField`` listens to this and forwards to history /
+        validation. Fire with ``self.changed.emit(self)``.
     changed_by_model : Event
-        Event emitted when value is changed by state.
+        Instance-level event emitted when the value is changed
+        programmatically (by the model rather than the user). ``FormField``
+        listens to this and pushes the new value into QML *without*
+        recording history.
+
+    Notes
+    -----
+    See ``hygu/utils/events.py`` for the rationale behind hygu's dual
+    event system (custom ``Event`` in the model layer + Qt ``Signal`` in
+    the form layer). In short: model fields use ``Event`` so they remain
+    Qt-free for testing; ``FormField`` wrappers translate those events
+    into Qt Signals for QML binding.
 
     """
     label: str
@@ -78,7 +95,7 @@ class FieldBase:
     def value(self, val):
         """Sets value and emits changed event. """
         self._value = self._dtype(val)
-        self.changed.notify(self)
+        self.changed.emit(self)
 
     @property
     def str_display(self):
@@ -108,18 +125,18 @@ class FieldBase:
     def set_alert(self, val, stat):
         self._alert = val
         self._status = stat
-        self.changed_by_model.notify(self)
+        self.changed_by_model.emit(self)
 
     def clear_alert(self):
         self._alert = ""
         self._status = InputStatus.GOOD
-        self.changed_by_model.notify(self)
+        self.changed_by_model.emit(self)
 
     def toggle_enabled(self, val: bool, silent=True):
         """Sets enabled status and optionally emits model change event. """
         self.enabled = val
         if not silent:
-            self.changed_by_model.notify(self)
+            self.changed_by_model.emit(self)
 
     def get_prepped_value(self):
         """Returns value. """
@@ -129,7 +146,7 @@ class FieldBase:
         """Sets raw value via backend state. """
         self.clear_alert()
         self._value = self._dtype(raw)
-        self.changed_by_model.notify(self)
+        self.changed_by_model.emit(self)
 
     def check_valid(self) -> ValidationResponse:
         """Validates parameter data.
@@ -166,11 +183,10 @@ class FieldBase:
         self.slug = data['slug'] if 'slug' in data else _get_slug(self.label)
         self._value = self._dtype(data['value'])
 
-        self.changed.notify(self)
+        self.changed.emit(self)
 
         if notify_from_model:
-            self.changed_by_model.notify(self)
-
+            self.changed_by_model.emit(self)
 
 class StringField(FieldBase):
     """Analysis parameter described by string.
@@ -225,14 +241,14 @@ class ChoiceField(FieldBase):
         if val not in self.choices:
             raise ValueError('Choice not found')
         self._value = val.lower()
-        self.changed.notify(self)
+        self.changed.emit(self)
 
     def set_value_from_index(self, i: int):
         """Sets value via index into choice list. """
         if i >= len(self.choices):
             raise ValueError("Index for selected value not found")
         self._value = self.choices[i]
-        self.changed.notify(self)
+        self.changed.emit(self)
 
     def get_value_index(self) -> int:
         """Returns index of selected value into choices options. """
@@ -273,10 +289,10 @@ class ChoiceField(FieldBase):
         self.slug = data['slug'] if 'slug' in data else _get_slug(self.label)
         self.set_value_from_key(data['value'])
 
-        self.changed.notify(self)
+        self.changed.emit(self)
 
         if notify_from_model:
-            self.changed_by_model.notify(self)
+            self.changed_by_model.emit(self)
 
 
 class NumField(FieldBase):
@@ -414,7 +430,7 @@ class NumField(FieldBase):
     def set_from_model(self, raw):
         """Sets raw value via backend model. """
         raw = self._dtype(raw)
-        if self.in_range(raw):
+        if self.in_range_raw(raw):
             super().set_from_model(raw)
 
     def get_unit_index(self):
@@ -449,11 +465,15 @@ class NumField(FieldBase):
             self._value = self._dtype(new_value)
         self._track_changes = tracking
 
-        self.changed.notify(self)
+        self.changed.emit(self)
 
     @property
     def unit_choices_display(self):
         return self._display_units
+
+    @property
+    def distr_choices_display(self):
+        return ['NOT', 'IMPLEMENTED']
 
     @property
     def min_value_str(self):
@@ -490,27 +510,20 @@ class NumField(FieldBase):
         if resp.status != InputStatus.GOOD:
             return resp
 
-        msg = ""
-        if self.value is not None:
-            if self.value < self.min_value:
-                msg = f'{self.label} value below minimum ({self.value_str} < {self.min_value_str})'
-            elif self.value > self.max_value:
-                msg = f'{self.label} value above maximum ({self.value_str} > {self.max_value_str})'
-
-        status = InputStatus.ERROR if msg else InputStatus.GOOD
-        return ValidationResponse(status, msg)
+        validator = FieldValidator().add_rules(min_value_rule(), max_value_rule())
+        return validator.validate(self.value, self)
 
     def notify_changed(self):
         if self._track_changes:
-            self.changed.notify(self)
+            self.changed.emit(self)
 
     def to_dict(self) -> dict:
         """Provide data representation in dict format. All values are stored in standard (raw) format. """
         result = super().to_dict()
         # store as str to handle np.inf
         extra = {
-            'min_value': get_num_str(self._min_value),
-            'max_value': get_num_str(self._max_value),
+            'min_value': c_num_str(self._min_value),
+            'max_value': c_num_str(self._max_value),
             'unit_type': self.unit_type.label,
             'unit': self.unit,
         }
@@ -538,10 +551,10 @@ class NumField(FieldBase):
         self._max_value = np.inf if type(max_str) is str and 'infinity' in max_str else float(max_str)
 
         if not silent:
-            self.changed.notify(self)
+            self.changed.emit(self)
 
             if notify_from_model:
-                self.changed_by_model.notify(self)
+                self.changed_by_model.emit(self)
 
     @property
     def str_display(self):
@@ -625,10 +638,10 @@ class IntField(NumField):
             self._max_value = int(float(max_str))
 
         if not silent:
-            self.changed.notify(self)
+            self.changed.emit(self)
 
             if notify_from_model:
-                self.changed_by_model.notify(self)
+                self.changed_by_model.emit(self)
 
 
 class NumListField(FieldBase):
@@ -687,7 +700,7 @@ class NumListField(FieldBase):
         else:
             self._unit_choices = []
             self._display_units = []
-            for un_id, un_disp in zip((self.unit_type.units(), self.unit_type.display_units)):
+            for un_id, un_disp in zip(self.unit_type.units(), self.unit_type.display_units):
                 if un_id in unit_choices:
                     self._unit_choices.append(un_id)
                     self._display_units.append(un_disp)
@@ -732,7 +745,7 @@ class NumListField(FieldBase):
         disp_vals = []
         for val in self._value:
             nv = self.unit_type.convert(val, new=self.unit)
-            nv = np.format_float_positional(nv, precision=self._num_decimals, trim='-')
+            nv = np.format_float_positional(nv, trim='-')
             disp_vals.append(nv)
         return disp_vals
 
@@ -746,7 +759,7 @@ class NumListField(FieldBase):
         self._value = new_vals
 
         if self._track_changes:
-            self.changed.notify(self)
+            self.changed.emit(self)
 
     @property
     def value_raw(self):
@@ -758,7 +771,7 @@ class NumListField(FieldBase):
         self._value = self._clean_list(vals, convert_to_std=False, check_lims=True)
 
         if self._track_changes:
-            self.changed.notify(self)
+            self.changed.emit(self)
 
     @property
     def min_value(self):
@@ -773,7 +786,7 @@ class NumListField(FieldBase):
         nv = self.unit_type.convert(val, old=self.unit)
         self._min_value = nv
         if self._track_changes:
-            self.changed.notify(self)
+            self.changed.emit(self)
 
     @property
     def max_value(self):
@@ -788,7 +801,7 @@ class NumListField(FieldBase):
         nv = self.unit_type.convert(val, old=self.unit)
         self._max_value = nv
         if self._track_changes:
-            self.changed.notify(self)
+            self.changed.emit(self)
 
     def set_from_model(self, vals: str or list):
         """Sets value via backend model. NOTE: assumes in std units. """
@@ -814,16 +827,16 @@ class NumListField(FieldBase):
         if val not in disp_units:
             raise ValueError('Display unit not found')
 
-        old_vals = self.value  # in old units
+        old_vals = [self.unit_type.convert(v, new=self.unit) for v in self._value]  # in old units
         i = disp_units.index(val)
         self.unit = self._unit_choices[i]
 
         # displayed value now in new units so update raw values in batch to yield single change event
         tracking = self._track_changes
         self._track_changes = False
-        self._value = self._clean_list(old_vals, convert_to_std=True, check_lims=False)
+        self._value = self._clean_list(old_vals, convert_to_std=True, check_lims=False, do_round=False)
         self._track_changes = tracking
-        self.changed.notify(self)
+        self.changed.emit(self)
 
     @property
     def unit_choices_display(self):
@@ -866,23 +879,30 @@ class NumListField(FieldBase):
         if resp.status != InputStatus.GOOD:
             return resp
 
-        msg = ""
-        for val in self.value:
-            if val < self.min_value:
-                msg = f'{self.label} value {get_num_str(val)} below minimum ({self.min_value_str})'
-            elif val > self.max_value:
-                msg = f'{self.label} value {get_num_str(val)} above maximum ({self.max_value_str})'
+        item_min_msg = lambda v, f: (
+            f'{f.label} value {get_num_str(v)} below minimum ({f.min_value_str})')
+        item_max_msg = lambda v, f: (
+            f'{f.label} value {get_num_str(v)} above maximum ({f.max_value_str})')
+        validator = FieldValidator().add_rules(
+            min_value_rule(message=item_min_msg),
+            max_value_rule(message=item_max_msg),
+        )
 
-        status = InputStatus.ERROR if msg else InputStatus.GOOD
-        return ValidationResponse(status, msg)
+        last_failure = ValidationResponse(InputStatus.GOOD, '')
+        for val in self.value:
+            item_resp = validator.validate(val, self)
+            if item_resp.status != InputStatus.GOOD:
+                last_failure = item_resp
+
+        return last_failure
 
     def to_dict(self) -> dict:
         """Provide data representation in dict format. All values are stored in standard (raw) format. """
         result = super().to_dict()
         # store as str to handle np.inf
         extra = {
-            'min_value': get_num_str(self._min_value),
-            'max_value': get_num_str(self._max_value),
+            'min_value': c_num_str(self._min_value),
+            'max_value': c_num_str(self._max_value),
             'unit_type': self.unit_type.label,
             'unit': self.unit,
         }
@@ -910,10 +930,10 @@ class NumListField(FieldBase):
         self._max_value = np.inf if type(max_str) is str and 'infinity' in max_str else float(max_str)
 
         if not silent:
-            self.changed.notify(self)
+            self.changed.emit(self)
 
             if notify_from_model:
-                self.changed_by_model.notify(self)
+                self.changed_by_model.emit(self)
 
     @property
     def str_display(self):

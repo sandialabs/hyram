@@ -1,0 +1,12 @@
+{% extends "!layout.html" %}
+
+{% block extrahead %}
+  {{ super() }}
+  <style>
+    div[role="contentinfo"] p::before {
+      content: "{{ sand_number|e }}";
+      display: block;
+      margin-bottom: 0.5em;
+    }
+  </style>
+{% endblock %}

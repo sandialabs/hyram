@@ -1,0 +1,2 @@
+module hygu.ui
+singleton Globals 1.0 Globals.qml

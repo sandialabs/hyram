@@ -1,11 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import os
 import unittest
@@ -35,7 +32,8 @@ class Test_Ekoto_2012(unittest.TestCase):
     """
     Single test for flow rate over time, data from Ekoto et al. 2012 Figure 3
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data = utils.read_csv(os.path.join(DATA_LOC, 'ekoto-2012-fig3.csv'), header=2)
 
         with open(LIMITS_FILE) as f:
@@ -104,7 +102,8 @@ class Test_Schefer_2007(unittest.TestCase):
     """
     Single test for pressure over time, data from Schefer et al. 2007 Figure 4
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data = utils.read_csv(os.path.join(DATA_LOC, 'schefer-2007-fig4.csv'), header=2)
 
         with open(LIMITS_FILE) as f:
@@ -184,7 +183,8 @@ class Test_Proust_2011(unittest.TestCase):
     """
     Tests for pressure and temperature over time, data from Proust et al. 2011 Figure 4
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data = utils.read_csv(os.path.join(DATA_LOC, 'proust-2011-fig4.csv'), header=1)
 
         with open(LIMITS_FILE) as f:
@@ -298,7 +298,8 @@ class Test_Schefer_2006(unittest.TestCase):
     """
     Single test for flow rate over time, data from Schefer et al. 2006 Figure 3b
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data = utils.read_csv(os.path.join(DATA_LOC, 'schefer-2006-fig3b.csv'), header=2)
 
         with open(LIMITS_FILE) as f:

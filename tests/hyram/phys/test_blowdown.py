@@ -1,12 +1,11 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import unittest
+
 import numpy as np
 
 from hyram.phys import Fluid, Orifice, Source
@@ -17,12 +16,11 @@ class TestBlowdown(unittest.TestCase):
     """
     Tests of tank blowdown
     """
-    def setUp(self):
-        release_fluid = Fluid('H2',
-                              T=298,  # K
-                              P=70e6)  # Pa
-        self.orifice = Orifice(d=0.001)  # m
-        self.tank = Source.fromMass(5, release_fluid)
+    release_fluid = Fluid('H2',
+                          T=298,  # K
+                          P=70e6)  # Pa
+    orifice = Orifice(d=0.001)  # m
+    tank = Source.fromMass(5, release_fluid)
 
     def test_isentropic_vs_heat_flow(self):
         '''tests that mass flow rate, temperature, and pressure in tank are similar (after 100 seconds)

@@ -1,12 +1,9 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-
-"""
-from hyramgui.hygu.utils.units_of_measurement import UnitType
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
+from ..hygu.utils.units_of_measurement import UnitType
 import scipy.constants as scp
 
 
@@ -85,3 +82,19 @@ class Mass(UnitType):
     g = 'g'
     kg = 'kg'
     lb = 'lb'
+
+
+class ThermalConductivity(UnitType):
+    label = 'thermal_conductivity'
+    unit_data = {'w/(m-k)': 1}
+    display_units = ['W/(m-K)']
+    w_mk = 'w/(m-k)'
+    std_unit = w_mk
+
+
+class ThermalDiffusivity(UnitType):
+    label = 'thermal_diffusivity'
+    unit_data = {'m2/s': 1}
+    display_units = ['m<sup>2</sup>/s']
+    m2_s = 'm2/s'
+    std_unit = m2_s

@@ -1,5 +1,5 @@
 """
-Copyright 2024 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+Copyright 2023-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
 Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
 You should have received a copy of the BSD License along with HELPR.
@@ -11,12 +11,45 @@ import sys
 from pathlib import Path
 import tempfile
 
+
+def _init_mpl_cache_dir():
+    """
+    Point matplotlib at a stable, writable, per-user font-cache directory.
+
+    Must run BEFORE matplotlib is imported. PyInstaller's bundled runtime hook
+    (pyi_rth_mplconfig) hard-sets MPLCONFIGDIR to a NEW temporary directory on every
+    launch and deletes it at exit, so matplotlib rebuilds its font cache every single
+    launch. Worse, each spawned worker process (spawn, not fork, on macOS/Windows) gets
+    its own temp dir, so there is no shared build lock and the cache is rebuilt once per
+    process ("Matplotlib is building the font cache..." printed N times).
+
+    We therefore OVERRIDE that variable (not setdefault) with a persistent directory
+    shared by every process. The first process to need the cache builds it under the
+    build lock; the rest reuse it, and later launches skip the build entirely. Keyed per
+    frozen-app name so each app's bundled-font paths stay valid.
+    """
+    try:
+        if sys.platform == "win32":
+            base = Path(os.getenv("APPDATA") or Path.home())
+        else:
+            base = Path("~/Library/Application Support").expanduser()
+        name = Path(sys.executable).stem if getattr(sys, "frozen", False) else "hygu"
+        cache = base / name / "matplotlib"
+        cache.mkdir(parents=True, exist_ok=True)
+        os.environ["MPLCONFIGDIR"] = str(cache)  # override PyInstaller's per-launch temp dir
+    except Exception:
+        pass  # fall back to matplotlib's default cache location
+
+
+_init_mpl_cache_dir()
+
 # Default interactive backend causes bouncing dock icons in macOS.
 import matplotlib
 from .utils import helpers
 
 
 matplotlib.use("Agg")
+matplotlib.rcParams['agg.path.chunksize'] = 10000
 
 
 """

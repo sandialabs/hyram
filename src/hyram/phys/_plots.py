@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import copy
 import os
@@ -15,7 +13,6 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 from mpl_toolkits.axes_grid1 import ImageGrid
 
-from ._fuel_props import FuelProperties
 from ..utilities import misc_utils
 
 
@@ -373,16 +370,6 @@ def plot_contour(data_type, jet_or_flame, mcolors='w',
     if contour_levels is not None:
         contour_levels = [contour_levels] if type(contour_levels) in [int, float] else contour_levels
 
-        # Check for values outside of range
-        if data_type == "mole":
-            contour_levels = [FuelProperties(jet_or_flame.fluid.species).LFL if value == 'LFL' else value for value in contour_levels]
-            contour_levels = [FuelProperties(jet_or_flame.fluid.species).UFL if value == 'UFL' else value for value in contour_levels]
-
-            for contour in contour_levels:
-                if contour <= 0 or contour >= 1:
-                    error_msg = (f'Mole fraction contour values must be >0 and <1 (current value: {contour})')
-                    raise ValueError(error_msg)
-
         # Draw contour lines
         CS = ax.contour(x, y, v, levels=np.sort(contour_levels), colors=mcolors, linewidths=1.5, **plot_params)
 
@@ -397,7 +384,7 @@ def plot_contour(data_type, jet_or_flame, mcolors='w',
         ax.clabel(CS, levels=CS.levels, inline=True, manual=manual, inline_spacing=2)
 
     # Add color bar
-    if add_colorbar:
+    if add_colorbar == True:
         cb_kwargs = {}
         cb_label_kwargs = {}
 
@@ -431,3 +418,87 @@ def plot_contour(data_type, jet_or_flame, mcolors='w',
     fig.tight_layout()
 
     return fig
+
+def label_along_xy(ax, x, y, label, fontsize=8, va="bottom", zorder=10, **kw):
+    '''
+    Render a text label along a polyline defined by (x, y) points.
+
+    The label is drawn character-by-character so that:
+      - character spacing matches the font's normal spacing (measured in display
+        units/pixels using Matplotlib's renderer),
+      - the full label is centered along the polyline's display-space arclength,
+      - each character is rotated to match the local tangent direction of the
+        polyline at that character's position,
+      - if the polyline's x endpoint decreases (x[-1] < x[0]), the path and label
+        are reversed so the text reads left-to-right per the caller's convention.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Axes to draw into.
+    x, y : array_like
+        1D arrays of polyline vertices in data coordinates. Must have equal
+        length and contain at least two points.
+    label : str
+        Text to draw along the polyline. Characters are placed independently.
+    fontsize : float, optional
+        Font size passed to `ax.text`. Default is 8.
+    va : str, optional
+        Vertical alignment passed to `ax.text` (e.g., "bottom", "center", "top").
+        Default is "bottom".
+    zorder : float, optional
+        Z-order for the character Text artists. Default is 10.
+    **kw
+        Additional keyword arguments forwarded to `ax.text` for each character
+        (e.g., `color`, `alpha`, `fontfamily`, `fontstyle`, `fontweight`,
+        `clip_on`, etc.).
+
+    Returns
+    -------
+    texts : list of matplotlib.text.Text
+        List of Text artists (one per character) that were added to the Axes.
+        Characters whose centers would fall outside the polyline arclength are
+        skipped.
+    '''
+    x = np.asarray(x); y = np.asarray(y)
+    if x[-1] < x[0]:
+        x = x[::-1]; y = y[::-1]
+
+    fig = ax.figure
+    fig.canvas.draw()
+    r = fig.canvas.get_renderer()
+
+    disp = ax.transData.transform(np.c_[x, y])
+    d = disp[1:] - disp[:-1]
+    L = np.hypot(d[:, 0], d[:, 1])
+    sL = L.sum()
+    if sL == 0:
+        return []
+
+    # glyph widths (pixels)
+    def w(ch):
+        tt = ax.text(0, 0, ch, fontsize=fontsize, alpha=0)
+        bb = tt.get_window_extent(renderer=r)
+        tt.remove()
+        return bb.width
+
+    widths = np.fromiter((w(ch) for ch in label), float)
+    centers = (sL - widths.sum())/2 + np.cumsum(widths) - widths/2
+    cum = np.r_[0.0, np.cumsum(L)]
+    inv = ax.transData.inverted()
+
+    out = []
+    for ch, s in zip(label, centers):
+        if not (0 <= s <= sL):
+            continue
+        i = np.clip(np.searchsorted(cum, s, side="right") - 1, 0, len(L) - 1)
+        f = 0.0 if L[i] == 0 else (s - cum[i]) / L[i]
+        p = disp[i] + f * d[i]
+        ang = np.degrees(np.arctan2(d[i, 1], d[i, 0]))
+        xd, yd = inv.transform(p)
+
+        out.append(ax.text(xd, yd, ch,
+                           fontsize=fontsize,
+                           rotation=ang, rotation_mode="anchor",
+                           ha="center", va=va, zorder=zorder, **kw))
+    return out

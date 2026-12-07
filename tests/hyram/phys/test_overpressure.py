@@ -1,40 +1,34 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
-"""
 import unittest
 
 import numpy as np
 
 from hyram.phys import TNT_method, Orifice, Jet, Fluid, BST_method, Bauwens_method
 import hyram.phys._unconfined_overpressure as hyram_overp
-from hyram.utilities import misc_utils
+
 
 VERBOSE = False
 
 
 class OverpressureBlendInputTestCase(unittest.TestCase):
     """ Test unconfined overpressure with blend-like fuel inputs. """
-    def setUp(self):
-        self.t_amb = 300  # K
-        orifice_diameter = 0.0254  # m
-        dischage_coefficent = 1
-        ambient_pressure = 101325  # Pa
+    t_amb = 300  # K
+    orifice_diameter = 0.0254  # m
+    dischage_coefficent = 1
+    ambient_pressure = 101325  # Pa
 
-        self.orifice = Orifice(orifice_diameter, dischage_coefficent)
-        self.fluid_amb = Fluid(species='air', P=ambient_pressure, T=self.t_amb)
+    orifice = Orifice(orifice_diameter, dischage_coefficent)
+    fluid_amb = Fluid(species='air', P=ambient_pressure, T=t_amb)
 
     def test_no_blend_origin_at_leak_orifice(self):
         p_rel = 60e5  # Pa
         release_fluid = Fluid(species='hydrogen', T=self.t_amb, P=p_rel)
-        nozzle_cons_m, nozzle_t_param = misc_utils.convert_nozzle_model_to_params('yuce', release_fluid)
         jet_object = Jet(release_fluid, self.orifice, self.fluid_amb,
-                         nn_conserve_momentum=nozzle_cons_m,
-                         nn_T=nozzle_t_param,
                          verbose=VERBOSE)
         generic_calc = hyram_overp.Generic_overpressure_method(jet_object, origin_at_orifice=True)
         for coord in generic_calc.origin:
@@ -42,11 +36,8 @@ class OverpressureBlendInputTestCase(unittest.TestCase):
 
     def test_h2(self):
         p_rel = 60e5  # Pa
-        release_fluid = Fluid(species={'h2': 1}, T=self.t_amb, P=p_rel)
-        nozzle_cons_m, nozzle_t_param = misc_utils.convert_nozzle_model_to_params('yuce', release_fluid)
+        release_fluid = Fluid(species={'H2': 1}, T=self.t_amb, P=p_rel)
         jet_object = Jet(release_fluid, self.orifice, self.fluid_amb,
-                         nn_conserve_momentum=nozzle_cons_m,
-                         nn_T=nozzle_t_param,
                          verbose=VERBOSE)
         generic_calc = hyram_overp.Generic_overpressure_method(jet_object, origin_at_orifice=True)
         for coord in generic_calc.origin:
@@ -54,11 +45,8 @@ class OverpressureBlendInputTestCase(unittest.TestCase):
 
     def test_bauwens_overp(self):
         p_rel = 60e5  # Pa
-        release_fluid = Fluid(species={'h2': 1}, T=self.t_amb, P=p_rel)
-        nozzle_cons_m, nozzle_t_param = misc_utils.convert_nozzle_model_to_params('yuce', release_fluid)
+        release_fluid = Fluid(species={'H2': 1}, T=self.t_amb, P=p_rel)
         jet_object = Jet(release_fluid, self.orifice, self.fluid_amb,
-                         nn_conserve_momentum=nozzle_cons_m,
-                         nn_T=nozzle_t_param,
                          verbose=VERBOSE)
         bauwens_calc = Bauwens_method(jet_object)
         locations = [(5, 0, 0)]
@@ -67,11 +55,8 @@ class OverpressureBlendInputTestCase(unittest.TestCase):
 
     def test_bst_overp(self):
         p_rel = 60e5  # Pa
-        release_fluid = Fluid(species={'h2': 1}, T=self.t_amb, P=p_rel)
-        nozzle_cons_m, nozzle_t_param = misc_utils.convert_nozzle_model_to_params('yuce', release_fluid)
+        release_fluid = Fluid(species={'H2': 1}, T=self.t_amb, P=p_rel)
         jet_object = Jet(release_fluid, self.orifice, self.fluid_amb,
-                         nn_conserve_momentum=nozzle_cons_m,
-                         nn_T=nozzle_t_param,
                          verbose=VERBOSE)
 
         mach_flame_speed = 5.2
@@ -83,11 +68,8 @@ class OverpressureBlendInputTestCase(unittest.TestCase):
 
     def test_tnt_overp(self):
         p_rel = 60e5  # Pa
-        release_fluid = Fluid(species={'h2': 1}, T=self.t_amb, P=p_rel)
-        nozzle_cons_m, nozzle_t_param = misc_utils.convert_nozzle_model_to_params('yuce', release_fluid)
+        release_fluid = Fluid(species={'H2': 1}, T=self.t_amb, P=p_rel)
         jet_object = Jet(release_fluid, self.orifice, self.fluid_amb,
-                         nn_conserve_momentum=nozzle_cons_m,
-                         nn_T=nozzle_t_param,
                          verbose=VERBOSE)
         tnt_factor = 0.03
         origin_at_orifice = True
@@ -102,25 +84,29 @@ class GenericMethodTestCase(unittest.TestCase):
     """
     Tests of generic method functions for unconfined overpressure
     """
-    def setUp(self):
-        ambient_temperature = 300  # K
-        jet_pressure = 60e5  # Pa
-        orifice_diameter = 0.0254  # m
-        dischage_coefficent = 1
-        ambient_pressure = 101325  # Pa
-        nozzle_model = 'yuce'
-        release_fluid = Fluid(species='hydrogen',
-                              T=ambient_temperature,
-                              P=jet_pressure)
-        orifice = Orifice(orifice_diameter, dischage_coefficent)
-        ambient_fluid = Fluid(species='air',
-                              P=ambient_pressure,
-                              T=ambient_temperature)
-        nozzle_cons_momentum, nozzle_t_param = misc_utils.convert_nozzle_model_to_params(nozzle_model, release_fluid)
-        self.jet_object = Jet(release_fluid, orifice, ambient_fluid,
-                              nn_conserve_momentum=nozzle_cons_momentum,
-                              nn_T=nozzle_t_param,
-                              verbose=VERBOSE)
+    ambient_temperature = 300  # K
+    jet_pressure = 60e5  # Pa
+    orifice_diameter = 0.0254  # m
+    dischage_coefficent = 1
+    ambient_pressure = 101325  # Pa
+    nozzle_model = 'yuce'
+    x0 = 5
+    y0 = 7
+    release_fluid = Fluid(species='hydrogen',
+                          T=ambient_temperature,
+                          P=jet_pressure)
+    orifice = Orifice(orifice_diameter, dischage_coefficent)
+    ambient_fluid = Fluid(species='air',
+                          P=ambient_pressure,
+                          T=ambient_temperature)
+    jet_object = Jet(release_fluid, orifice, ambient_fluid,
+                     nn_specification=nozzle_model,
+                     verbose=VERBOSE)
+    offset_jet = Jet(release_fluid, orifice, ambient_fluid,
+                     nn_specification=nozzle_model, 
+                     x0=x0, y0=y0,
+                     verbose=VERBOSE)                      
+
 
     def test_origin_at_leak_orifice(self):
         generic_calc = hyram_overp.Generic_overpressure_method(self.jet_object,
@@ -149,34 +135,41 @@ class GenericMethodTestCase(unittest.TestCase):
                                                                        flammability_limits=flammability_limits)
         generic_larger_flam = hyram_overp.Generic_overpressure_method(self.jet_object)
         self.assertGreater(generic_larger_flam.flammable_mass, generic_smaller_flam.flammable_mass)
+        
+    def test_origin_and_leak_match(self):
+        generic_calc = hyram_overp.Generic_overpressure_method(self.offset_jet,
+                                                               origin_at_orifice=True)
+        x0, y0, z0 = generic_calc.origin
+        self.assertAlmostEqual(x0, self.x0)
+        self.assertAlmostEqual(y0, self.y0)
+        self.assertAlmostEqual(z0, 0)
+        
 
 
 class BstMethodTestCase(unittest.TestCase):
     """
     Tests of different aspects of unconfined overpressure using BST method
     """
-    def setUp(self):
-        ambient_pressure = 101325  # Pa, ambient pressure
-        ambient_temperature = 300  # K, jet exit temperature
-        jet_pressure = 60e5  # Pa, jet exit pressure
-        jet_diameter = 0.0254  #m, jet exit diameter
-        ambient_fluid = Fluid(species='air', P=ambient_pressure, T=ambient_temperature)
-        release_fluid = Fluid(species='hydrogen', T=ambient_temperature, P=jet_pressure)
-        orifice_diameter = jet_diameter
-        mach_flame_speed = 5.2
-        origin_at_orifice = True
-        nozzle_model = 'yuce'
-        dischage_coefficent = 1
+    ambient_pressure = 101325  # Pa, ambient pressure
+    ambient_temperature = 300  # K, jet exit temperature
+    jet_pressure = 60e5  # Pa, jet exit pressure
+    jet_diameter = 0.0254  #m, jet exit diameter
+    ambient_fluid = Fluid(species='air', P=ambient_pressure, T=ambient_temperature)
+    release_fluid = Fluid(species='hydrogen', T=ambient_temperature, P=jet_pressure)
+    orifice_diameter = jet_diameter
+    mach_flame_speed = 5.2
+    origin_at_orifice = True
+    nozzle_model = 'yuce'
+    dischage_coefficent = 1
 
-        orifice = Orifice(orifice_diameter, dischage_coefficent)
-        nozzle_cons_momentum, nozzle_t_param = misc_utils.convert_nozzle_model_to_params(nozzle_model, release_fluid)
-        jet_object = Jet(release_fluid, orifice, ambient_fluid,
-                         nn_conserve_momentum=nozzle_cons_momentum, nn_T=nozzle_t_param,
-                         verbose=VERBOSE)
+    orifice = Orifice(orifice_diameter, dischage_coefficent)
+    jet_object = Jet(release_fluid, orifice, ambient_fluid,
+                     nn_specification=nozzle_model,
+                     verbose=VERBOSE)
 
-        self.BST_calc = BST_method(jet_object=jet_object, mach_flame_speed=mach_flame_speed, origin_at_orifice=origin_at_orifice)
-        self.BST_calc.flammable_mass = 1
-        self.BST_calc.energy = self.BST_calc.calc_energy()
+    BST_calc = BST_method(jet_object=jet_object, mach_flame_speed=mach_flame_speed, origin_at_orifice=origin_at_orifice)
+    BST_calc.flammable_mass = 1
+    BST_calc.energy = BST_calc.calc_energy()
 
     def test_calc_energy(self):
         self.assertEqual(self.BST_calc.energy, 2*1*1.20E+08)
@@ -238,10 +231,11 @@ class BstMethodTestCase(unittest.TestCase):
         self.assertEqual(self.BST_calc.mach_flame_speed, mach_flame_speed)
         mach_flame_speed = 1.4
         self.BST_calc.set_mach_flame_speed(mach_flame_speed=mach_flame_speed)
-        self.assertEqual(self.BST_calc.mach_flame_speed, mach_flame_speed)
+        self.assertEqual(self.BST_calc.mach_flame_speed, mach_flame_speed)       
+        self.BST_calc.set_mach_flame_speed(mach_flame_speed=self.mach_flame_speed)
 
     def test_value_left_of_figure_data_returns_initial_value(self):
-        for Mf in [0.2, 0.35, 0.7, 1.0, 1.4, 2.0, 3.0, 4.0, 5.2]:
+        for Mf in [0.2, 0.35, 0.7, 1.0, 1.4, 2.0, 3.0, 4.0, self.mach_flame_speed]:
             self.BST_calc.set_mach_flame_speed(mach_flame_speed=Mf)
             self.assertEqual(self.BST_calc.get_scaled_overpressure(scaled_distance=0.05),
                              self.BST_calc.scaled_peak_overpressure_data['scaled_overpressure_Mf' + str(Mf)][0])
@@ -249,7 +243,7 @@ class BstMethodTestCase(unittest.TestCase):
                              self.BST_calc.all_scaled_impulse_data['scaled_impulse_Mf' + str(Mf)][0])
 
     def test_value_right_of_figure_data_returns_final_value(self):
-        for Mf in [0.2, 0.35, 0.7, 1.0, 1.4, 2.0, 3.0, 4.0, 5.2]:
+        for Mf in [0.2, 0.35, 0.7, 1.0, 1.4, 2.0, 3.0, 4.0, self.mach_flame_speed]:
             self.BST_calc.set_mach_flame_speed(mach_flame_speed=Mf)
             self.assertEqual(self.BST_calc.get_scaled_overpressure(scaled_distance=15),
                              self.BST_calc.scaled_peak_overpressure_data['scaled_overpressure_Mf' + str(Mf)][-1])
@@ -302,23 +296,21 @@ class BauwensMethodTestCase(unittest.TestCase):
     """
     Tests of different aspects of unconfined overpressure using Bauwens method
     """
-    def setUp(self):
-        ambient_pressure = 101325  # Pa, ambient pressure
-        ambient_temperature = 300  # K, jet exit temperature
-        jet_pressure = 60e5  # Pa, jet exit pressure
-        orifice_diameter = 0.0254  #m, jet exit diameter
-        ambient_fluid = Fluid(species='air', P=ambient_pressure, T=ambient_temperature)
-        release_fluid = Fluid(species='hydrogen', T=ambient_temperature, P=jet_pressure)
-        nozzle_model='yuce'
-        dischage_coefficent = 1
+    ambient_pressure = 101325  # Pa, ambient pressure
+    ambient_temperature = 300  # K, jet exit temperature
+    jet_pressure = 60e5  # Pa, jet exit pressure
+    orifice_diameter = 0.0254  #m, jet exit diameter
+    ambient_fluid = Fluid(species='air', P=ambient_pressure, T=ambient_temperature)
+    release_fluid = Fluid(species='hydrogen', T=ambient_temperature, P=jet_pressure)
+    nozzle_model='yuce'
+    dischage_coefficent = 1
 
-        orifice = Orifice(orifice_diameter, dischage_coefficent)
-        nozzle_cons_momentum, nozzle_t_param = misc_utils.convert_nozzle_model_to_params(nozzle_model, release_fluid)
-        jet_object = Jet(release_fluid, orifice, ambient_fluid,
-                         nn_conserve_momentum=nozzle_cons_momentum, nn_T=nozzle_t_param,
-                         verbose=VERBOSE)
+    orifice = Orifice(orifice_diameter, dischage_coefficent)
+    jet_object = Jet(release_fluid, orifice, ambient_fluid,
+                     nn_specification=nozzle_model,
+                     verbose=VERBOSE)
 
-        self.Bauwens_calc = Bauwens_method(jet_object)
+    Bauwens_calc = Bauwens_method(jet_object)
 
     def test_calc_overpressure(self):
         # test to check that result is non-zero
@@ -356,33 +348,31 @@ class TntMethodTestCase(unittest.TestCase):
     """
     Tests of different aspects of unconfined overpressure using TNT equivalence method
     """
-    def setUp(self):
-        self.ambient_pressure = 101325  # Pa, ambient pressure
-        ambient_temperature = 300  # K, jet exit temperature
-        jet_pressure = 60e5  # Pa, jet exit pressure
-        jet_diameter = 0.0254  #m, jet exit diameter
-        ambient_fluid = Fluid(species='air', P=self.ambient_pressure, T=ambient_temperature)
-        release_fluid = Fluid(species='hydrogen', T=ambient_temperature, P=jet_pressure)
-        orifice_diameter = jet_diameter
-        equivalence_factor = 0.03
-        origin_at_orifice = True
-        nozzle_model='yuce'
-        dischage_coefficent = 1
+    ambient_pressure = 101325  # Pa, ambient pressure
+    ambient_temperature = 300  # K, jet exit temperature
+    jet_pressure = 60e5  # Pa, jet exit pressure
+    jet_diameter = 0.0254  #m, jet exit diameter
+    ambient_fluid = Fluid(species='air', P=ambient_pressure, T=ambient_temperature)
+    release_fluid = Fluid(species='hydrogen', T=ambient_temperature, P=jet_pressure)
+    orifice_diameter = jet_diameter
+    equivalence_factor = 0.03
+    origin_at_orifice = True
+    nozzle_model='yuce'
+    dischage_coefficent = 1
 
-        orifice = Orifice(orifice_diameter, dischage_coefficent)
-        nozzle_cons_momentum, nozzle_t_param = misc_utils.convert_nozzle_model_to_params(nozzle_model, release_fluid)
-        jet_object = Jet(release_fluid, orifice, ambient_fluid,
-                         nn_conserve_momentum=nozzle_cons_momentum, nn_T=nozzle_t_param,
-                         verbose=VERBOSE)
+    orifice = Orifice(orifice_diameter, dischage_coefficent)
+    jet_object = Jet(release_fluid, orifice, ambient_fluid,
+                     nn_specification=nozzle_model,
+                     verbose=VERBOSE)
 
-        self.TNT_method_calc = TNT_method(jet_object=jet_object,
-                                          equivalence_factor=equivalence_factor,
-                                          origin_at_orifice=origin_at_orifice)
+    TNT_method_calc = TNT_method(jet_object=jet_object,
+                                      equivalence_factor=equivalence_factor,
+                                      origin_at_orifice=origin_at_orifice)
 
-        self.TNT_method_calc.flammable_mass = 1
-        self.TNT_method_calc.equiv_TNT_mass = self.TNT_method_calc.calc_TNT_equiv_mass(equivalence_factor,
-                                                                                       self.TNT_method_calc.flammable_mass,
-                                                                                       self.TNT_method_calc.heat_of_combustion)
+    TNT_method_calc.flammable_mass = 1
+    TNT_method_calc.equiv_TNT_mass = TNT_method_calc.calc_TNT_equiv_mass(equivalence_factor,
+                                                                         TNT_method_calc.flammable_mass,
+                                                                         TNT_method_calc.heat_of_combustion)
 
     def test_calc_TNT_mass(self):
         # Hand calculation based on 1 kg H2 with TNT blast energy 4.68 MJ/kg and yield of 3%
@@ -490,37 +480,36 @@ class TestJallaisOverpressureH2(unittest.TestCase):
     """
     Tests of hydrogen overpressure calculation from Jallais et al.
     """
-    def setUp(self):
-        ambient_pressure = 101325  # Pa
-        ambient_temperature = 300  # K
-        fluid_pressure = 60e5  # Pa
-        orifice_diameter = 0.0254  # m
-        ambient_fluid = Fluid(species='air', P=ambient_pressure, T=ambient_temperature)
-        release_fluid = Fluid(species='hydrogen', T=ambient_temperature, P=fluid_pressure)
-        nozzle_model='yuce'
-        dischage_coefficent = 1
-        orifice = Orifice(orifice_diameter, dischage_coefficent)
-        nozzle_cons_momentum, nozzle_t_param = misc_utils.convert_nozzle_model_to_params(nozzle_model)
-        jet_object = Jet(release_fluid, orifice, ambient_fluid,
-                         nn_conserve_momentum=nozzle_cons_momentum, nn_T=nozzle_t_param,
-                         verbose=VERBOSE)
-        self.jallais_calc = hyram_overp.JallaisOverpressureH2(jet_object)
+    ambient_pressure = 101325  # Pa
+    ambient_temperature = 300  # K
+    fluid_pressure = 60e5  # Pa
+    orifice_diameter = 0.0254  # m
+    ambient_fluid = Fluid(species='air', P=ambient_pressure, T=ambient_temperature)
+    release_fluid = Fluid(species='hydrogen', T=ambient_temperature, P=fluid_pressure)
+    nozzle_model='yuce'
+    dischage_coefficent = 1
+    orifice = Orifice(orifice_diameter, dischage_coefficent)
+    jet_object = Jet(release_fluid, orifice, ambient_fluid,
+                     nn_specification=nozzle_model,
+                     verbose=VERBOSE)
+    jallais_calc = hyram_overp.JallaisOverpressureH2(jet_object)
 
     def test_reject_nonhydrogen_inputs(self):
         ambient_fluid = Fluid(species='air', P=101325, T=300)
         release_fluid = Fluid(species='methane', T=300, P=1e6)
         nozzle_model='yuce'
         orifice = Orifice(0.0254)
-        nozzle_cons_momentum, nozzle_t_param = misc_utils.convert_nozzle_model_to_params(nozzle_model)
         jet_object = Jet(release_fluid, orifice, ambient_fluid,
-                         nn_conserve_momentum=nozzle_cons_momentum, nn_T=nozzle_t_param,
+                         nn_specification=nozzle_model,
                          verbose=VERBOSE)
         self.assertRaises(ValueError, hyram_overp.JallaisOverpressureH2, jet_object)
 
     def test_calc_flame_speed(self):
-        mass_flow_rate = 0.7  # kg/s
-        flame_speed = hyram_overp.JallaisOverpressureH2.calc_flame_speed(mass_flow_rate)  # m/s
-        self.assertEqual(flame_speed, 140)
+        for mass_flow_rate, speed in zip([0.2, 0.5, 0.7, 8], [100, 100, 140, 240]):
+            flame_speed = hyram_overp.JallaisOverpressureH2.calc_flame_speed(mass_flow_rate)  # m/s
+            self.assertEqual(flame_speed, speed)
+        mass_flow_rate = 11
+        self.assertRaises(ValueError, hyram_overp.JallaisOverpressureH2.calc_flame_speed, mass_flow_rate)
 
     def test_calc_mach_flame_speed(self):
         flame_speed = 100  # m/s

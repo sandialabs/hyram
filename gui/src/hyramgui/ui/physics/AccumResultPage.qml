@@ -1,5 +1,5 @@
 /*
- * Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+ * Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
  * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
  * You should have received a copy of the GNU General Public License along with HyRAM+.
@@ -14,11 +14,11 @@ import QtQuick.Controls.Material
 import Qt.labs.qmlmodels
 
 import "../../hygu/ui/utils.js" as Utils
-import "../../hygu/ui/components"
-import "../../hygu/ui/components/buttons"
-import "../../hygu/ui/pages"
+import hygu.ui
+import hygu.ui.components
+import hygu.ui.components.buttons
+import hygu.ui.pages
 import hygu.classes
-
 
 ResultPage
 {
@@ -49,7 +49,7 @@ ResultPage
         if (!pyform.finished)
         {
             status.text = "in-progress";
-            status.color = color_progress;
+            status.color = Globals.color_progress;
             return;
         }
 
@@ -80,8 +80,8 @@ ResultPage
         Utils.showParam(tank_v, pyform.tank_v);
         Utils.showBasicParam(seed, pyform.seed);
 
-        Utils.showStrValue(maxOverpressure, "Maximum overpressure: ", pyform.acc_max_overp, "");
-        Utils.showStrValue(overpressureTime, "Time this occurred: ", pyform.acc_overp_t, "");
+        Utils.showStrValue(maxOverpressure, "Maximum overpressure", pyform.acc_max_overp, "");
+        Utils.showStrValue(overpressureTime, "Time this occurred", pyform.acc_overp_t, "");
 
         tank_v.visible = pyform.is_blowdown.value;
 
@@ -90,51 +90,27 @@ ResultPage
         if (pyform.has_error)
         {
             status.text = "error";
-            status.color = color_danger;
+            status.color = Globals.color_danger;
             errorMessage.text = pyform.error_message;
             errorSection.visible = true;
-            resultSection.contentHeight = paramSection.height + plotSection.height;
             return;
         }
 
         if (pyform.was_canceled)
         {
             cancellationSection.visible = true;
-            resultSection.contentHeight = paramSection.height + plotSection.height;
             return;
         }
 
         // Analysis complete and successful
         status.text = "complete";
-        status.color = color_success;
+        status.color = Globals.color_success;
 
         updateImage(plot1, pyform.acc_pressure_plot);
         updateImage(plot2, pyform.acc_flam_plot);
         updateImage(plot3, pyform.acc_layer_plot);
         updateImage(plot4, pyform.acc_traj_plot);
         updateImage(plot5, pyform.acc_flow_plot);
-
-        updateHeight();
-    }
-
-    /**
-     * Updates content height of scroll section based on contents.
-     * Do this separately from above so it can be tied to heightChanged event of Flickable.
-     */
-    function updateHeight()
-    {
-        if (pyform === null) return;
-
-//        let h = 680;
-//        if (pyform.analysis_type.value === 'a')
-//        {
-//            h = 980;
-//        }
-//        else
-//        {
-//            h = 680;
-//        }
-//        resultSection.contentHeight = h;
     }
 
     Pane {
@@ -151,13 +127,15 @@ ResultPage
 
                 Text {
                     id: title
-                    font.pointSize: 20
+                    color: Globals.color_primary
+                    font.pixelSize: Globals.fontDisplay
                     text: ""
                     elide: Text.ElideRight
                 }
                 Text {
                     id: status
-                    font.pointSize: 13
+                    color: Globals.color_primary
+                    font.pixelSize: Globals.labelFontSize
                     font.italic: true
                     text: ""
                     anchors.left: title.right
@@ -191,14 +169,13 @@ ResultPage
                         id: deleteBtn
                         img: 'trash-solid'
                         tooltip: ("Delete analysis results")
-                        bgColor: Material.color(Material.Red, Material.Shade300)
+                        bgColor: Globals.color_danger_soft
                         onClicked: function() {
                             queueListView.removeItem(qIndex);
                             resultContainer.close();
                         }
                     }
                 }
-
 
                 AppIcon {
                     source: 'xmark-solid'
@@ -214,14 +191,16 @@ ResultPage
 
             Text {
                 id: descrip
-                font.pointSize: 16
+                color: Globals.color_primary
+                font.pixelSize: Globals.fontH1
                 font.italic: true
                 text: ""
             }
             Text {
                 id: inProgressMessage
+                color: Globals.color_primary
                 visible: pyform && !pyform.finished
-                font.pointSize: 16
+                font.pixelSize: Globals.fontH1
                 font.italic: true
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -235,15 +214,15 @@ ResultPage
 
                 Text {
                     id: errorHeader
-                    font.pointSize: 16
+                    font.pixelSize: Globals.fontH1
                     font.italic: true
-                    color: Material.color(Material.Red)
+                    color: Globals.color_danger
                     text: "Error during analysis"
                 }
                 Text {
                     id: errorMessage
-                    font.pointSize: 13
-                    color: Material.color(Material.Red)
+                    font.pixelSize: Globals.labelFontSize
+                    color: Globals.color_danger
                     text: ""
                 }
                 VSpacer { height: 10 }
@@ -259,23 +238,23 @@ ResultPage
                     AppIcon {
                         anchors.verticalCenter: parent.verticalCenter
                         source: 'circle-exclamation-solid'
-                        iconColor: color_text_warning
+                        iconColor: Globals.color_text_warning
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         id: cancellationHeader
-                        font.pointSize: 16
+                        font.pixelSize: Globals.fontH1
                         font.italic: true
-                        color: color_text_warning
+                        color: Globals.color_text_warning
                         text: " Analysis canceled"
                     }
                 }
 
                 Text {
                     id: cancelMessage
-                    font.pointSize: 13
-                    color: color_text_warning
+                    font.pixelSize: Globals.labelFontSize
+                    color: Globals.color_text_warning
                     text: "Analysis successfully canceled"
                 }
                 VSpacer { height: 10 }
@@ -287,13 +266,13 @@ ResultPage
             {
                 id: resultSection
                 clip: true
+                // Keep contentHeight a binding — assigning it imperatively breaks the
+                // binding and freezes the scroll extent at its last value.
                 contentHeight: paramSection.height + plotSection.height + 100
                 contentWidth: parent.width
                 height: parent.height - y
                 width: parent.width
                 visible: pyform && pyform.finished
-
-                onHeightChanged: { updateHeight(); }
 
                 Layout.fillHeight: true
                 Layout.fillWidth: true
@@ -306,26 +285,25 @@ ResultPage
                 flickDeceleration: 15000
                 ScrollMouseArea {container: resultSection}
 
-                Column {
+                Section {
                     id: paramSection
-
-                    FormSectionHeader {
-                        iconSrc: "vials-solid"
-                        title: "Analysis Parameters"
-                        rWidth: barWidth
-                        bottomPad: 8
-                    }
+                    title: "Analysis Parameters"
+                    iconSrc: "vials-solid"
+                    bottomPad: 8
+                    w: barWidth
 
                     Row {
                         Text {
+                            color: Globals.color_primary
                             text: "Release type: "
-                            font.pointSize: labelFontSize + 2
+                            font.pixelSize: Globals.labelFontSize + 2
                             font.bold: true
                         }
                         Text {
                             id: releaseTypeDisp
+                            color: Globals.color_primary
                             text: "Blowdown"
-                            font.pointSize: labelFontSize + 2
+                            font.pixelSize: Globals.labelFontSize + 2
                             font.italic: true
                         }
                     }
@@ -360,7 +338,8 @@ ResultPage
                             Row {
                                 ResultParamText { id: vent_flow; }
                                 Text {
-                                    font: paramFont;
+                                    color: Globals.color_primary
+                                    font: Globals.paramFont;
                                     text: "m<sup>3</sup>/s"
                                     textFormat: Text.RichText
                                 }
@@ -376,18 +355,13 @@ ResultPage
                     }
                 }
 
-                Column {
+                Section {
                     id: plotSection
+                    title: "Analysis Results"
+                    iconSrc: "chart-line-solid"
+                    bottomPad: 8
+                    w: barWidth
                     anchors.top: paramSection.bottom
-                    anchors.topMargin: 30
-
-                    FormSectionHeader {
-                        title: "Analysis Results"
-                        iconSrc: "chart-line-solid"
-                        rWidth: barWidth
-                        topPad: 10
-                        bottomPad: 8
-                    }
 
                     Row {
                         bottomPadding: 10
@@ -412,7 +386,6 @@ ResultPage
                             tableH: 550;
                             headerH: 45;
                             nCols: 5;
-                            colW: 120;
                             tableModelRef: tableModel
                             headers: ["Time (s)",
                                     "Combined Overpressure (Pa)",
@@ -441,6 +414,5 @@ ResultPage
             }
         }
     }
-
 
 }

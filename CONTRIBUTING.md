@@ -67,225 +67,153 @@ $
 
 <a name="gui">&nbsp;</a>
 # B. GUI Development
-This section describes how to set up a cross-platform development environment for the HyRAM+ GUI.
-It includes instructions for both developing and distributing the GUI application to users of Windows and macOS systems.
 
-The GUI uses the Qt framework and PySide wrapper to implement the UI and to interface with the backend python HyRAM+ library.
-This document assumes familiarity with Python 3.9, the Qt framework, and basic JavaScript, which is used in Qt UI .qml files.
-
-**NOTE: The Qt framework has a complex licensing situation.
-The HyRAM+ team must always verify that no incompatible modules are included in any release.**
-
-### Nomenclature
-
-The following terms and labels are used in this document:
-
-    GUI         - The HyRAM+ Graphical User Interface
-    backend     - analysis code found in the HyRAM+ module
-    repo/       - path to the HyRAM+ repository on your machine; e.g. P:/projects/hyram/repo
-    build/      - path to the GUI installers directory, (repo/gui/build/)
+The GUI uses PySide6 and Qt Quick/QML. Python controllers connect it to the
+`hyram` backend; `.qml` files live under `gui/src/hyramgui/ui`.
+PySide6 wheels supply the Qt runtime and QML engine. Qt Creator is optional;
+no separate Qt SDK installation or Qt account is required.
 
 <a name="gui-dev"></a>
 ## B.1. Development Environment Setup
 
-### Step 1. Clone the Repository
-The GUI and backend code reside within the HyRAM+ repository.
-Clone it via the gitlab instructions. Make sure to initialize any submodules as well.
+### Install the development environment
 
-### Step 2. Set Up a Python Development Environment
-HyRAM+ and the GUI require a standard Python 3.9 virtual environment.
-See Python documentation for installing Python 3.9 and creating a new virtual environment.
+Activate a Python 3.13 virtual environment. From the repository root,
+install the requirements and both local packages. With uv available:
 
-For development, the following requirements file contains all required python modules.
-Activate your virtualenv before installing these:
+```bash
+uv pip install --exclude-newer "7 days" -r gui/requirements-dev.txt -e . -e ./gui
+```
 
-    python pip install -r repo/gui/requirements-dev.txt
+The GUI is a separate package from the backend, so installing only the
+repository-root package does not install the GUI. Use the same interpreter for
+installation, launching, and testing. The pinned GUI dependency set is in
+`gui/requirements.txt`.
 
-**Warning**: the dev modules must NOT be bundled into a HyRAM+ distribution.
-Many of these modules have incompatible licenses for distribution and are used for development only.
-For example, *jupyter* must not be included in the distribution.
-The bundling scripts include an import check which halts the process if certain modules are found.
+### Launch and edit the GUI
 
-After installing the requirements, navigate to the `gui` directory and install it as an editable module:
+From the repository root, with the development environment active:
 
-    cd gui
-    pip install -e .
+```bash
+cd gui/src/hyramgui
+python main.py
+```
 
+For an IDE, select that environment's interpreter and use
+`gui/src/hyramgui/main.py` as the run target. Edit QML under
+`gui/src/hyramgui/ui`. On macOS, select the virtual environment's Python
+executable rather than its resolved system-Python target.
 
-### Step 3. Set Up a Separate Distribution Virtual Environment
-A separate virtual environment must be created for building release-ready HyRAM+ distributions.
-This env contains only those modules necessary for the distribution and excludes development-only modules like *jupyter*.
+### Run tests
 
-    python pip install -r repo/gui/requirements.txt
+From the repository root, enter `gui` and use its pytest configuration:
 
-Next, install the GUI as an editable module into the release env as above.
+```bash
+cd gui
+python -m pytest
+```
 
+This collects `tests/gui`, the backend tests under `tests/hyram`, and the shared
+Hygu tests under `gui/src/hyramgui/hygu/tests`. For GUI-only tests, use
+`python -m pytest ../tests/gui`. See the [tests README](tests/README.md) for
+single-file examples and Windows offscreen-font setup.
 
-### Step 4. Install Qt 6.6
-*(Note: this step requires a free Qt account)*
+Qt tests default to offscreen rendering. On Windows, make the system fonts
+available before starting a direct pytest run in PowerShell:
 
-Download the Qt online installer for Open Source Qt [here](https://www.qt.io/download-open-source).
-Open the installer and select "Custom Installation". Modify the components as follows:
+```powershell
+$env:QT_QPA_FONTDIR = Join-Path $env:WINDIR 'Fonts'
+```
 
-* Disable Qt Design studio
-* Enable Qt 6.6
-* Under Qt 6.6, enable only the following options:
-    * (Windows) MSVC 64-bit
-    * (Windows) MinGW 64-bit
-    * (macOS) macOS option
-* Under Qt 6.6 > Additional libraries, enable only the following:
-    * Qt Image Formats
-    * Qt WebEngine
-    * Qt WebView
+### Prepare a separate distribution environment
 
-Wait for the installer to finish.
+Activate a fresh virtual environment with the same Python version and target
+architecture. From the repository root, install only the runtime/build requirements
+and local packages:
 
-*...an eternity later...*
+```bash
+uv pip install --exclude-newer "7 days" -r gui/requirements.txt -e . -e ./gui
+```
 
-
-### Step 5. Set Up Project in QtCreator
-The QtCreator IDE is recommended for developing the UI .QML files and running the application during development.
-After opening the `gui` directory in QtCreator, modify the project settings as follows:
-1. Select the Projects tab (on the left) > Run
-2. Add a new Python interpreter
-3. In the interpreter settings, navigate to the python exe or symlink in your env.
-4. Make sure the specified virtualenv is now selected for the project
-
-**Careful**: QtCreator on macOS will try to follow the symlinked python when it is selected during the above steps.
-If this occurs, the path will be set to `env/bin/python3.9` instead of to your virtualenv.
-Revise this path to make sure the interpreter location points to the symlink file in the virtualenv, and NOT the systemwide parent bin/python.
-
-It should be something like:
-
-    /Users/cianan/projects/hyram/envs/py3.9r/bin/python3.9
-
-And not:
-
-    /Library/Frameworks/Python.Framework/Versions/3.9/Python
-
-Once the project is set up, click the "Run" button to launch the Qt application.
-Open the .qml files in `gui/ui` to edit the interface, or use your favorite IDE with *.qml functionality.
+Keep development-only packages, including pytest and Jupyter, out of this
+environment. The PyInstaller specs reject those imports. Keep their Qt-module
+filters and dependency checks enabled.
 
 <a name="gui-distr"></a>
 ## B.2. Building the HyRAM+ Application for Distribution
 
-Building HyRAM+ is a two-step process. First, the GUI components and python files are bundled via pyInstaller.
-Next, the bundled files are incorporated into a platform-specific installer package.
-These steps must be conducted on the platform for which a distribution is being created.
-For example, the Intel-based macOS distribution must be built on an Intel-based macOS system.
+Build on the target operating system using the clean distribution environment.
+For macOS, the interpreter and installed wheels must match the target architecture.
+An x86_64 build can use an Intel Mac or an x86_64 environment under Rosetta on
+Apple Silicon; an arm64 build uses an arm64 environment.
 
-Note that the .sh scripts used below include filters for excluding license-incompatible modules according to
-the [Qt Docs](https://doc.qt.io/qt-6/qtmodules.html#gpl-licensed-addons).
+For manual builds, keep the GUI version in `gui/pyproject.toml`,
+`gui/src/hyramgui/app_settings.py`, both `app.spec` files, and the Windows
+`installer.iss` consistent. Set `DEBUG = False` in `app_settings.py`.
+The backend package has its own version metadata.
 
 <a name="distr-win"></a>
-### HyRAM+ for Windows
+### Windows
 
-#### Requirements
+Install Inno Setup 6 and configure the signing tool named by `SignTool` in
+`gui/build/windows/installer.iss`. Signed releases also need the Windows SDK
+signing tools and a valid code-signing certificate.
 
-The following tools are required to build HyRAM+ on Windows:
-* Inno Setup Compiler (https://jrsoftware.org/isdl.php)
+From the repository root, with the distribution environment active:
 
-#### Step 0. Update Version and Configuration
-Update the HyRAM+ versioning in the .spec file and within the application code.
-Also check that the build configuration is set to `DEBUG=False` in the `app_settings.py` file.
+```powershell
+cd gui/build/windows
+python -m PyInstaller app.spec --noconfirm
+.\dist\HyRAM\HyRAM.exe
+```
 
-#### Step 1. Create the HyRAM+ bundle
-Update the version number in the .spec file before running pyinstaller.
+After checking the bundled application, compile `installer.iss` with Inno Setup.
+Its `OutputDir` is `installer`, relative to `gui/build/windows`. The script
+reads the shared application identity from the built payload and uses the
+bundled ICO for both shortcuts. Keep the payload's `assets` directory intact.
 
-    cd gui\build\windows\
-    pyinstaller .\build_win.spec --noconfirm
-
-To test the bundle executable:
-
-    cd gui\build\windows\
-    .\dist\hyram\HyRAM.exe
-
-#### Step 2. Build the distribution setup file
-1. Open Inno Setup compiler
-2. Select the  `build_win_pkg.iss` script file
-3. Click "compile"
-
-This creates the HyRAM+ installer .exe file (named "mysetup.exe") in the `build/windows/installer` directory.
-This file can be renamed and distributed to end-users.
-
+Install the resulting executable on a clean Windows machine and verify launch,
+shortcuts, taskbar icons, and analyses. Passing source tests alone does not
+verify an installed application.
 
 <a name="distr-mac"></a>
-### HyRAM+ for macOS
-Mac-based distributions of HyRAM+ follow the same basic build process;
-however, there are some slight differences if building for Intel-based Mac vs. Apple-silicon Macs.
-These differences are described below.
+### macOS
 
-#### Requirements
-Before attempting to build HyRAM+, verify that the following prerequisites are present:
-* Xcode (https://developer.apple.com)
-* Xcode command-lines tools (see below)
-* An active Apple Developer account
-* create an app-specific password for code-signing [here](https://www.qt.io/download-open-source)
+Install Xcode command-line tools. Signed, notarized releases require an Apple
+Developer account, a Developer ID Application certificate, and a stored
+`notarytool` credential profile. Keep credentials outside source control.
+Set the macOS spec's `codesign_identity` to the full signing identity for the
+certificate you intend to use.
 
-It is important to **never accidentally include credentials in a git commit**.
-Use this command to store your credentials on your machine:
+From the repository root, with the matching distribution environment active:
 
-    xcrun notarytool store-credentials "<keychain profile>"
-                   --apple-id "AC_USERNAME"
-                   --team-id <WWDRTeamID>
-                   --password <secret_2FA_password>
+```bash
+cd gui/build/mac
+python -m PyInstaller app.spec --noconfirm
+open dist/HyRAM.app
+```
 
-Xcode command-line tools can be installed via the Terminal:
+After checking the bundle, verify its signature and create a disk image:
 
-    xcode-select --install
+```bash
+codesign --verify --deep --strict --verbose=2 dist/HyRAM.app
+hdiutil create -volname "HyRAM" -srcfolder dist/HyRAM.app \
+    -ov -format UDZO "dist/HyRAM-<version>-macos.dmg"
+xcrun notarytool submit "dist/HyRAM-<version>-macos.dmg" --wait \
+    --keychain-profile "<Profile>"
+xcrun stapler staple "dist/HyRAM-<version>-macos.dmg"
+```
 
-#### Step 0. Update Version and Configuration
-Update the HyRAM+ version fields in the *.spec, distribution.xml, and *.sh files, and within the GUI.
-Also check that the build configuration is set to `DEBUG=False` in the `app_settings.py` file.
-
-#### Step 1. Create the HyRAM+ app bundle
-Create the bundle via the .spec script in the `build/mac/dist` directory.
-
-    cd build/mac/
-    pyinstaller build_mac.spec --noconfirm
-
-To verify the code-signed .app:
-
-    codesign -v -vvv --deep --strict dist/HyRAM.app
-
-To test the bundle:
-
-    cd build/mac/
-    dist/hyram/HyRAM
-
-
-#### Step 2. Build Mac package installer
-Execute the script to build a .pkg installer from the HyRAM.app file.
-This script will also submit the pkg to Apple for notarization.
-
-Note that this will copy the HyRAM.app to a child dist/app/ directory.
-This is done so that the bundle process can correctly identify it as a component.
-
-Pass your codesign identity as the first argument and credential profile as the second.
-Remember to surround entries with quotes "" if there are spaces.
-
-    ./build_mac_pkg.sh "<Installer ID>" "<Profile>"
-
-Notarization may take a long time to complete. To check on the status or poll for updates:
-
-    xcrun notarytool info HyRAM.app.zip --keychain-profile "<Profile>"
-    xcrun notarytool wait HyRAM.app.zip --keychain-profile "<Profile>"
-
+Verify the notarized image by downloading and installing it on the target
+architecture. Keep signature, notarization, and installed-launch checks separate
+from source test results.
 
 ### References
 
-Qt QML Documentation <br>
-https://doc.qt.io/qt-6/qmltypes.html
-
-PyInstaller on signing macOS bundles<br>
-https://pyinstaller.org/en/stable/feature-notes.html?highlight=identity#app-bundles
-
-The Apple notarization process<br>
-https://developer.apple.com/documentation/security/notarizing_macos_software_before_distribution
-https://developer.apple.com/documentation/security/notarizing_macos_software_before_distribution/customizing_the_notarization_workflow
-https://www.unix.com/man-page/osx/1/productbuild/
-
-
+- [Qt Quick and QML](https://doc.qt.io/qt-6/qmlapplications.html)
+- [PyInstaller usage](https://pyinstaller.org/en/stable/usage.html)
+- [PyInstaller macOS signing](https://pyinstaller.org/en/stable/feature-notes.html#macos-binary-code-signing)
+- [Apple notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
 
 <a name="py-dev">&nbsp;</a>
 # C. Python HyRAM+ Module Development

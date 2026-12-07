@@ -1,5 +1,5 @@
 """
-Copyright 2024 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+Copyright 2023-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
 Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
 You should have received a copy of the BSD License along with HELPR.
@@ -11,18 +11,16 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-try:
-    from ... import app_settings
-except ImportError or ModuleNotFoundError:
-    import app_settings
+from .fields_probabilistic import UncertainField
 
+from ..config import get_config
 from ..models.fields import StringField
 from ..utils import helpers
 from ..utils.events import Event
 from ..utils.helpers import hround, InputStatus, ValidationResponse
 
 
-log = logging.getLogger(app_settings.APPNAME)
+log = logging.getLogger(get_config().app_name)
 
 
 class ModelBase:
@@ -103,10 +101,9 @@ class ModelBase:
         """Initializes parameter values and history tracking. """
         self._log('Initializing data-store')
 
-        # self.app_settings = app_settings
         self.history_changed = Event()  # any change occurs; instance-only
 
-        self._cwd_dir = app_settings.CWD_DIR
+        self._cwd_dir = get_config().cwd_dir
         self._demo_dir = self._cwd_dir.joinpath('assets').joinpath('demo')
         self._output_dir = None
         self._history = []
@@ -114,7 +111,7 @@ class ModelBase:
         self.clear_save_file()
 
         self.analysis_name = StringField('Analysis name', value="")
-        self.session_dir = StringField('Output directory', value=app_settings.SESSION_DIR)
+        self.session_dir = StringField('Output directory', value=get_config().session_dir)
 
         self.fields = []
 
@@ -159,6 +156,12 @@ class ModelBase:
         else:
             return None
 
+    def refresh_field_validation_states(self):
+        """Updates validation states of all fields. """
+        for field in self.fields:
+            if isinstance(field, UncertainField):
+                field.update_all_validation_states()
+
     # ===========================================
     # ========= DATA CONVERSION & PARSING =======
     def load_data_from_file(self, filepath):
@@ -188,7 +191,9 @@ class ModelBase:
             self._record_state_change()
         else:
             self._log(f"Can't load data - file not found {filepath.as_posix()}")
+
         self._record_changes = recording
+        self.refresh_field_validation_states()
 
     def load_data_from_dict(self, data: dict):
         """Overwrites state parameter data from complete dict as a single history state change.
@@ -207,6 +212,7 @@ class ModelBase:
         self._record_state_change()
         # restore tracking state
         self._record_changes = recording
+        self.refresh_field_validation_states()
 
     def save_to_file(self, filepath=None):
         """Saves current state to file. Overwrites current save-file path if different.
@@ -219,14 +225,17 @@ class ModelBase:
         """
         if filepath is None or filepath == self.save_filepath:
             filepath = self.save_filepath
-
-        else:  # new filepath, i.e. "Save As"
-            filepath = Path(filepath)
-            self.save_filepath = filepath
+        else:
+            filepath = Path(filepath)  # a new filepath, i.e. "Save As"
 
         data = self.to_dict()
         with open(filepath, 'w', encoding='utf-8') as f:
             json.dump(data, f, ensure_ascii=False, indent=4)
+
+        # Only after the write succeeds. Claiming the path first meant a failed "Save As"
+        # left the app believing it was saved to a file that does not exist -- so the next
+        # plain Save would aim at the same bad path, and the title bar lied.
+        self.save_filepath = filepath
 
     def clear_save_file(self):
         """Empties current save filepath. """
@@ -250,6 +259,20 @@ class ModelBase:
         for field in self.fields:
             result[field.slug] = field.to_dict()
         return result
+
+    def get_state_snapshot(self) -> dict:
+        """JSON-serialisable snapshot of current parameter state.
+
+        Equivalent to ``to_dict()``, but named for analysis dispatch:
+        pair with ``restore_from_snapshot()`` to clone state into a
+        fresh model without ``copy.deepcopy``.
+        """
+        return self.to_dict()
+
+    def restore_from_snapshot(self, snapshot: dict) -> None:
+        """Restore from a snapshot. Equivalent to ``load_data_from_dict``;
+        named for symmetry with ``get_state_snapshot()``."""
+        self.load_data_from_dict(snapshot)
 
     def _from_dict(self, data: dict):
         """Overwrites state analysis parameter data from dict containing all parameters.
@@ -287,7 +310,7 @@ class ModelBase:
 
         self._redo_history = []
         self._history.append(current)
-        self.history_changed.notify(self)
+        self.history_changed.emit(self)
 
     def undo_state_change(self):
         """Restores previous state from history and stores the change to redo_history list. """
@@ -301,7 +324,8 @@ class ModelBase:
             self._from_dict(new_current)
 
         self._record_changes = recording
-        self.history_changed.notify(self)
+        self.refresh_field_validation_states()
+        self.history_changed.emit(self)
 
     def redo_state_change(self):
         """Undoes previous undo call. """
@@ -314,7 +338,8 @@ class ModelBase:
             self._from_dict(dct)
 
         self._record_changes = recording
-        self.history_changed.notify(self)
+        self.refresh_field_validation_states()
+        self.history_changed.emit(self)
 
     def can_undo(self) -> bool:
         """Flag indicating whether there is history to return to. """
@@ -338,6 +363,16 @@ class ModelBase:
         #     print(f"HISTORY {i}")
         #     PPRINT.pprint(item)
 
+    @property
+    def demo_dir(self) -> Path:
+        """Where the app's shipped demo files live.
+
+        Public because the demo-regeneration tooling and the file-load tests read
+        it; a private attribute would couple them to a name internal refactors are
+        free to change.
+        """
+        return self._demo_dir
+
     def load_demo_file_data(self):
         """Loads sample data from specified demo file. """
         demo_file = self._demo_dir.joinpath('demo.data')
@@ -347,8 +382,9 @@ class ModelBase:
         """ Updates the output directory if the new directory is permissible. """
         if os.access(new_dir, os.W_OK):
             self.session_dir.set_from_model(new_dir)
-            app_settings.SESSION_DIR = Path(new_dir)
-            app_settings.USER_SET_SESSION_DIR = True
+            cfg = get_config()
+            cfg.session_dir = Path(new_dir)
+            cfg.user_set_session_dir = True
             return True
         else:
             self.session_dir.set_alert("Selected directory was not accessible", stat=InputStatus.WARN)
@@ -357,11 +393,12 @@ class ModelBase:
     def reset_session_dir(self):
         """ Clears the manually-set session directory and restores default behavior via config setting. """
         try:
-            default_dir = helpers.init_session_dir(parent_dir=app_settings.DATA_DIR)
+            cfg = get_config()
+            default_dir = helpers.init_session_dir(parent_dir=cfg.data_dir)
             if os.access(default_dir, os.W_OK):
                 self.session_dir.set_from_model(default_dir)
-                app_settings.SESSION_DIR = Path(default_dir)
-                app_settings.USER_SET_SESSION_DIR = False
+                cfg.session_dir = Path(default_dir)
+                cfg.user_set_session_dir = False
                 return True
             else:
                 self.session_dir.set_alert("Unable to restore default session directory", stat=InputStatus.ERROR)

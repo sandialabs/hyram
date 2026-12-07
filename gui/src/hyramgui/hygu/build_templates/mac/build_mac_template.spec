@@ -105,29 +105,10 @@ pyside_whitelist = [
     'PySide6/Qt/qml/QtQuick/plugins.qmltypes',
     'PySide6/Qt/qml/QtQuick/qmldir',
 
-    # for pyinstaller 6.4.0
-    # 'PySide6/Qt/lib/QtCore.framework',
-    # 'PySide6/Qt/lib/QtDBus.framework',
-    # 'PySide6/Qt/lib/QtGui.framework',
-    # 'PySide6/Qt/lib/QtNetwork.framework',
-    # 'PySide6/Qt/lib/QtPositioning.framework',
-    # 'PySide6/Qt/lib/QtPositioningQuick.framework',
-    # 'PySide6/Qt/lib/QtQml.framework',
-    # 'PySide6/Qt/lib/QtQmlCore.framework',
-    # 'PySide6/Qt/lib/QtQmlLocalStorage.framework',
-    # 'PySide6/Qt/lib/QtQmlModels.framework',
-    # 'PySide6/Qt/lib/QtQmlWorkerScript.framework',
-    # 'PySide6/Qt/lib/QtQmlXmlListModel.framework',
-    # 'PySide6/Qt/lib/QtQuick.framework',
-    # 'PySide6/Qt/lib/QtQuickControls2.framework',
-    # 'PySide6/Qt/lib/QtQuickControls2Impl.framework',
-    # 'PySide6/Qt/lib/QtQuickDialogs2.framework',
-    # 'PySide6/Qt/lib/QtQuickDialogs2QuickImpl.framework',
-    # 'PySide6/Qt/lib/QtQuickDialogs2Utils.framework',
-    # 'PySide6/Qt/lib/QtQuickLayouts.framework',
-    # 'PySide6/Qt/lib/QtQuickTemplates2.framework',
-    # 'PySide6/Qt/lib/QtQuickWidgets.framework',
-
+    # NOTE: Qt/lib/*.framework binaries are NOT listed here. They are retained by a
+    # dedicated 'PySide6/Qt/lib' branch in filter_output_files() that keeps a framework
+    # iff its module is in toplevel_exe_whitelist, so the kept frameworks always match
+    # the kept top-level Qt* symlinks (avoids dangling symlinks -> "damaged" app).
 ]
 
 
@@ -164,6 +145,28 @@ toplevel_exe_whitelist = [
     'QtDBus',
     'QtNetwork',
     'QtOpenGL',
+
+    # Transitive @rpath dependencies of the QtQuick / Effects / Pdf qml plugins that
+    # actually load. Without these the QML engine fails to load its plugins and the app
+    # hangs on a blank window. QtQuick.Controls dlopens the active style's *StyleImpl at
+    # runtime, so every bundled Controls style needs its impl. Adjust per project, but
+    # keep the dynamic-link closure of the bundled, non-excluded qml plugins complete.
+    'QtQmlMeta',
+    'QtQuickEffects',
+    'QtPdfQuick',
+    'QtQuickControls2Basic',
+    'QtQuickControls2BasicStyleImpl',
+    'QtQuickControls2Fusion',
+    'QtQuickControls2FusionStyleImpl',
+    'QtQuickControls2Imagine',
+    'QtQuickControls2ImagineStyleImpl',
+    'QtQuickControls2Material',
+    'QtQuickControls2MaterialStyleImpl',
+    'QtQuickControls2Universal',
+    'QtQuickControls2UniversalStyleImpl',
+    'QtQuickControls2MacOSStyleImpl',
+    'QtQuickControls2IOSStyleImpl',
+    'QtQuickControls2FluentWinUI3StyleImpl',
 ]
 
 
@@ -256,6 +259,23 @@ def filter_output_files(lst):
             if filepath_whitelisted(dest, allowables):
                 to_keep.append((dest, source, kind))
                 continue
+
+        elif 'PySide6/Qt/lib' in dest:
+            # PySide6 6.x ships the Qt C++ libraries as .framework bundles under
+            # Qt/lib, and PyInstaller creates top-level Qt* symlinks that point into
+            # them (e.g. QtCore -> PySide6/Qt/lib/QtCore.framework/Versions/A/QtCore).
+            # Keep a framework iff its module is in toplevel_exe_whitelist, i.e. iff we
+            # keep its top-level symlink. Dropping the framework while keeping the
+            # symlink leaves a dangling link, which Gatekeeper rejects at launch
+            # ("invalid destination for symbolic link in bundle" -> app reported as
+            # "damaged and should be moved to the Trash"). Deriving this from the same
+            # list that governs the symlinks keeps the two in lock-step.
+            framework = next(
+                (p[:-len('.framework')] for p in Path(dest).parts if p.endswith('.framework')),
+                None)
+            if framework is not None and framework in toplevel_exe_whitelist:
+                to_keep.append((dest, source, kind))
+            continue
 
         elif 'PySide6/Qt' in dest:  # includes Qt* files like PySide6/QtCore.abi3.so
             if filepath_whitelisted(dest, pyside_whitelist):

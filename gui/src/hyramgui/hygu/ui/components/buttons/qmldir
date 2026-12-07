@@ -1,0 +1,6 @@
+module hygu.ui.components.buttons
+IconButton 1.0 IconButton.qml
+IconTextButton 1.0 IconTextButton.qml
+PrimaryButton 1.0 PrimaryButton.qml
+ScrollButton 1.0 ScrollButton.qml
+SideMenuButton 1.0 SideMenuButton.qml

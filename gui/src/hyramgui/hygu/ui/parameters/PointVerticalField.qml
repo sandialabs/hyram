@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+ * Copyright 2023-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
  * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
  * You should have received a copy of the BSD License along with HELPR.
  */
@@ -12,6 +12,7 @@ import QtQuick.Controls.Material
 import hygu.classes
 import "../components"
 import "../components/buttons"
+import "../"
 
 
 Rectangle {
@@ -21,13 +22,13 @@ Rectangle {
 
     id: rect
     width: container.width
-    height: container.height
-    Layout.topMargin: 4
-    Layout.bottomMargin: 10
+    height: container.implicitHeight
+    Layout.topMargin: Globals.spaceXs
+    Layout.bottomMargin: Globals.spaceSm
     radius: 5
     border.width: 1
-    border.color: "#b4b4b4"
-    color: "#F9F7F9"
+    border.color: Globals.color_border_strong
+    color: Globals.color_surface_sunken
 
     // clip: true  // hide extra content when collapsed
     Behavior on height { NumberAnimation { duration: 200}}
@@ -67,25 +68,23 @@ Rectangle {
     ColumnLayout {
         id: container
         width: 50
-        height: 135
+        spacing: Globals.spaceXs
 
         Item {
-            Layout.preferredHeight: 5
+            Layout.preferredHeight: 2
             Layout.preferredWidth: 5
         }
-        FloatInput {id: vx; w: 44; leftPadding: 4; rightPadding: 4; }
-        FloatInput {id: vy; w: 44; leftPadding: 4; rightPadding: 4; }
-        FloatInput {id: vz; w: 44; leftPadding: 4; rightPadding: 4; }
+        NumInput {id: vx; w: 44; leftPadding: Globals.spaceXs; rightPadding: Globals.spaceXs; }
+        NumInput {id: vy; w: 44; leftPadding: Globals.spaceXs; rightPadding: Globals.spaceXs; }
+        NumInput {id: vz; w: 44; leftPadding: Globals.spaceXs; rightPadding: Globals.spaceXs; }
 
-        Item {
-            Layout.fillHeight: true
-        }
-
-        IconButtonFlat {
+        IconButton {
+            flat: true
             id: deleteBtn
             width: 36
             Layout.preferredHeight: 36
             Layout.preferredWidth: 33
+            Layout.topMargin: Globals.spaceXxs
             Layout.alignment: Qt.AlignCenter
             img: 'xmark-solid'
             tooltip: "Remove point"

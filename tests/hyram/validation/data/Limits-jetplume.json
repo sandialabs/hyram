@@ -18,15 +18,15 @@
             "Max Absolute Error": 0.01,
             "Avg Absolute Error": 0.01,
             "Max Percent Error": 62,
-            "Avg Percent Error": 35,
-            "R2": 0.922
+            "Avg Percent Error": 36,
+            "R2": 0.918
         },
 		"Molkov 2012, Table 5.3 - Kuznetsov (2006), Sample 2": {
             "Max Absolute Error": 0.01,
             "Avg Absolute Error": 0.01,
             "Max Percent Error": 17,
             "Avg Percent Error": 12,
-            "R2": 0.967
+            "R2": 0.965
         },
 		"Molkov 2012, Table 5.3 - Kuznetsov (2006), Sample 3": {
             "Max Absolute Error": 0.01,
@@ -40,48 +40,48 @@
             "Avg Absolute Error": 0.01,
             "Max Percent Error": 17,
             "Avg Percent Error": 13,
-            "R2": 0.967
+            "R2": 0.965
         },
 		"Molkov 2012, Table 5.3 - Okabayashi et al. (2005), Sample 1": {
             "Max Absolute Error": 0.01,
             "Avg Absolute Error": 0.01,
-            "Max Percent Error": 39,
-            "Avg Percent Error": 26,
-            "R2": 0.905
+            "Max Percent Error": 60,
+            "Avg Percent Error": 30,
+            "R2": 0.891
         },
 		"Molkov 2012, Table 5.3 - Okabayashi et al. (2005), Sample 2": {
             "Max Absolute Error": 0.90,
-            "Avg Absolute Error": 0.16,
+            "Avg Absolute Error": 0.19,
             "Max Percent Error": 199,
-            "Avg Percent Error": 122,
-            "R2": 0.160
+            "Avg Percent Error": 136,
+            "R2": 0.143
         },
 		"Molkov 2012, Table 5.3 - Okabayashi et al. (2005), Sample 3": {
             "Max Absolute Error": 0.01,
             "Avg Absolute Error": 0.01,
-            "Max Percent Error": 28,
-            "Avg Percent Error": 16,
-            "R2": 0.977
+            "Max Percent Error": 29,
+            "Avg Percent Error": 17,
+            "R2": 0.974
         },
 		"Molkov 2012, Table 5.3 - Okabayashi et al. (2005), Sample 4": {
             "Max Absolute Error": 0.01,
             "Avg Absolute Error": 0.01,
             "Max Percent Error": 28,
-            "Avg Percent Error": 16,
-            "R2": 0.909
+            "Avg Percent Error": 17,
+            "R2": 0.901
         },
 		"Molkov 2012, Table 5.3 - Okabayashi et al. (2005), Sample 5": {
             "Max Absolute Error": 0.03,
             "Avg Absolute Error": 0.02,
             "Max Percent Error": 116,
             "Avg Percent Error": 72,
-            "R2": 0.539
+            "R2": 0.534
         },
 		"Molkov 2012, Table 5.3 - Okabayashi et al. (2005), Sample 6": {
             "Max Absolute Error": 0.01,
             "Avg Absolute Error": 0.01,
             "Max Percent Error": 19,
-            "Avg Percent Error": 12,
+            "Avg Percent Error": 13,
             "R2": 0.948
         },
 		"Molkov 2012, Table 5.3 - Ruffin et al. (1996), Sample 1": {
@@ -96,13 +96,13 @@
             "Avg Absolute Error": 0.01,
             "Max Percent Error": 14,
             "Avg Percent Error": 9,
-            "R2": 0.983
+            "R2": 0.981
         },
 		"Molkov 2012, Table 5.3 - Ruffin et al. (1996), Sample 3": {
             "Max Absolute Error": 0.01,
             "Avg Absolute Error": 0.01,
             "Max Percent Error": 41,
-            "Avg Percent Error": 36,
+            "Avg Percent Error": 37,
             "R2": 0.992
         },
 		"Molkov 2012, Table 5.3 - Ruffin et al. (1996), Sample 4": {
@@ -110,7 +110,7 @@
             "Avg Absolute Error": 0.01,
             "Max Percent Error": 30,
             "Avg Percent Error": 23,
-            "R2": 0.998
+            "R2": 0.997
         },
 		"Molkov 2012, Table 5.3 - Shirvill et al. (2006), Sample 1": {
             "Max Absolute Error": 0.01,
@@ -123,22 +123,22 @@
             "Max Absolute Error": 0.01,
             "Avg Absolute Error": 0.01,
             "Max Percent Error": 35,
-            "Avg Percent Error": 26,
-            "R2": 0.931
+            "Avg Percent Error": 27,
+            "R2": 0.929
         },
 		"Molkov 2012, Table 5.3 - Shirvill et al. (2006), Sample 3": {
             "Max Absolute Error": 0.02,
             "Avg Absolute Error": 0.02,
             "Max Percent Error": 74,
             "Avg Percent Error": 52,
-            "R2": 0.822
+            "R2": 0.816
         },
 		"Molkov 2012, Table 5.3 - Veser et al. (2009), Sample 1": {
             "Max Absolute Error": 0.02,
             "Avg Absolute Error": 0.02,
             "Max Percent Error": 106,
             "Avg Percent Error": 68,
-            "R2": 0.672
+            "R2": 0.655
         },
 		"Molkov 2012, Table 5.3 - Veser et al. (2009), Sample 2": {
             "Max Absolute Error": 0.02,
@@ -152,14 +152,14 @@
             "Avg Absolute Error": 0.09,
             "Max Percent Error": 161,
             "Avg Percent Error": 70,
-            "R2": 0.387
+            "R2": 0.369
         },
 		"Molkov 2012, Table 5.3 - Veser et al. (2009), Sample 4": {
             "Max Absolute Error": 0.10,
             "Avg Absolute Error": 0.03,
             "Max Percent Error": 100,
             "Avg Percent Error": 61,
-            "R2": 0.538
+            "R2": 0.531
         }
 	},
 	"Test_HoufSchefer_2008_fig5": {
@@ -181,13 +181,13 @@
             "Max Absolute Error": 0.02,
             "Avg Absolute Error": 0.01,
             "Max Percent Error": 197,
-            "Avg Percent Error": 28,
+            "Avg Percent Error": 29,
             "R2": 0.909
         },
 		"Houf and Schefer 2008 - Figure 5, Mass Fraction over Radial Distance, zdist = 75": {
             "Max Absolute Error": 0.02,
             "Avg Absolute Error": 0.01,
-            "Max Percent Error": 149,
+            "Max Percent Error": 150,
             "Avg Percent Error": 14,
             "R2": 0.912
         },
@@ -195,7 +195,7 @@
             "Max Absolute Error": 0.02,
             "Avg Absolute Error": 0.01,
             "Max Percent Error": 112,
-            "Avg Percent Error": 14,
+            "Avg Percent Error": 15,
             "R2": 0.879
         }
 	},
@@ -205,7 +205,7 @@
             "Avg Absolute Error": 0.15,
             "Max Percent Error": 18,
             "Avg Percent Error": 9,
-            "R2": 0.994
+            "R2": 0.993
 		}
 	},
 	"Test_HoufSchefer_2008_fig9": {
@@ -221,14 +221,14 @@
             "Avg Absolute Error": 0.79,
             "Max Percent Error": 52,
             "Avg Percent Error": 19,
-            "R2": 0.971
+            "R2": 0.968
 		},
 		"Houf and Schefer 2008 - Figure 9, Inverse Mass Fraction over Axial Distance, Fr = 268": {
-			"Max Absolute Error": 0.45,
+			"Max Absolute Error": 0.54,
             "Avg Absolute Error": 0.14,
             "Max Percent Error": 23,
-            "Avg Percent Error": 7,
-            "R2": 0.997
+            "Avg Percent Error": 8,
+            "R2": 0.995
 		}
 	},
 	"Test_RugglesEkoto_2012": {
@@ -240,10 +240,10 @@
             "R2": 0.998
 		},
 		"Ruggles and Ekoto 2012 - Figure 7, Jet Width over Axial Distance": {
-			"Max Absolute Error": 6.3,
-            "Avg Absolute Error": 3.7,
-            "Max Percent Error": 32.5,
-            "Avg Percent Error": 27,
+			"Max Absolute Error": 6.5,
+            "Avg Absolute Error": 3.9,
+            "Max Percent Error": 34,
+            "Avg Percent Error": 28,
             "R2": 0.995
 		}
 	},
@@ -253,7 +253,7 @@
             "Avg Absolute Error": 0.02,
             "Max Percent Error": 147,
             "Avg Percent Error": 30,
-            "R2": 0.858
+            "R2": 0.843
 		},
 		"Han et al. 2013 - Figure 3, Centerline Mass Fraction vs. Distance, P0 = 100 bar, d = 0.7mm": {
 			"Max Absolute Error": 0.05,
@@ -267,20 +267,20 @@
             "Avg Absolute Error": 0.02,
             "Max Percent Error": 88,
             "Avg Percent Error": 23,
-            "R2": 0.869
+            "R2": 0.864
 		},
 		"Han et al. 2013 - Figure 3, Centerline Mass Fraction vs. Distance, P0 = 200 bar, d = 0.5mm": {
 			"Max Absolute Error": 0.05,
             "Avg Absolute Error": 0.02,
             "Max Percent Error": 112,
             "Avg Percent Error": 26,
-            "R2": 0.860
+            "R2": 0.858
 		},
 		"Han et al. 2013 - Figure 3, Centerline Mass Fraction vs. Distance, P0 = 200 bar, d = 0.7mm": {
 			"Max Absolute Error": 0.07,
             "Avg Absolute Error": 0.02,
-            "Max Percent Error": 43,
-            "Avg Percent Error": 18,
+            "Max Percent Error": 50,
+            "Avg Percent Error": 19,
             "R2": 0.868
 		},
 		"Han et al. 2013 - Figure 3, Centerline Mass Fraction vs. Distance, P0 = 200 bar, d = 1.0mm": {
@@ -288,26 +288,26 @@
             "Avg Absolute Error": 0.02,
             "Max Percent Error": 61,
             "Avg Percent Error": 22,
-            "R2": 0.878
+            "R2": 0.876
 		},
 		"Han et al. 2013 - Figure 3, Centerline Mass Fraction vs. Distance, P0 = 300 bar, d = 0.5mm": {
 			"Max Absolute Error": 0.06,
             "Avg Absolute Error": 0.02,
-            "Max Percent Error": 94,
+            "Max Percent Error": 102,
             "Avg Percent Error": 27,
-            "R2": 0.869
+            "R2": 0.866
 		},
 		"Han et al. 2013 - Figure 3, Centerline Mass Fraction vs. Distance, P0 = 300 bar, d = 0.7mm": {
 			"Max Absolute Error": 0.08,
             "Avg Absolute Error": 0.02,
             "Max Percent Error": 40,
             "Avg Percent Error": 19,
-            "R2": 0.875
+            "R2": 0.867
 		},
 		"Han et al. 2013 - Figure 3, Centerline Mass Fraction vs. Distance, P0 = 300 bar, d = 1.0mm": {
 			"Max Absolute Error": 0.08,
             "Avg Absolute Error": 0.03,
-            "Max Percent Error": 42,
+            "Max Percent Error": 44,
             "Avg Percent Error": 21,
             "R2": 0.886
 		},
@@ -316,20 +316,20 @@
             "Avg Absolute Error": 0.02,
             "Max Percent Error": 68,
             "Avg Percent Error": 25,
-            "R2": 0.851
+            "R2": 0.842
 		},
 		"Han et al. 2013 - Figure 3, Centerline Mass Fraction vs. Distance, P0 = 400 bar, d = 0.7mm": {
 			"Max Absolute Error": 0.09,
             "Avg Absolute Error": 0.02,
-            "Max Percent Error": 45,
-            "Avg Percent Error": 16,
-            "R2": 0.880
+            "Max Percent Error": 49,
+            "Avg Percent Error": 17,
+            "R2": 0.861
 		},
 		"Han et al. 2013 - Figure 3, Centerline Mass Fraction vs. Distance, P0 = 400 bar, d = 1.0mm": {
 			"Max Absolute Error": 0.05,
             "Avg Absolute Error": 0.02,
             "Max Percent Error": 16,
-            "Avg Percent Error": 8,
+            "Avg Percent Error": 9,
             "R2": 0.999
 		}
 	},
@@ -342,39 +342,39 @@
             "R2": 0.998
 		},
 		"Han et al. 2013 - Figure 6, Dilution Length vs. Pressure, d = 0.5mm, LFL_2": {
-			"Max Absolute Error": 0.42,
+			"Max Absolute Error": 0.44,
             "Avg Absolute Error": 0.32,
             "Max Percent Error": 16,
-            "Avg Percent Error": 9,
+            "Avg Percent Error": 10,
             "R2": 0.979
 		},
 		"Han et al. 2013 - Figure 6, Dilution Length vs. Pressure, d = 0.5mm, LFL_4": {
-			"Max Absolute Error": 2.19,
-            "Avg Absolute Error": 1.45,
-            "Max Percent Error": 28,
+			"Max Absolute Error": 2.24,
+            "Avg Absolute Error": 1.46,
+            "Max Percent Error": 29,
             "Avg Percent Error": 22,
-            "R2": 0.972
+            "R2": 0.962
 		},
 		"Han et al. 2013 - Figure 6, Dilution Length vs. Pressure, d = 0.7mm, LFL": {
 			"Max Absolute Error": 0.08,
             "Avg Absolute Error": 0.05,
-            "Max Percent Error": 3,
+            "Max Percent Error": 4,
             "Avg Percent Error": 2,
-            "R2": 0.998
+            "R2": 0.997
 		},
 		"Han et al. 2013 - Figure 6, Dilution Length vs. Pressure, d = 0.7mm, LFL_2": {
 			"Max Absolute Error": 0.61,
-            "Avg Absolute Error": 0.37,
+            "Avg Absolute Error": 0.38,
             "Max Percent Error": 13,
             "Avg Percent Error": 8,
             "R2": 0.963
 		},
 		"Han et al. 2013 - Figure 6, Dilution Length vs. Pressure, d = 0.7mm, LFL_4": {
-			"Max Absolute Error": 3.47,
-            "Avg Absolute Error": 1.78,
+			"Max Absolute Error": 3.54,
+            "Avg Absolute Error": 1.80,
             "Max Percent Error": 32,
             "Avg Percent Error": 18,
-            "R2": 0.965
+            "R2": 0.959
 		},
 		"Han et al. 2013 - Figure 6, Dilution Length vs. Pressure, d = 1.0mm, LFL": {
 			"Max Absolute Error": 0.19,
@@ -384,9 +384,9 @@
             "R2": 0.996
 		},
 		"Han et al. 2013 - Figure 6, Dilution Length vs. Pressure, d = 1.0mm, LFL_2": {
-			"Max Absolute Error": 1.18,
-            "Avg Absolute Error": 0.78,
-            "Max Percent Error": 14,
+			"Max Absolute Error": 1.23,
+            "Avg Absolute Error": 0.79,
+            "Max Percent Error": 15,
             "Avg Percent Error": 11,
             "R2": 0.994
 		},
@@ -404,20 +404,20 @@
             "Avg Absolute Error": 3.74,
             "Max Percent Error": 14,
             "Avg Percent Error": 9,
-            "R2": 0.995
+            "R2": 0.993
 		},
 		"Han et al. 2013 - Figure 7, Inverse Mole Fraction vs. Axial Distance, d = 0.7mm": {
 			"Max Absolute Error": 13.4,
             "Avg Absolute Error": 4.97,
-            "Max Percent Error": 14,
+            "Max Percent Error": 15,
             "Avg Percent Error": 11,
             "R2": 0.999
 		},
 		"Han et al. 2013 - Figure 7, Inverse Mole Fraction vs. Axial Distance, d = 1.0mm": {
 			"Max Absolute Error": 1.41,
-            "Avg Absolute Error": 0.88,
+            "Avg Absolute Error": 0.92,
             "Max Percent Error": 19,
-            "Avg Percent Error": 6,
+            "Avg Percent Error": 7,
             "R2": 0.999
 		}
 	},
@@ -430,10 +430,10 @@
             "R2": 0.999
 		},
 		"Han et al. 2013 - Figure 8, Inverse Mole Fraction vs. Axial Distance, P0 = 200.0 bar": {
-			"Max Absolute Error": 3.52,
-            "Avg Absolute Error": 2.28,
-            "Max Percent Error": 10,
-            "Avg Percent Error": 9,
+			"Max Absolute Error": 4.01,
+            "Avg Absolute Error": 2.38,
+            "Max Percent Error": 11,
+            "Avg Percent Error": 10,
             "R2": 0.999
 		},
 		"Han et al. 2013 - Figure 8, Inverse Mole Fraction vs. Axial Distance, P0 = 300.0 bar": {

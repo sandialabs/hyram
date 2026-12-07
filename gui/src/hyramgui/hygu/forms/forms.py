@@ -1,33 +1,29 @@
 """
-Copyright 2024 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+Copyright 2023-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
 Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
 You should have received a copy of the BSD License along with HELPR.
 
 """
 import configparser
-import time
 import logging
 from pathlib import Path
 
 from PySide6.QtCore import (QObject, Slot, Signal, QUrl, Property)
-from PySide6.QtGui import QClipboard, QImage
+from PySide6.QtGui import QClipboard, QDesktopServices, QGuiApplication, QImage
 from PySide6.QtQml import QmlElement
 
+from ..config import get_config
+from ..utils.messages import save_error_message, load_error_message
 from ..displays import QueueDisplay
 from ..utils.helpers import InputStatus, ValidationResponse
 from ..models.models import ModelBase
 from ..threads import AnalysisThread
 
-try:
-    from ... import app_settings
-except ImportError or ModuleNotFoundError:
-    import app_settings
-
 
 QML_IMPORT_NAME = "hygu.classes"
 QML_IMPORT_MAJOR_VERSION = 1
-log = logging.getLogger(app_settings.APPNAME)
+log = logging.getLogger(get_config().app_name)
 
 
 @QmlElement
@@ -68,7 +64,6 @@ class AppForm(QObject):
     """
     db: type(ModelBase)
     queue_controller: type(QueueDisplay) = None
-    result_forms: dict = {}
     thread: AnalysisThread
 
     analysisStarted = Signal(type(ModelBase))
@@ -85,6 +80,7 @@ class AppForm(QObject):
     def __init__(self, model_class):
         """Initializes backend store and thread controller. """
         super().__init__(parent=None)
+        self.result_forms = {}
         self.db = model_class()
         self.db.history_changed += lambda x: self.historyChanged.emit()
 
@@ -106,7 +102,7 @@ class AppForm(QObject):
 
         Notes
         -----
-        May receive misc. inputs from other events.
+        May receive inputs from other events.
 
         Returns
         -------
@@ -114,7 +110,7 @@ class AppForm(QObject):
             True if form state is valid.
 
         """
-        valid_resp = self.db.check_valid()  # 3 is error, 2 is warning, 1 is info, 0 is no issues
+        valid_resp = self.db.check_valid()
         self._toggle_form_alert(valid_resp)
         return valid_resp.status in [InputStatus.WARN, InputStatus.INFO, InputStatus.GOOD]
 
@@ -137,6 +133,44 @@ class AppForm(QObject):
     def request_analysis(self):
         """Handles analysis request by submitting valid data to thread and updating queue. """
         raise NotImplementedError()
+
+    @Slot(int, result=str)
+    def analysis_progress(self, ac_id) -> str:
+        """Return display-ready progress for an analysis.
+
+        Parameters
+        ----------
+        ac_id : int
+            Analysis identifier.
+
+        Returns
+        -------
+        str
+            ``"completed / total"``, or an empty string when progress is unavailable.
+        """
+        completed, total = self.thread.get_progress(ac_id)
+        if total <= 0:
+            return ''
+        return f'{completed} / {total}'
+
+    @Slot(int, result=float)
+    def analysis_progress_fraction(self, ac_id) -> float:
+        """Return bounded fractional progress for an analysis.
+
+        Parameters
+        ----------
+        ac_id : int
+            Analysis identifier.
+
+        Returns
+        -------
+        float
+            Fraction from zero to one, or -1 when progress is unavailable.
+        """
+        completed, total = self.thread.get_progress(ac_id)
+        if total <= 0:
+            return -1.0
+        return max(0.0, min(1.0, completed / total))
 
     @Slot(int)
     def cancel_analysis(self, ac_id):
@@ -170,14 +204,17 @@ class AppForm(QObject):
     @Slot(str)
     def copy_image_to_clipboard(self, img_str):
         """Copies image filepath string to user's OS clipboard. """
-        if app_settings.IS_WINDOWS:
+        if get_config().is_windows:
             # remove prefix slash for Windows file paths
             img_str = img_str.removeprefix("file:///")
         else:
             img_str = img_str.removeprefix("file://")
-        clip = QClipboard()
-        img = QImage(img_str)
-        clip.setImage(img, QClipboard.Mode.Clipboard)
+        # QClipboard is not constructible; the application owns the single instance.
+        clip = QGuiApplication.clipboard()
+        if clip is None:
+            log.warning("No clipboard available; image not copied")
+            return
+        clip.setImage(QImage(img_str), QClipboard.Mode.Clipboard)
 
     def handle_child_requests_form_overwrite(self, data: dict):
         """ Overwrites main state with parameter data from dict. """
@@ -188,14 +225,15 @@ class AppForm(QObject):
     def shutdown(self):
         """Shuts down analysis thread (with timer) and exits app. """
         self._log("Beginning shutdown. Updating config file...")
-        config_file = app_settings.DATA_DIR.joinpath('config.ini')
+        cfg = get_config()
+        config_file = cfg.data_dir.joinpath('config.ini')
         config = configparser.ConfigParser()
 
         # try:
         # if config_file.exists():
         config['DEFAULT'] = {'session_dir': ""}
-        if app_settings.USER_SET_SESSION_DIR:
-            config['DEFAULT']['session_dir'] = str(app_settings.SESSION_DIR.as_posix())
+        if cfg.user_set_session_dir:
+            config['DEFAULT']['session_dir'] = str(cfg.session_dir.as_posix())
 
         with open(config_file.as_posix(), 'w') as fl:
             config.write(fl)
@@ -203,15 +241,14 @@ class AppForm(QObject):
         #     log.exception(err)
 
         self.thread.shutdown()
-        # Wait while thread ends processes and shuts down.
-        timer = app_settings.SHUTDOWN_TIMER
-        while timer > 0:
-            if self.thread.is_shutdown:
-                break
-            time.sleep(1.0)
-            timer -= 1
-            self._log(f"{timer}...")
-        self._log("Pool shutdown complete")
+        # Join once instead of logging a per-second countdown.
+        self.thread.join(timeout=cfg.shutdown_timer)
+        if self.thread.is_alive():
+            log.warning(
+                "Analysis thread did not shut down within %s seconds; "
+                "worker cleanup is still in progress", cfg.shutdown_timer)
+        else:
+            self._log("Pool shutdown complete")
 
         if self.q_app is not None:
             self._log("Quitting app. Goodbye!")
@@ -228,11 +265,18 @@ class AppForm(QObject):
 
     @Slot()
     def open_data_directory(self):
-        """Opens session directory in native file browser. """
-        import webbrowser
+        """Opens session directory in the native file browser. """
+        # Was `webbrowser.open("file:///" + dirpath.as_posix())`, which (a) produced
+        # `file:////abs/path` on POSIX (as_posix() already leads with a slash) and
+        # (b) asks for a *web browser*, not a file manager -- on Linux that silently
+        # does nothing when no browser handler is registered. QDesktopServices routes
+        # through xdg-open / Finder / Explorer.
         dirpath = Path(self.db.session_dir.value)
-        if dirpath.is_dir():
-            webbrowser.open("file:///" + dirpath.as_posix())
+        if not dirpath.is_dir():
+            log.warning(f"Data directory does not exist: {dirpath}")
+            return
+        if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(dirpath))):
+            log.warning(f"No handler available to open data directory: {dirpath}")
 
     def _toggle_form_alert(self, valid_resp: ValidationResponse):
         """Displays and populates form-wide alert.
@@ -249,9 +293,6 @@ class AppForm(QObject):
     def _activate_validation(self):
         self.db.history_changed += self.check_form_valid
 
-    def _deactivate_validation(self):
-        self.db.history_changed -= self.check_form_valid
-
     # /////////////////////
     # SAVE / LOAD FUNCTIONS
     @Property(bool)
@@ -264,20 +305,40 @@ class AppForm(QObject):
     def save_file(self):
         """Saves current state to existing savefile. """
         if self.save_file_exists:
-            self.db.save_to_file(filepath=None)
-            self.newMessageEvent.emit("File saved")
+            self._save(None)
 
     @Slot(QUrl)
     def save_file_as(self, filepath: QUrl):
         """Saves current state to new savefile. """
-        self.db.save_to_file(filepath.toLocalFile())
+        self._save(filepath.toLocalFile())
+
+    def _save(self, filepath):
+        """Writes the savefile, reporting a failure the user can act on.
+
+        A save can fail for reasons that are entirely ordinary -- the folder was deleted or
+        renamed since the dialog opened, the disk is full, the location is read-only -- and
+        the app must say so rather than let an OSError escape the slot, which reaches the
+        user as a raw errno string and leaves the file silently unsaved.
+        """
+        try:
+            self.db.save_to_file(filepath)
+        except OSError as err:
+            target = Path(filepath) if filepath is not None else self.db.save_filepath
+            log.exception("Save failed: %s", target)
+            self.newMessageEvent.emit(save_error_message(target, err))
+            return
         self.newMessageEvent.emit("File saved")
 
     @Slot(QUrl)
     def load_save_file(self, filepath: QUrl):
         """Loads state from existing JSON save file. """
         filepath = filepath.toLocalFile()
-        self.db.load_data_from_file(filepath)
+        try:
+            self.db.load_data_from_file(filepath)
+        except (OSError, ValueError) as err:
+            log.exception("Load failed: %s", filepath)
+            self.newMessageEvent.emit(load_error_message(Path(filepath), err))
+            return
         self.newMessageEvent.emit("Data loaded successfully")
 
     @Slot()
@@ -304,13 +365,13 @@ class AppForm(QObject):
     @Property(str, constant=True)
     def version_str(self):
         """Current version of app. """
-        result = f"V{app_settings.VERSION}"
+        result = f"V{get_config().version}"
         return result
 
     @Property(bool, constant=True)
     def is_debug_mode(self):
         """Whether debug/development mode is active. """
-        return app_settings.DEBUG
+        return get_config().debug
 
     # ///////////////////
     # UNDO / REDO HISTORY
@@ -336,5 +397,3 @@ class AppForm(QObject):
 
     def _log(self, msg: str):
         log.info(f"State - {msg}")
-
-

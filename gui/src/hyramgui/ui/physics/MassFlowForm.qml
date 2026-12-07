@@ -1,5 +1,5 @@
 /*
- * Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+ * Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
  * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
  * You should have received a copy of the GNU General Public License along with HyRAM+.
@@ -14,10 +14,11 @@ import QtQuick.Window
 import QtQuick.Controls.Material 2.12
 
 import "../../hygu/ui/utils.js" as Utils
-import "../../hygu/ui/components"
-import "../../hygu/ui/components/buttons"
-import "../../hygu/ui/parameters"
-import "../../hygu/ui/pages"
+import hygu.ui
+import hygu.ui.components
+import hygu.ui.components.buttons
+import hygu.ui.parameters
+import hygu.ui.pages
 import "../components"
 import "../parameters"
 import hygu.classes
@@ -59,7 +60,7 @@ FormPage {
         }
         else
         {
-            var val = parseFloat(etk_t_empty_c.value).toExponential(3);
+            var val = Utils.localize(parseFloat(etk_t_empty_c.value).toExponential(3));
             return "<strong>Time to empty (s)</strong>: " + val;
         }
     }
@@ -71,7 +72,7 @@ FormPage {
             return "<strong>Mass flow rate (kg/s)</strong>:";
         }
         else {
-            var val = parseFloat(etk_flow_c.value).toExponential(3);
+            var val = Utils.localize(parseFloat(etk_flow_c.value).toExponential(3));
             return "<strong>Mass flow rate (kg/s)</strong>: " + val;
         }
     }
@@ -125,7 +126,8 @@ FormPage {
 
         // Form header
         Text {
-            font.pointSize: header1FontSize
+            color: Globals.color_primary
+            font.pixelSize: Globals.header1FontSize
             id: formHeader
             font.weight: 600
             Layout.leftMargin: 14
@@ -137,10 +139,11 @@ FormPage {
             Layout.fillWidth: true
             Layout.leftMargin: 16
             Layout.rightMargin: 4
-            color: Material.color(Material.Blue, Material.Shade400)
+            color: Globals.color_accent
         }
         Text {
-            font.pointSize: contentFontSize + 1
+            color: Globals.color_primary
+            font.pixelSize: Globals.contentFontSize + 1
             id: formDescrip
             font.italic: true
             Layout.leftMargin: 14
@@ -179,12 +182,13 @@ FormPage {
                             Layout.preferredHeight: 60
 
                             Text {
+                                color: Globals.color_primary
                                 text: "Release type"
-                                font.pointSize: labelFontSize
+                                font.pixelSize: Globals.labelFontSize
                                 topPadding: 6
                                 Layout.topMargin: 0
                                 Layout.preferredHeight: 30
-                                Layout.preferredWidth: paramLabelWidth
+                                Layout.preferredWidth: Globals.paramLabelWidth
                                 Layout.alignment: Qt.AlignVCenter
                             }
                             Item {}
@@ -193,7 +197,7 @@ FormPage {
                                 id: isBlowdown
                                 checked: etk_is_blowdown_c.value === true
                                 text: "Blowdown"
-                                font.pointSize: labelFontSize
+                                font.pixelSize: Globals.labelFontSize
                                 Layout.maximumHeight: 30
                                 Layout.alignment: Qt.AlignLeft
                                 onClicked: { etk_is_blowdown_c.value = true; }
@@ -202,7 +206,7 @@ FormPage {
                             RadioButton {
                                 checked: etk_is_blowdown_c.value === false
                                 text: "Steady"
-                                font.pointSize: labelFontSize
+                                font.pixelSize: Globals.labelFontSize
                                 Layout.maximumHeight: 30
                                 Layout.alignment: Qt.AlignLeft
                                 onClicked: { etk_is_blowdown_c.value = false; }
@@ -226,7 +230,7 @@ FormPage {
                                 tipText: "Phase of release fluid"
                             }
 
-                            ButtonPopup {
+                            HelpPopup {
                                 id: phasePopup
                                 h: phaseCol.height + 30
                                 tipText: "Click to view descriptions of fluid phases"
@@ -237,25 +241,33 @@ FormPage {
                                     width: 680
                                     spacing: 8
 
-                                    FormSectionHeader3 {
+                                    SectionHeader {
+                                        level: 3
                                         title: "Fluid Phases"
                                     }
-                                    TextPara {
-                                        txt: ("<b>Fluid</b>: state specified using temperature and pressure")
+                                    BodyText {
+                                        rich: true
+                                        w: parent.width
+                                        text: ("<b>Fluid</b>: state specified using temperature and pressure")
                                     }
-                                    TextPara {
-                                        txt: ("<b>Saturated Vapor</b>: state specified with pressure, fuel is at its boiling
+                                    BodyText {
+                                        rich: true
+                                        w: parent.width
+                                        text: ("<b>Saturated Vapor</b>: state specified with pressure, fuel is at its boiling
                                     point and 100% vapor (i.e., vapor above liquid)")
                                     }
-                                    TextPara {
-                                        txt: ("<b>Saturated Liquid</b>: state specified with pressure, fuel is at its boiling
+                                    BodyText {
+                                        rich: true
+                                        w: parent.width
+                                        text: ("<b>Saturated Liquid</b>: state specified with pressure, fuel is at its boiling
                                     point and 100% liquid (i.e., liquid below vapor)")
                                     }
                                 }
                             }
                         }
 
-                        FloatNullableParamField {
+                        FloatParamField {
+                            nullable: true
                             param: etk_t_c
                             input.tooltip.text: "Enter a value."
                             opacity: {
@@ -271,15 +283,18 @@ FormPage {
                                 }
                             }
                         }
-                        FloatNullableParamField {
+                        FloatParamField {
+                            nullable: true
                             param: etk_p_c
                             input.tooltip.text: "Enter a positive value"
                         }
-                        FloatNullableParamField {
+                        FloatParamField {
+                            nullable: true
                             param: etk_p_amb_c
                             input.tooltip.text: "Enter a positive value"
                         }
-                        FloatNullableParamField {
+                        FloatParamField {
+                            nullable: true
                             param: etk_v_c
                             input.tooltip.text: "Enter a positive value"
                             enabled: etk_is_blowdown_c.value
@@ -299,57 +314,27 @@ FormPage {
                                 }
                             }
                         }
-                        FloatNullableParamField {
+                        FloatParamField {
+                            nullable: true
                             param: etk_orif_d_c
                             input.tooltip.text: "Enter a positive value"
                         }
-                        FloatNullableParamField {
+                        FloatParamField {
+                            nullable: true
                             param: etk_discharge_c
                             input.tooltip.text: "Enter a value between 0 and 1.0"
                         }
 
-                        Button {
-                            Layout.preferredWidth: defaultInputW
+                        PrimaryButton {
+                            Layout.preferredWidth: Globals.defaultInputW
                             Layout.leftMargin: 150
                             Layout.bottomMargin: 8
-                            Material.roundedScale: Material.SmallScale
-                            Material.accent: Material.BlueGrey
-                            highlighted: true
+                            accent: Material.color(Material.BlueGrey)
+                            btnText: "Calculate"
 
                             onClicked: {
                                 forceActiveFocus();
                                 calculate();
-                            }
-
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.verticalCenter: parent.verticalCenter
-                                spacing: 0
-
-                                AppIcon {
-                                    id: regIcon
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    icon.width: 16
-                                    source: 'bolt-solid'
-                                    iconColor: "white"
-                                }
-                                // BusyIndicator {  // doesn't work because calc in same thread
-                                //     id: spinner
-                                //     visible: false
-                                //     height: 32
-                                //     width: 32
-                                //     running: true
-                                //     // anchors.verticalCenter: parent.verticalCenter
-                                //     // Material.accent: "white"
-                                // }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "Calculate"
-                                    font.pixelSize: 16
-                                    font.bold: true
-                                    color: "white"
-                                }
                             }
                         }
 
@@ -372,7 +357,7 @@ FormPage {
                             visible: etk_is_blowdown_c.value === true
                         }
 
-                        SectionAlert {id: alert; }
+                        AlertPill {id: alert; }
 
                         Item {Layout.fillHeight: true; }
 
@@ -394,7 +379,7 @@ FormPage {
             Layout.fillWidth: true
             Layout.leftMargin: 16
             Layout.rightMargin: 4
-            color: Material.color(Material.Blue, Material.Shade400)
+            color: Globals.color_accent
         }
 
     }

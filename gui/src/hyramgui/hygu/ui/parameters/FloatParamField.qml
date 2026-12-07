@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+ * Copyright 2023-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
  * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
  * You should have received a copy of the BSD License along with HELPR.
  */
@@ -9,20 +9,30 @@ import QtQuick.Controls
 import QtQuick.Window
 import QtQuick.Controls.Material 2.12
 
+import "../utils.js" as Utils
+
 import hygu.classes
 import "../components"
+import "../"
 
 
 Rectangle {
     property NumFormField param;
     property string tipText;
     property bool hasError: false
-    property string errorMsg: "test long error msg ERROR HERE"
+    property string errorMsg: ""
     property bool isReadOnly: false
     property bool showUnitSelector: true
+    // when true, the value may be cleared to null and renders blank
+    property bool nullable: false
     property alias label: paramLabel;
     property alias input: valueInput;
     property alias extraText: extraTextId;
+    // per-instance row/input height; override (e.g. for compact table cells) to shrink the field
+    property int rowHeight: Globals.paramRowHeight
+    // referenced by the default value tooltip; guard against a null/torn-down param
+    property var minValue: (param && param.min_value != null) ? param.min_value : 0
+    property var maxValue: (param && param.max_value != null) ? param.max_value : 0
 
     id: container
     color: "transparent";
@@ -36,20 +46,11 @@ Rectangle {
 
     function refresh()
     {
-        if (hasError)
-        {
-            container.Layout.preferredHeight = 60;
-            paramLabel.color = color_danger;
-            alertMsg.text = errorMsg;
-            alertDisplay.visible = true;
-        }
-        else
-        {
-            container.Layout.preferredHeight = 30;
-            paramLabel.color = color_primary;
-            alertMsg.text = "";
-            alertDisplay.visible = false;
-        }
+        container.Layout.preferredHeight = Utils.paramRowHeight(hasError, paramLabel.implicitHeight,
+                                                                rowHeight, Globals.paramRowErrorHeight);
+        paramLabel.color = hasError ? Globals.color_danger : Globals.color_primary;
+        alertDisplay.message = hasError ? errorMsg : "";
+        alertDisplay.visible = hasError;
 
         if (showUnitSelector)
         {
@@ -60,7 +61,7 @@ Rectangle {
         {
             valueInput.visible = true;
             valueInput.readOnly = true;
-            valueInput.text = param.value;
+            if (!nullable) valueInput.text = Utils.formatNum(param.value);
             return;
         }
 
@@ -85,44 +86,39 @@ Rectangle {
             function onUnitChanged() { refresh(); }
         }
 
-        Text {
+        ParamLabel {
             id: paramLabel
             text: param?.label_rtf ?? ''
-            Layout.preferredWidth: paramLabelWidth
-            horizontalAlignment: Text.AlignLeft
+            tipText: container.tipText
+            Layout.preferredWidth: Globals.paramLabelWidth
             Layout.alignment: Qt.AlignVCenter
-            width: paramLabelWidth
-            font.pointSize: labelFontSize
+            width: Globals.paramLabelWidth
+            font.pixelSize: Globals.labelFontSize
             textFormat: Text.RichText
             wrapMode: Text.WordWrap
-
-            ToolTip {
-                delay: 200
-                timeout: 3000
-                visible: tipText ? ma.containsMouse : false
-                text: tipText
-            }
-
-            // for tooltip hover
-            MouseArea {
-                id: ma
-                anchors.fill: parent
-                hoverEnabled: true
-            }
-
         }
 
         DoubleTextInput {
             id: valueInput
             field: 'value'
-            Layout.preferredWidth: defaultInputW
-            Layout.maximumWidth: defaultInputW
+            nullable: container.nullable
+            min: minValue
+            max: maxValue
+            // Borrow the row height only when it's SHORTER than a standard control (compact
+            // fault-tree cells, rowHeight 26); a normal row is a few px taller than its
+            // contents and would stretch this input past the selectors beside it.
+            implicitHeight: Math.min(rowHeight, Globals.inputFieldHeight)
+            Layout.preferredWidth: Globals.defaultInputW
+            Layout.maximumWidth: Globals.defaultInputW
             Layout.alignment: Qt.AlignVCenter
-            tooltip.text: param?.value_tooltip ?? "Enter a value between " + minValue + " and " + maxValue
+            tooltip.text: container.nullable
+                ? valueInput.tooltipText
+                : (param?.value_tooltip ?? "Enter a value between " + Utils.formatNum(minValue) + " and " + Utils.formatNum(maxValue))
         }
 
         DenseComboBox {
             id: unitSelector
+            accessibleName: (param?.label ?? '') + " units"
             Layout.alignment: Qt.AlignVCenter
             visible: showUnitSelector && param && param.unit_type !== 'unitless'
             model: param?.unit_choices ?? null
@@ -135,33 +131,16 @@ Rectangle {
 
         Text {
             id: extraTextId
-            Layout.leftMargin: 4
-            font.pointSize: labelFontSize - 1
+            color: Globals.color_primary
+            Layout.leftMargin: Globals.spaceXs
+            font.pixelSize: Globals.labelFontSize - 1
             textFormat: Text.RichText
         }
 
     }
 
-    Row
-    {
+    InlineAlert {
         id: alertDisplay
         anchors.top: paramInputRow.bottom
-        leftPadding: 125
-
-        AppIcon {
-            id: alertIcon
-            source: 'circle-exclamation-solid'
-            iconColor: Material.color(Material.Red)
-            width: 24
-            height: 24
-        }
-        Text {
-            id: alertMsg
-            text: ""
-            anchors.topMargin: 4
-            font.italic: true
-            anchors.verticalCenter: parent.verticalCenter
-            color: color_danger
-        }
     }
 }

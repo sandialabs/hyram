@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import warnings
 
@@ -12,35 +10,34 @@ import numpy as np
 from scipy import constants as const
 from scipy import integrate, interpolate, optimize
 
-from ._jet import DevelopingFlow
+from ._jet_base import DevelopingFlow, Entrainment
 from ._therm import Combustion
 from ._comps import Fluid
-from ._plots import plot_sliced_contour, plot_contour
-from ._utils import get_distance_to_effect
-from ..utilities.custom_warnings import PhysicsWarning
-
+from ._plots import plot_sliced_contour, plot_contour, label_along_xy
+from ._utils import get_distance_to_effect, PhysicsWarning
 
 class Flame:
     def __init__(self, fluid, orifice, ambient, mdot=None,
                  theta0=0, x0=0, y0=0,
-                 nn_conserve_momentum=True, nn_T='solve_energy',
+                 nn_specification={'conserve_momentum': True, 'T': 'solve_energy'},
                  chem=None,
                  lamf=1.24, lamv=1.24, betaA=3.42e-2, alpha_buoy=5.75e-4,
                  T_establish_min=-1, verbose=False,
                  Smax=np.inf, dS=None, tol=1e-6,
                  numB=5, n_pts_integral=100,
-                 wind_speed = 0, developing_flow=None):
+                 wind = None, c_entrain_parallel = 0, c_entrain_perpendicular = 0,
+                 developing_flow=None):
         '''
         class for calculating the characteristics of a 2-D flame, without wind
         see Ekoto et al. International Journal of Hydrogen Energy, 39, 2014 (20570-20577)
 
         Parameters
         ----------
-        fluid: Fluid object (hc_comps)
+        fluid: Fluid
             fluid that is being released
-        orifice: Orifice object (h2_comps)
+        orifice: Orifice
             orifice through which fluid is being released
-        ambient: Fluid object (hc_comps)
+        ambient: Fluid
             fluid into which release is occurring
         mdot: float, optional
             should only be specified for subsonic release, mass flow rate (kg/s)
@@ -50,17 +47,18 @@ class Flame:
             horizontal starting point (m)
         y0 : float, optional
             vertical starting point (m)
-        nn_conserve_momentum: boolean, optional
-            whether notional nozzle model should conserve mass and momentum, or mass only,
-            together with nn_T determines which notional nozzle model to use (see below)
-        nn_T: string, optional
-            either 'solve_energy', 'Tthroat' or specified temperature (stagnation temperature)
-            with nn_conserve_momentum leads to one of the following notional nozzle models:
-            YuceilOtugen - conserve_momentum = True, T = 'solve_energy'
-            EwanMoodie - conserve_momentum = False, T = 'Tthroat'
-            Birch - conserve_momentum = False, T = T0
-            Birch2 - conserve_momentum = True, T = T0
-            Molkov - conserve_momentum = False, T = 'solve_energy'
+        nn_specification: dict or string, optional
+            - if dictionary, requires two keywords, 'conserve_momentum' and 'T': 
+                - 'conserve_momentum': boolean
+                    whether notional nozzle model should conserve mass and momentum, or mass only,
+                - 'T': float or string
+                    either 'solve_energy', 'Tthroat' or specified temperature (stagnation temperature)
+            - if string, name based on authors, corresponding balances/specifications as below
+                - 'yuce' - YuceilOtugen - conserve_momentum = True, T = 'solve_energy'
+                - 'ewan' - EwanMoodie - conserve_momentum = False, T = 'Tthroat'
+                - 'birc' - Birch - conserve_momentum = False, T = T0
+                - 'bir2' - Birch2 - conserve_momentum = True, T = T0
+                - 'molk' - Molkov - conserve_momentum = False, T = 'solve_energy'
         chem : chemistry class (see hc_therm for usage), optional
             if none given, will initialize new chemistry class
         lamf : float
@@ -87,9 +85,13 @@ class Flame:
             maximum number of halfwidths (B) considered to be infinity - for integration in equations
         n_pts_integral: int, optional
             maximum number of points in integration (from 0 to numB)
-        wind_speed: int, optional
-            ambient wind speed (m/s)
-        developing_flow: DevelopingFlow object, optional
+        wind: Wind, optional
+            _comps.Wind object that contains a wind speed and direction - currently only uses speed and does not account for entrainment (m/s)
+        c_entrain_parallel: float, optional
+            constant for amount of entrainment due to the parallel component of the wind to the streamline, currently unused
+        c_entrain_perpendicular: float, optional
+            constant for amount of entrainment due to the perpendicular component of the wind to the streamline, currently unused
+        developing_flow: DevelopingFlow, optional
             speeds up calculation by only initialzing the object once
         '''
         self.x, self.y, self.S = [], [], []
@@ -97,7 +99,7 @@ class Flame:
             self.developing_flow = DevelopingFlow(fluid, orifice, ambient, mdot,
                                                   theta0=theta0, x0=x0, y0=y0,
                                                   lam=lamf, betaA=betaA,
-                                                  nn_conserve_momentum=nn_conserve_momentum, nn_T=nn_T,
+                                                  nn_specification=nn_specification,
                                                   T_establish_min=T_establish_min,
                                                   verbose=verbose)
         else:
@@ -108,12 +110,19 @@ class Flame:
         expanded_plug_node = self.developing_flow.expanded_plug_node
 
         self.fluid, self.ambient = fluid, ambient
-        self.Emom = betaA * np.sqrt(const.pi / 4 * expanded_plug_node.d ** 2 *
-                                    expanded_plug_node.rho * expanded_plug_node.v ** 2 / ambient.rho)
+        Emom = betaA * np.sqrt(const.pi / 4 * expanded_plug_node.d ** 2 * 
+                               expanded_plug_node.rho * expanded_plug_node.v ** 2 / ambient.rho)
         self.lamf, self.lamv, self.alpha_buoy = lamf, lamv, alpha_buoy
         self.chem = chem
         self.verbose = verbose
-        self.wind_speed = wind_speed
+        self.wind = wind
+        self.x0 = x0
+        self.y0 = y0
+        self.theta0 = theta0
+        self.entrainment = Entrainment(False, Emom, self.alpha_buoy, 
+                                       rho_exp=self.developing_flow.fluid_exp.rho,
+                                       c_entrain_parallel=c_entrain_parallel, 
+                                       c_entrain_perpendicular=c_entrain_perpendicular)
         self.solve(Smax, dS, tol, numB, n_pts_integral)
 
     @classmethod
@@ -123,7 +132,7 @@ class Flame:
                             verbose=False,
                             Smax=np.inf, dS=None, tol=1e-6,
                             numB=5, n_pts_integral=100,
-                            wind_speed = 0):
+                            wind = None, c_entrain_parallel = 0, c_entrain_perpendicular = 0):
         '''
         Initialization of a Flame when the DevelopingFlow calculations have already been made.
         These calculations can be slow for a blend, so if both a Jet and Flame are to be created for the same
@@ -137,74 +146,66 @@ class Flame:
         return cls(developing_flow.fluid, developing_flow.orifice, developing_flow.ambient,
                    mdot=None,
                    theta0=0, x0=0, y0=0,
-                   nn_conserve_momentum=True, nn_T='solve_energy',
+                   nn_specification={'conserve_momentum': True, 'T': 'solve_energy'},
                    chem=chem,
                    lamf=lamf, lamv=lamv, betaA=betaA, alpha_buoy=alpha_buoy,
                    T_establish_min=-1,
                    verbose=verbose,
                    Smax=Smax, dS=dS, tol=tol,
                    numB=numB, n_pts_integral=n_pts_integral,
-                   wind_speed = wind_speed, developing_flow = developing_flow)
+                   wind = wind, c_entrain_parallel = c_entrain_parallel, c_entrain_perpendicular = c_entrain_perpendicular,
+                   developing_flow = developing_flow)
 
     def _govEqns(self, S, ind_vars, numB=5, n_pts_integral=100):
         '''
-        Governing equations for a flame, written in terms of d/dS of (V_cl, B, theta, f_cl, x, and y).
+        Governing equations for a flame, written in terms of d/dS of (v_cl, B, theta, f_cl, x, and y).
 
         A matrix soluition to the continuity, x-momentum, y-mometum and mixture fraction equations
-        solves for d/dS of the dependent variables V_cl, B, theta, and f_cl.  Numerically integrated
+        solves for d/dS of the dependent variables v_cl, B, theta, and f_cl.  Numerically integrated
         to infinity = numB * B(S) using numpts discrete points.
         '''
         # break independent variables out of ind_vars
-        [V_cl, B, theta, f_cl, x, y] = ind_vars
-
-        # needed to integrate to infinity (numB*B):
-        r = np.zeros(n_pts_integral)
-        r[1:] = np.logspace(-7, np.log10(numB * B), n_pts_integral - 1)
-
-        # mixture fraction and velocity have Gaussian shapes
-        f = f_cl * np.exp(-(r / (self.lamf * B)) ** 2)
-        V = V_cl * np.exp(-(r / (self.lamv * B)) ** 2)
-
-        # density isn't a nice Gaussian, due to combustion
-        try:
-            rho = self.chem.rho_prod(f)
-            drhodf = self.chem.drhodf(f)
-        except:
-            warnings.warn('Clipping f - something has gone wrong.', category=PhysicsWarning)
-            f = np.clip(f, 0, 1)
-            rho = self.chem.rho_prod(f)
-            drhodf = self.chem.drhodf(f)
-
-        rho_int = integrate.trapezoid(self.ambient.rho - rho, r)
-
-        Ebuoy = Ebuoy = (2 * np.pi * self.alpha_buoy * np.sin(theta) * const.g * rho_int /
-                         (B * V_cl * self.developing_flow.fluid_exp.rho))  # m**2/s
-        E = self.Emom + Ebuoy
-
+        node = FlameNode(*ind_vars, S = S, 
+                         numB = numB, n_pts_integral = n_pts_integral, lamf = self.lamf, lamv = self.lamv,
+                         chem = self.chem, rho_amb = self.ambient.rho)
+        E = self.entrainment.entrainment(node, self.wind)
+        if self.wind is not None:
+            x_mom_wind = self.wind.v*np.cos(self.wind.theta)*self.ambient.rho*E/(2*const.pi)
+            y_mom_wind = self.wind.v*np.sin(self.wind.theta)*self.ambient.rho*E/(2*const.pi)
+        else:
+            x_mom_wind, y_mom_wind = 0, 0
+        
         # right-hand side of governing equations:
-        RHS = np.array([self.ambient.rho * E / (2 * const.pi),  # continuity
-                        self.wind_speed * self.ambient.rho * E / (2 * const.pi),  # x-momentum
-                        integrate.trapezoid((self.ambient.rho - rho) * const.g * r, r),  # y-momentum
+        RHS = np.array([self.ambient.rho*E/(2*const.pi),  # continuity
+                        x_mom_wind,  # x-momentum
+                        integrate.trapezoid((self.ambient.rho - node.rho)*const.g*node.r, node.r) + y_mom_wind,  # y-momentum
                         0])  # mixture fraction
 
-        zero = np.zeros_like(r)
-        dfdS = np.array([zero, 2 * r ** 2 / self.lamf ** 2 / B ** 3 * f, zero, f / f_cl])
-        dVdS = np.array([V / V_cl, 2 * r ** 2 / self.lamv ** 2 / B ** 3 * V, zero, zero])
-        drhodS = drhodf * dfdS
-        dthetadS = np.array([zero, zero, np.ones_like(r), zero])
+        zero = np.zeros_like(node.r)
+        # partial derivatives - multiplied by [dv_cl/dS, dB/dS, dtheta/dS, df_cldS]
+        dfdS = np.array([zero, 2*node.r**2/self.lamf**2/node.B**3*node.f, zero, node.f/node.f_cl]) 
+        dvdS = np.array([node.v/node.v_cl, 2*node.r**2/self.lamv**2/node.B**3*node.v, zero, zero])
+        drhodS = node.drhodf*dfdS
+        dthetadS = np.array([zero, zero, np.ones_like(node.r), zero])
 
         # left-hand side of governing equations:
-        LHS = np.array([drhodS * V * r + rho * dVdS * r,  # continuity
-                        drhodS * V ** 2 * np.cos(theta) * r + 2 * rho * V * dVdS * np.cos(
-                            theta) * r + rho * V ** 2 * -np.sin(theta) * dthetadS * r,  # x-momentum
-                        drhodS * V ** 2 * np.sin(theta) * r + 2 * rho * V * dVdS * np.sin(
-                            theta) * r + rho * V ** 2 * np.cos(theta) * dthetadS * r,  # y-momentum
-                        drhodS * V * f * r + rho * dVdS * f * r + rho * V * dfdS * r])  # mixture fraction
-        LHS = integrate.trapezoid(LHS, r)
+        LHS = node.r*np.array([drhodS*node.v + node.rho*dvdS,  # continuity
+                               drhodS*node.v**2*np.cos(node.theta) + 2*node.rho*node.v*dvdS*np.cos(node.theta) + node.rho*node.v**2*-np.sin(node.theta)*dthetadS,  # x-momentum
+                               drhodS*node.v**2*np.sin(node.theta) + 2*node.rho*node.v*dvdS*np.sin(node.theta) + node.rho*node.v**2*np.cos(node.theta)*dthetadS,  # y-momentum
+                               drhodS*node.v*node.f + node.rho*dvdS*node.f + node.rho*node.v*dfdS])  # mixture fraction
+        LHS = integrate.trapezoid(LHS, node.r)
 
-        dz = np.append(np.linalg.solve(LHS, RHS), np.array([np.cos(theta), np.sin(theta)]), axis=0)
+        dz = np.append(np.linalg.solve(LHS, RHS), np.array([np.cos(node.theta), np.sin(node.theta)]), axis=0)
         return dz
 
+    def create_or_update_chem(self):
+        ''' Creates or updates self.chem if it doesn't exist or initialized temperature and pressure are different from atmospheric'''
+        #ESH note: self.developing_flow.fluid_exp is at a much lower temperature than ambient but gives funky heat flux numbers if used in the Combustion object, hence initilization at ambient T and P - could be improved.
+        if self.chem == None:
+            self.chem = Combustion(Fluid(species = self.fluid.species, T = self.ambient.T, P = self.ambient.P))
+        elif self.chem.Treac != self.ambient.T or abs(self.chem.Preac / self.ambient.P - 1) > 1e-10:
+            self.chem.reinitilize(Fluid(species = self.fluid.species, T = self.ambient.T, P = self.ambient.P))
+    
     def solve(self, Smax=np.inf, dS=None, tol=1e-6,
               numB=5, n_pts_integral=100):
         '''
@@ -220,20 +221,15 @@ class Flame:
         res : dict
             dictionary of flame results
         '''
-        #ESH note: self.developing_flow.fluid_exp is at a much lower temperature than ambient and gives funky heat flux numbers if used in the Combustion object, hence initilization at ambient T and P - could be improved.
-        try:
-            if self.chem.Treac != self.ambient.T or abs(self.chem.P / self.ambient.P - 1) > 1e-10:
-                self.chem.reinitilize(Fluid(species = self.fluid.species, T = self.ambient.T, P = self.ambient.P))
-        except:
-            self.chem = Combustion(Fluid(species = self.fluid.species, T = self.ambient.T, P = self.ambient.P))
+        self.create_or_update_chem()
 
         if self.verbose:
             print('solving for the flame...', end='')
-        Smax = min(Smax, self.length())
+        Smax = min(Smax, 2*self.length())
 
-        Y_cl0 = self.initial_node.Y_cl
-        f_cl0 = optimize.newton(lambda f: Y_cl0 - self.chem._Yreac(f)[self.chem.reac],
-                                Y_cl0)  # ESH-04/05/21 - updated _Yprod in line above to _Yreac
+        initial_flame_node = FlameNode.from_gaussian(self.initial_node, chem = self.chem, rho_amb = self.ambient.rho,
+                                                     numB = numB, n_pts_integral = n_pts_integral, lamf = self.lamf, lamv = self.lamv, 
+                                                     )
 
         if dS == None:
             max_step = np.inf
@@ -242,14 +238,13 @@ class Flame:
             max_step = dS
             first_step = dS
         sol = integrate.solve_ivp(self._govEqns, [self.initial_node.S, Smax],
-                                  np.array([self.initial_node.v_cl, self.initial_node.B, self.initial_node.theta, f_cl0,
-                                            self.initial_node.x, self.initial_node.y]),
+                                  np.array(initial_flame_node.conditions),
                                   max_step = max_step, first_step = first_step,
                                   args = (numB, n_pts_integral),
                                   atol=tol, rtol=tol,
                                   method = 'LSODA')
 
-        result = dict(zip(['V_cl', 'B', 'theta', 'f_cl', 'x', 'y'], sol.y))
+        result = dict(zip(['v_cl', 'B', 'theta', 'f_cl', 'x', 'y'], sol.y))
         result['S'] = sol.t
         for k, v in result.items():
             self.__dict__[k] = v
@@ -263,18 +258,20 @@ class Flame:
         and Molina et al PCI 31 (2007): 2565-2572
 
         returns the visible flame length
-        also updates the flame class with
-
-        .Lvis (flame length),
-        .Wf (flame width),
-        .tauf (flame residence time)
-        .Xrad (radiant fraction)
+        also updates the Flame class with
+        
+        Attributes
+        ----------
+        Lvis: float
+            flame length [m]
+        Wf : float
+            flame width [m]
+        tauf : float
+            flame residence time [s]
+        Xrad : float
+            radiant fraction
         '''
-        try:
-            if self.chem.Treac != self.ambient.T or abs(self.chem.P / self.ambient.P - 1) > 1e-10:
-                self.chem.reinitilize(Fluid(species = self.fluid.species, T = self.ambient.T, P = self.ambient.P))
-        except:
-            self.chem = Combustion(Fluid(species = self.fluid.species, T = self.ambient.T, P = self.ambient.P))
+        self.create_or_update_chem()
         fs, Tad = self.chem.fstoich, self.chem.T_prod(self.chem.fstoich)
         Tamb = self.ambient.T
         rhoair, rhof = self.ambient.rho, self.chem.rho_prod(self.chem.fstoich)
@@ -359,6 +356,13 @@ class Flame:
         return Qrad.T
 
     @property
+    def _lengthdata(self):
+        '''x and y coordinates of flame center from starting point to flame length'''
+        return [np.append(self.__dict__[f'{k}0'], np.append(self.__dict__[k][self.S<self.Lvis], 
+                                                            np.interp(self.Lvis, self.S, self.__dict__[k]))) 
+                for k in ['x', 'y']]
+
+    @property
     def _contourdata(self):
         iS = np.arange(len(self.S))
         r = np.append(
@@ -367,6 +371,7 @@ class Flame:
         r, iS = np.meshgrid(r, iS)
         B = self.B[iS]
         f_cl = self.f_cl[iS]
+        v_cl = self.v_cl[iS]
 
         fvals = f_cl * np.exp(-(r / (self.lamf * B)) ** 2)
         Tvals = self.chem.T_prod(fvals)
@@ -376,19 +381,36 @@ class Flame:
         return x, y, Tvals
 
     def plot_temps(self, mcolors='w', xlims=None, ylims=None, vlims=None,
-                   contour_levels=None, addColorBar=True, plot_color=None,
+                   contour_levels=None, add_colorbar=True, plot_color=None,
                    plot_title=None, x_label=None, y_label=None,
                    fig_params={}, plot_params={}, subplot_params={}, fig=None, ax=None):
         '''
         Creates temperature contour plots.
         Sends parameters to phys._plots plot_contour function and runs it.
-        '''
-        plot_contour(data_type='temperature', jet_or_flame=self,
-                     mcolors=mcolors, xlims=xlims, ylims=ylims, vlims=vlims,
-                     contour_levels=contour_levels, add_colorbar=addColorBar, plot_color=plot_color,
-                     plot_title=plot_title, x_label=x_label, y_label=y_label,
-                     fig_params=fig_params, plot_params=plot_params, subplot_params=subplot_params, fig=fig, ax=ax)
+        Plots the visible flame length as a black line and labels it as such.
 
+        If xlims and ylims are not given, smart zooms to fit out to 1.5*visible flame length with +/- 3B width
+        '''
+        if xlims==None or ylims==None:
+            trim = self.S <= 1.5*self.Lvis
+            B = np.append(0, self.B[trim])
+            r = np.array([-3*B, 3*B])
+        if xlims==None:
+            x = np.append(self.x0, self.x[trim]) + r*np.sin(np.append(self.theta0, self.theta[trim]))
+            xlims=[x.min(), x.max()]
+        if ylims==None:
+            y = np.append(self.y0, self.y[trim]) + r*np.cos(np.append(self.theta0, self.theta[trim]))
+            ylims=[y.min(), y.max()]
+        fig = plot_contour(data_type='temperature', jet_or_flame=self,
+                            mcolors=mcolors, xlims=xlims, ylims=ylims, vlims=vlims,
+                            contour_levels=contour_levels, add_colorbar=add_colorbar, plot_color=plot_color,
+                            plot_title=plot_title, x_label=x_label, y_label=y_label,
+                            fig_params=fig_params, plot_params=plot_params, subplot_params=subplot_params, fig=fig, ax=ax)
+
+        fig.gca().plot(*self._lengthdata, color = 'k',  marker='o', markevery=[0, -1], ms = 3)
+        label_along_xy(fig.gca(), *self._lengthdata, 'visible flame length')
+        return fig
+    
     def plot_heat_flux_sliced(self, title=None,
                               filename='HeatFluxSliced.png',
                               directory=None,
@@ -554,6 +576,112 @@ class Flame:
                                           RH=RH)
         return distance
 
+class FlameNode:
+    '''
+    conditions at a node within the flame
+    '''
+    def __init__(self, v_cl, B, theta, f_cl, x=0, y=0, S=0, 
+                 numB=5, n_pts_integral=100, lamf=1.24, lamv=1.24, 
+                 chem=None, rho_amb=None):
+        '''
+        Parameters
+        ----------
+        v_cl : float
+            velocity at centerline (m/s)
+        B: float
+            Gaussian halfwidth (m)
+        theta: float
+            angle of jet (rad, 0 is horizontal)
+        f_cl : float
+            mixture fraction at centerline (kg/kg)
+        x: float (optional)
+            horizontal position of node (m)
+        y: float (optional)
+            vertical position of node (m)
+        S : float (optional)
+            length along jet(m)
+        '''
+        self.B, self.v_cl, self.f_cl, self.theta = B, v_cl, f_cl, theta
+        self.x, self.y, self.S = x, y, S
+        self.numB, self.n_pts_integral, self.lamf, self.lamv = numB, n_pts_integral, lamf, lamv
+        self.chem, self.rho_amb = chem, rho_amb
+    
+    @classmethod
+    def from_gaussian(cls, gaussian_node, chem, rho_amb, 
+                      numB = 5, n_pts_integral=100, lamf=1.24, lamv=1.24):
+        '''
+        Initializes a FlameNode object from an (unignited) GaussianNode
+        
+        Parameters
+        ----------
+        gaussian_node: object
+            GaussianNode object that contains unignited properties
+        chem: object
+            Chemistry object that contains conversion from mixture fraction to mass fraction of reactants
+        rho_amb: float
+            ambient density (kg/m^3)
+        '''
+        f_cl = optimize.newton(lambda f: gaussian_node.Y_cl - chem._Yreac(f)[chem.reac],
+                               gaussian_node.Y_cl)
+        return cls(gaussian_node.v_cl, gaussian_node.B, gaussian_node.theta, f_cl, 
+                   gaussian_node.x, gaussian_node.y, gaussian_node.S, 
+                   numB = numB, n_pts_integral = n_pts_integral, lamf = lamf, lamv = lamv, 
+                   chem = chem, rho_amb = rho_amb)
+    
+    @property
+    def r(self):
+        '''array of radial points out to "infinity"'''
+        if '_r' not in self.__dict__:
+            self._r = np.zeros(self.n_pts_integral)
+            self._r[1:] = np.logspace(-7, np.log10(self.numB * self.B), self.n_pts_integral - 1)
+        return self._r
+
+    @property
+    def f(self):
+        '''radial mixture fraction profile at the node'''
+        if '_f' not in self.__dict__:
+            self._f = self.f_cl * np.exp(-(self.r / (self.lamf * self.B)) ** 2)
+        return self._f
+
+    @property
+    def v(self):
+        '''radial velocity profile at the node'''
+        if '_v' not in self.__dict__:
+            self._v = self.v_cl * np.exp(-(self.r / (self.lamv * self.B)) ** 2)
+        return self._v
+
+    @property
+    def rho(self):
+        '''density out to "infinity" at the node'''
+        if '_rho' not in self.__dict__:
+            try:
+                self._rho = self.chem.rho_prod(self.f)
+            except:
+                warnings.warn('Clipping mixture fraction - something has gone wrong and mixture fraction has exceeded 1 or fell below 0.', category=PhysicsWarning)
+                self._rho = self.chem.rho_prod(np.clip(self.f, 0, 1))
+        return self._rho
+
+    @property
+    def drhodf(self):
+        '''derative of density with respect to mixture fraction out to "infinity"'''
+        if '_drhodf' not in self.__dict__:
+            try:
+                self._drhodf = self.chem.drhodf(self.f)
+            except:
+                warnings.warn('Clipping mixture fraction - something has gone wrong and mixture fraction has exceeded 1 or fell below 0.', category=PhysicsWarning)
+                self._drhodf = self.chem.drhodf(np.clip(self.f, 0, 1))
+        return self._drhodf
+
+    @property
+    def rho_int(self):
+        '''numerical integral of (rho_ambient - rho)*dr from 0 to infinity'''
+        if '_rho_int' not in self.__dict__:
+            self._rho_int = integrate.trapezoid(self.rho_amb - self.rho, self.r)
+        return self._rho_int
+
+    @property
+    def conditions(self):
+        return np.array([self.v_cl, self.B, self.theta, self.f_cl, self.x, self.y])
 
 def calc_transmissivity(path_length, ambient_temperature, relative_humidity, atmospheric_CO2_ppm=335):
     '''

@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import warnings
 
@@ -33,28 +31,18 @@ class LayeringJet(Jet):
 
         - note: just outputting final value - could change to output full array if desired
         '''
+        Vol, c = np.array([]), np.array([])
+        for tstart, tend in zip(t[:-1], t[1:]):
+            sol = integrate.solve_ivp(self._gov_eqns, (tstart, tend), Vol_conc0, 
+                                    args=(enclosure,),
+                                    rtol=tol, atol=tol)
+            if not sol.success:
+                warnings.warn(f'Integration stopped at t = {sol.t[-1]:.6f} s: {sol.message}')
 
-        r = integrate.ode(self._gov_eqns).set_integrator('dopri5', atol = tol, rtol = tol)
+            Vol = np.append(Vol, np.clip(sol.y[0, :], 0.0, enclosure.V))   # 0 ≤ Vol ≤ enclosure.V
+            c   = np.append(c, np.clip(sol.y[1, :], 0.0, 1.0))             # 0 ≤ c   ≤ 1
 
-        r.set_f_params(enclosure)
-        r.set_initial_value(Vol_conc0, t[0])
-
-        T, Vc = [], []
-        def solout(t, y):
-            T.append(t)
-            y[0] = max(0, min(y[0], enclosure.V))
-            y[1] = max(0, min(y[1], 1))
-            Vc.append(np.array(y))
-        r.set_solout(solout)
-
-        for tval in t[1:]:
-            r.integrate(tval)
-            if not r.successful():
-                warnings.warn('break at %f sec'%r.t)
-                break
-        Vol, c = np.array(Vc).T
-        t = np.array(T)
-        return t, Vol, c
+        return sol.t, Vol, c
 
     def _gov_eqns(self, t, Vol_conc, enclosure):
         '''

@@ -1,15 +1,13 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
-"""
 import configparser
 import logging
 
-from hyramgui.hygu.global_settings import *
+from .hygu.global_settings import *
 
 
 """
@@ -25,9 +23,17 @@ USE_LOGFILE = True
 
 APPNAME = "HyRAM+"
 APPNAME_LOWER = APPNAME.lower()
-VERSION = "6.1.0"
+VERSION = "7.0.0"
+DOCUMENTATION_URL = "https://sandialabs.github.io/hyram"
+PHYSICS_DOCUMENTATION_URL = DOCUMENTATION_URL + "/trm/physics.html"
+NOTIONAL_NOZZLE_DOCUMENTATION_URL = PHYSICS_DOCUMENTATION_URL + "#notional-nozzles"
+ACCUMULATION_DOCUMENTATION_URL = PHYSICS_DOCUMENTATION_URL + "#subsection-jet-confined-accumulation"
+
+# The installer reads the same bundled identity; upgrades keep one taskbar group.
+WINDOWS_APP_ID = CWD_DIR.joinpath("assets/windows_app_id.txt").read_text(encoding="utf-8").strip()
 
 BASE_DIR = Path(os.path.dirname(__file__))
+DATA_DIR = None
 SESSION_DIR = None
 USER_SET_SESSION_DIR = False
 
@@ -38,12 +44,12 @@ root.setLevel(logging.DEBUG if DEBUG else logging.INFO)
 def init():
     """ Finishes initializing app-specific and derived settings and loads config file. """
     if IS_WINDOWS:
-        version_str = VERSION.replace('.', '_')  # must be of form 'V1_2_3'
-        WINDOWS_APP_ID = f'com.SandiaNationalLaboratories.{APPNAME}.{version_str}'
         windll.shell32.SetCurrentProcessExplicitAppUserModelID(WINDOWS_APP_ID)
 
+    # Tests pin these paths before initialization.
     global DATA_DIR
-    DATA_DIR = helpers.init_app_data_dir(appname=APPNAME)
+    if DATA_DIR is None:
+        DATA_DIR = helpers.init_app_data_dir(appname=APPNAME)
 
     global SESSION_DIR
     global USER_SET_SESSION_DIR
@@ -55,9 +61,9 @@ def init():
     if config_file.exists():
         config.read(config_file.as_posix())
 
-        # Parse user-set session directory. Will create it if doesn't exist.
+        # A pre-pinned session directory wins over the saved configuration.
         ses_dir = config.get('DEFAULT', 'session_dir', fallback=None)
-        if ses_dir not in ["", None]:
+        if SESSION_DIR is None and ses_dir not in ["", None]:
             try:
                 SESSION_DIR = Path(ses_dir)
                 if not SESSION_DIR.exists():

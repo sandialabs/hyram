@@ -1,5 +1,5 @@
 /*
- * Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+ * Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
  * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
  * You should have received a copy of the GNU General Public License along with HyRAM+.
@@ -13,10 +13,11 @@ import QtQuick.Dialogs
 import QtQuick.Window
 import QtQuick.Controls.Material 2.12
 
-import "../../hygu/ui/components"
-import "../../hygu/ui/components/buttons"
-import "../../hygu/ui/parameters"
-import "../../hygu/ui/pages"
+import hygu.ui
+import hygu.ui.components
+import hygu.ui.components.buttons
+import hygu.ui.parameters
+import hygu.ui.pages
 import "../components"
 import "../parameters"
 import hyram.classes
@@ -92,7 +93,8 @@ FormPage {
 
         // Form header
         Text {
-            font.pointSize: header1FontSize
+            color: Globals.color_primary
+            font.pixelSize: Globals.header1FontSize
             id: formHeader
             font.weight: 600
             Layout.leftMargin: 14
@@ -104,10 +106,11 @@ FormPage {
             Layout.fillWidth: true
             Layout.leftMargin: 16
             Layout.rightMargin: 4
-            color: Material.color(Material.Blue, Material.Shade400)
+            color: Globals.color_accent
         }
         Text {
-            font.pointSize: contentFontSize + 1
+            color: Globals.color_primary
+            font.pixelSize: Globals.contentFontSize + 1
             id: formDescrip
             font.italic: true
             Layout.leftMargin: 14
@@ -140,7 +143,7 @@ FormPage {
                             tipText: "Phase of release fluid"
                         }
 
-                        ButtonPopup {
+                        HelpPopup {
                             id: phasePopup
                             h: phaseCol.height + 30
                             tipText: "Click to view descriptions of fluid phases"
@@ -151,76 +154,66 @@ FormPage {
                                 width: 680
                                 spacing: 8
 
-                                FormSectionHeader3 {
+                                SectionHeader {
+                                    level: 3
                                     title: "Fluid Phases"
                                 }
-                                TextPara {
-                                    txt: ("<b>Fluid</b>: state specified using temperature and pressure")
+                                BodyText {
+                                    rich: true
+                                    w: parent.width
+                                    text: ("<b>Fluid</b>: state specified using temperature and pressure")
                                 }
-                                TextPara {
-                                    txt: ("<b>Saturated Vapor</b>: state specified with pressure, fuel is at its boiling
+                                BodyText {
+                                    rich: true
+                                    w: parent.width
+                                    text: ("<b>Saturated Vapor</b>: state specified with pressure, fuel is at its boiling
                                     point and 100% vapor (i.e., vapor above liquid)")
                                 }
-                                TextPara {
-                                    txt: ("<b>Saturated Liquid</b>: state specified with pressure, fuel is at its boiling
+                                BodyText {
+                                    rich: true
+                                    w: parent.width
+                                    text: ("<b>Saturated Liquid</b>: state specified with pressure, fuel is at its boiling
                                     point and 100% liquid (i.e., liquid below vapor)")
                                 }
                             }
                         }
                     }
 
-                    FloatNullableParamField {
+                    FloatParamField {
+                        nullable: true
                         id: tempInput
                         param: etk_t_c
                         enabled: rel_phase_c.value === 'fluid'
                         opacity: rel_phase_c.value === 'fluid' ? 1 : fadeVal
                         input.tooltip.text: "Enter a value. Leave blank to calculate this value."
                     }
-                    FloatNullableParamField {
+                    FloatParamField {
+                        nullable: true
                         input.tooltip.text: "Enter a non-negative value. Leave blank to calculate this value."
                         param: etk_p_c
+                        input.objectName: "densityPressureInput"
                     }
-                    FloatNullableParamField {
+                    FloatParamField {
+                        nullable: true
                         input.tooltip.text: "Enter a non-negative value. Leave blank to calculate this value."
                         param: etk_d_c
+                        input.objectName: "densityInput"
                     }
 
-                    Button {
-                        Layout.preferredWidth: defaultInputW
+                    PrimaryButton {
+                        Layout.preferredWidth: Globals.defaultInputW
                         Layout.leftMargin: 150
                         Layout.bottomMargin: 8
-                        Material.roundedScale: Material.SmallScale
-                        Material.accent: Material.BlueGrey
-                        highlighted: true
+                        accent: Material.color(Material.BlueGrey)
+                        btnText: "Calculate"
 
                         onClicked: {
                             forceActiveFocus();
                             calculate();
                         }
-
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 0
-
-                            AppIcon {
-                                anchors.verticalCenter: parent.verticalCenter
-                                icon.width: 16
-                                source: 'bolt-solid'
-                                iconColor: "white"
-                            }
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Calculate"
-                                font.pixelSize: 16
-                                font.bold: true
-                                color: "white"
-                            }
-                        }
                     }
 
-                    SectionAlert {id: alert; }
+                    AlertPill {id: alert; }
 
                     Item {Layout.fillHeight: true; }
 
@@ -233,7 +226,7 @@ FormPage {
             Layout.fillWidth: true
             Layout.leftMargin: 16
             Layout.rightMargin: 4
-            color: Material.color(Material.Blue, Material.Shade400)
+            color: Globals.color_accent
         }
 
     }

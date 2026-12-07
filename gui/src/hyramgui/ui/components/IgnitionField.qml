@@ -1,5 +1,5 @@
 /*
- * Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+ * Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
  * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
  * You should have received a copy of the GNU General Public License along with HyRAM+.
@@ -14,28 +14,40 @@ import QtQuick.Window
 import QtQuick.Controls.Material
 
 import hygu.classes
-import "../../hygu/ui/parameters"
-import "../../hygu/ui/components"
-import "../../hygu/ui/components/buttons"
+import hygu.ui.parameters
+import hygu.ui
+import hygu.ui.components
+import hygu.ui.components.buttons
 
 import "../parameters"
+import "ignition_columns.js" as Cols
 
 
+/* One flow-rate threshold row in the table headed by IgnitionHeader. */
 Rectangle {
-    // property alias btnRef: toggleBtn;
-    property bool watchChanges: true;
-    property bool isAlive: true;  // indicates when component is being destroyed, which isn't instant.
+    required property int index
+    required property var modelData
+
+    // Suppress writes during initialization and destruction.
+    property bool watchChanges: false
     property var minRate;
     property var maxRate;
-    property int index;
+    property bool hideDelete: false
+
+    Component.onCompleted: {
+        setFromModel(modelData);
+        watchChanges = true;
+    }
+    Component.onDestruction: watchChanges = false
+
+    property bool showPooling: false
 
     id: rect
-    width: container.width
-    height: container.height
-    radius: 5
-    border.width: 1
-    border.color: "#b4b4b4"
-    color: "#F9F7F9"
+    objectName: "ignitionRow" + index
+    width: Cols.tableWidth(showPooling)
+    height: rowLayout.implicitHeight + 10
+    radius: 4
+    color: index % 2 === 0 ? Globals.color_surface_sunken : "transparent"
 
     clip: true  // hide extra content when collapsed
     Behavior on height { NumberAnimation { duration: 200}}
@@ -44,6 +56,8 @@ Rectangle {
     Connections {target: immedProb; function onActiveFocusChanged() { handleDataChanged(); } }
     Connections {target: delayProb; function onEditingFinished() { handleDataChanged(); } }
     Connections {target: delayProb; function onActiveFocusChanged() { handleDataChanged(); } }
+    Connections {target: poolProb; function onEditingFinished() { handleDataChanged(); } }
+    Connections {target: poolProb; function onActiveFocusChanged() { handleDataChanged(); } }
 
     function getData() {
         var data = {
@@ -51,24 +65,24 @@ Rectangle {
             "max": maxRate,
             "immed": immedProb.val,
             "delay": delayProb.val,
+            "pooling": poolProb.val,
         };
         return data;
     }
 
     function handleDataChanged()
     {
-        if (watchChanges && isAlive)
+        if (watchChanges)
         {
             setModelIgnitionData(index);
         }
     }
 
-    function setFromModel(data, idx, hideDelete)
+    function setFromModel(data)
     {
         var watcher = watchChanges;
         watchChanges = false;
 
-        index = idx;
         minRate = data.min;
         maxRate = data.max;
 
@@ -86,108 +100,88 @@ Rectangle {
         }
         immedProb.val = data.immed;
         delayProb.val = data.delay;
-
-        if (hideDelete)
-        {
-            deleteBtn.enabled = false;
-            deleteBtn.visible = false;
-        }
+        poolProb.val = data.pooling;
 
         watchChanges = watcher;
     }
 
-    ColumnLayout {
-        id: container
-        Layout.alignment: Qt.AlignCenter
-        width: 600
+    RowLayout {
+        id: rowLayout
+        anchors.fill: parent
+        spacing: Cols.spacing
 
-        RowLayout {
-            Layout.leftMargin: 28
-            Layout.rightMargin: 8
-            Layout.bottomMargin: 8
-            clip: true
+        Text {
+            id: rate
+            color: Globals.color_primary
+            horizontalAlignment: Text.AlignHCenter
+            Layout.alignment: Qt.AlignVCenter
+            font.pixelSize: Globals.labelFontSize
+            Layout.preferredWidth: Cols.rateW
+        }
 
-            GridLayout {
-                // id: inputLayout
-                rows: 2
-                columns: 3
-                flow: GridLayout.TopToBottom
-                columnSpacing: 4
-                rowSpacing: 4
+        // Pin inputs to the shared column width.
+        NumInput {
+            id: immedProb
+            w: Cols.inputW
+            Layout.preferredWidth: Cols.inputW
+            Layout.fillWidth: false
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+            Layout.leftMargin: (Cols.probW - Cols.inputW) / 2
+            Layout.rightMargin: (Cols.probW - Cols.inputW) / 2
+            min: 0
+            max: 1
+            accessibleName: "Immediate ignition probability"
+            tipText: "Enter a value between 0 and 1"
+        }
 
-                Text {
-                    text: "Release Rate (kg/s)"
-                    horizontalAlignment: Text.AlignHCenter
-                    Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
-                    font.pointSize: labelFontSize - 1
-                    Layout.preferredWidth: 140
-                    wrapMode: Text.WordWrap
+        NumInput {
+            id: delayProb
+            w: Cols.inputW
+            Layout.preferredWidth: Cols.inputW
+            Layout.fillWidth: false
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+            Layout.leftMargin: (Cols.probW - Cols.inputW) / 2
+            Layout.rightMargin: (Cols.probW - Cols.inputW) / 2
+            min: 0
+            max: 1
+            accessibleName: "Delayed ignition probability"
+            tipText: "Enter a value between 0 and 1"
+        }
+
+        NumInput {
+            id: poolProb
+            objectName: rect.objectName + ".pooling"
+            visible: showPooling
+            w: Cols.inputW
+            Layout.preferredWidth: showPooling ? Cols.inputW : 0
+            Layout.fillWidth: false
+            Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+            Layout.leftMargin: showPooling ? (Cols.probW - Cols.inputW) / 2 : 0
+            Layout.rightMargin: showPooling ? (Cols.probW - Cols.inputW) / 2 : 0
+            min: 0
+            max: 1
+            accessibleName: "Pooling ignition probability"
+            tipText: "Probability of a delayed ignition over a cryogenic liquid pool (given delayed ignition). Requires a nonzero delayed ignition probability and a pool surface."
+        }
+
+        // Keep the delete column aligned when the button is hidden.
+        Item {
+            Layout.preferredWidth: Cols.deleteW
+            Layout.preferredHeight: deleteBtn.implicitHeight
+            Layout.alignment: Qt.AlignVCenter
+
+            IconButton {
+                id: deleteBtn
+                anchors.centerIn: parent
+                visible: !rect.hideDelete
+                enabled: !rect.hideDelete
+                img: 'trash-solid'
+                tooltip: "Remove ignition"
+                bgColor: Globals.color_danger_soft
+                onClicked: function() {
+                    removeIgnition(index);
                 }
-                Text {
-                    id: rate
-                    horizontalAlignment: Text.AlignHCenter
-                    Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
-                    font.pointSize: labelFontSize
-                    Layout.preferredWidth: 140
-                }
-
-                Text {
-                    text: "Immediate Ignition Probability"
-                    horizontalAlignment: Text.AlignHCenter
-                    Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
-                    font.pointSize: labelFontSize - 1
-                    Layout.preferredWidth: 170
-                    wrapMode: Text.WordWrap
-                }
-                FloatInput {
-                    id: immedProb
-                    w: 100
-                    minValue: 0
-                    maxValue: 1
-                    tipText: "Enter a value between 0 and 1"
-                }
-
-                Text {
-                    text: "Delayed Ignition Probability"
-                    horizontalAlignment: Text.AlignHCenter
-                    Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
-                    font.pointSize: labelFontSize - 1
-                    Layout.preferredWidth: 170
-                    wrapMode: Text.WordWrap
-                }
-                FloatInput {
-                    id: delayProb
-                    w: 100
-                    minValue: 0
-                    maxValue: 1
-                    tipText: "Enter a value between 0 and 1"
-                }
-            }
-
-            Item {
-                id: spacer
-                Layout.fillWidth: true
-            }
-
-            ColumnLayout {
-
-                Item {Layout.fillHeight: true; }
-
-                IconButton {
-                    id: deleteBtn
-                    width: 40
-                    Layout.preferredHeight: 40
-                    Layout.preferredWidth: 36
-                    img: 'trash-solid'
-                    tooltip: "Remove ignition"
-                    bgColor: Material.color(Material.Red, Material.Shade300)
-                    onClicked: function() {
-                        removeIgnition(index);
-                    }
-                }
-
             }
         }
     }
 }
-

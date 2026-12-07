@@ -1,0 +1,5 @@
+module hygu.ui.pages
+
+AboutPage 1.0 AboutPage.qml
+FormPage 1.0 FormPage.qml
+ResultPage 1.0 ResultPage.qml

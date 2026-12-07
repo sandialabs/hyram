@@ -1,23 +1,36 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
-from typing import Union, Optional, Iterable
+from typing import Optional
 
-import numpy as np
-
-from .component_leak_frequencies import get_leak_frequency_set_for_species
-from .component_counts import get_component_counts_for_species
-from .dispenser_failures import default_fueling_parameters, default_failure_set
+from ..fault_tree.dispenser_failure import DispenserFailureSet
+from . import component_leak_frequencies
 
 
 default_leak_sizes = [0.01, 0.10, 1, 10, 100]
 
 default_occupant_hours = 2000  # hours per year
+
+
+default_failure_set = DispenserFailureSet(
+    num_vehicles=20,
+    daily_fuelings=2,
+    vehicle_days=250,
+    failures={
+        'Nozzle, pop-off': 8.191135225813216e-07,
+        'Nozzle, failure to close': 0.002,
+        'Manual valve, failure to close': 0.001,
+        'Solenoid valves, failure to close': 0.002,
+        'Solenoid valves, common-cause failure': 0.000127659574468085,
+        'Pressure-relief valve, failure to open': 8.001057112661898e-06,
+        'Breakaway coupling, failure to close': 9.937394415184339e-05,
+        'Accident, overpressure during fueling': 1.1279661481245145e-05,
+        'Accident, driveoff': 5.160415192262326e-05
+    }
+)
 
 
 def get_default_ignition_probs(species):
@@ -62,21 +75,23 @@ def get_default_ignition_probs(species):
         flow_thresholds = [1, 50]  # kg/s
         immed_ign_probs = [0.007, 0.047, 0.2]
         delayed_ign_probs = [0.003, 0.023, 0.1]
+
+    pooling_ign_probs = [0, 0, 0]
+
     ignition_probs = {
         'flow_thresholds': flow_thresholds,
         'immed_ign_probs': immed_ign_probs,
-        'delayed_ign_probs': delayed_ign_probs
+        'delayed_ign_probs': delayed_ign_probs,
+        'pooling_ign_probs': pooling_ign_probs
     }
     return ignition_probs
 
 
 def get_default_leak_frequencies(
         species:str,
-        saturated_phase:Optional[Union[str, None]]=None,
-        categories:Optional[Union[Iterable[str], None]]=None):
+        saturated_phase:Optional[str]=None):
     """
-    Generates the default leak frequencies based on lognormal distributions
-    provided in `component_leak_frequencies.py`.
+    Gets the default leak frequencies based on specie and phase.
 
     Parameters
     ----------
@@ -86,12 +101,8 @@ def get_default_leak_frequencies(
 
     saturated_phase : str or None, optional
         State of the fuel. If `None`, gaseous fuel is assumed.
+        Saturated phases may be specified by either `'gas'` or `'liquid'`
         Default is `None`.
-
-    categories : list, optional
-        List of component categories to include, if different from the
-        defaults for the given species and phase. If `None`, defaults to
-        the default components. Default is `None`.
 
     Returns
     -------
@@ -102,54 +113,24 @@ def get_default_leak_frequencies(
         raise TypeError('Default leak frequencies are only provided for ' +
                         'pure fuel compositions (no blends)')
 
-    params = get_leak_frequency_set_for_species(species, saturated_phase)
-    if categories is None:
-        counts = get_component_counts_for_species(species, saturated_phase)
-        categories = counts.keys()
-    categories = [category.lower() for category in categories]
-    default_freqs = {}
-    for component in categories:
-        mus = params[component][:, 0]
-        default_freqs[component] = np.exp(mus)
+    species = species.lower()
+
+    if species in ['h2', 'hydrogen']:
+        if saturated_phase in ['gas', 'liquid']:
+            default_freqs = component_leak_frequencies.h2_liq_leak_freqs
+        else:
+            default_freqs = component_leak_frequencies.h2_gas_leak_freqs
+    elif species in ['ch4', 'methane']:
+        if saturated_phase in ['gas', 'liquid']:
+            default_freqs = component_leak_frequencies.ch4_liq_leak_freqs
+        else:
+            default_freqs = component_leak_frequencies.ch4_gas_leak_freqs
+    elif species in ['c3h8', 'propane']:
+        if saturated_phase in ['gas', 'liquid']:
+            default_freqs = component_leak_frequencies.c3h8_liq_leak_freqs
+        else:
+            default_freqs = component_leak_frequencies.c3h8_gas_leak_freqs
+    else:
+        raise ValueError('Species not recognized. Valid entires are ' +
+                         "'hydrogen', 'h2', 'methane', 'ch4, 'propane', or 'c3h8.")
     return default_freqs
-
-
-def create_default_component_parameters(species:Union[str, dict],
-                                     saturated_phase:Optional[Union[str, None]]=None):
-    """Generates the default `component_parameters` inputs to
-    `qra.uncertainty.evaluate_qra_uq` using the default leak frequency values
-    and component counts.
-
-    Parameters
-    ----------
-    species : str or dict
-        Species in question, which is a string for a pure fuel
-        (e.g., 'hydrogen' or 'h2') or a dictionary for a mixture
-        (e.g., {'h2': 0.1, 'ch4': 0.9})
-
-    saturated_phase : str or None, optional
-        State of the fuel. If `None`, gaseous fuel is assumed.
-        Default is `None`.
-
-    Returns
-    -------
-    all_component_details : dict
-        All the uncertain parameter details for the default component
-        list, ready for input to `qra.uncertainty.evaluate_qra_uq`
-    """
-    params = get_leak_frequency_set_for_species(species, saturated_phase)
-    counts = get_component_counts_for_species(species, saturated_phase)
-    all_component_details = dict.fromkeys(counts)
-    for component in all_component_details.keys():
-        component_params = params[component]
-        all_component_details[component] = {
-            'leak_sizes': default_leak_sizes,
-            'quantity': counts[component],
-            'distribution_type': ['log_normal']*len(default_leak_sizes),
-            'distribution_parameters': [
-                dict(zip(['mu', 'sigma'], comp_params))
-                for comp_params in component_params
-            ],
-        }
-
-    return all_component_details

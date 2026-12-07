@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import os
 import unittest
@@ -32,7 +30,8 @@ class Test_LabCryoData(unittest.TestCase):
     """
     Tests for flame length and heatflux, measured vs. calculated
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         self.csv_data = utils.read_csv(os.path.join(DATA_LOC, 'cryo-data.csv'), header=0)
 
         with open(LIMITS_FILE) as f:
@@ -54,7 +53,7 @@ class Test_LabCryoData(unittest.TestCase):
 
             temperature = self.csv_data['T (K)'][idx]
             pressure = self.csv_data['P (bar_g)'][idx] * 1e5 + 1e5
-            gas = Fluid(T=temperature, P=pressure , species='h2')
+            gas = Fluid(T=temperature, P=pressure , species='H2')
             flame = Flame(gas, orifice, air, theta0=pi/2)
 
             self.flamelengths.append(flame.length())

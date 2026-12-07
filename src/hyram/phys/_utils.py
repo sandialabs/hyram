@@ -1,10 +1,9 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
+
 import numpy as np
 
 
@@ -72,3 +71,17 @@ def get_distance_to_effect(value, from_point, direction, effect_func, *args,
     index_max_value = np.argmax(effects)
     distance = np.interp(value, effects[:index_max_value], distances[:index_max_value])
     return distance
+
+
+class PhysicsWarning(UserWarning):
+    """
+    Generic warning class to bubble up pertinent warnings to GUI
+
+    Attributes
+    ----------
+    message : str
+        message describing reason for the warning
+    """
+
+    def __init__(self, message):
+        self.message = message

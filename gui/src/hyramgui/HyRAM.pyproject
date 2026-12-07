@@ -35,6 +35,7 @@
         "hygu/ui/components/Dev_BorderRect.qml",
         "hygu/ui/parameters/NumParameterInput.qml",
         "ui/components/SideMenuTextButton.qml",
+        "ui/components/AnalysisStatusPopup.qml",
         "hygu/ui/parameters/NumPairParameterInput.qml",
         "hygu/ui/parameters/NumListParameterInput.qml",
         "ui/StateForm.qml",

@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+ * Copyright 2023-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
  * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
  * You should have received a copy of the BSD License along with HELPR.
  */
@@ -13,20 +13,25 @@ import QtQuick.Controls.Material
 import "../components"
 import "../components/buttons"
 import hygu.classes
+import "../"
 
 
 Item {
     property StringFormField param;
     property int inputLength: 240;
     property bool hasError: false;  // TODO: unused?
-    property string errorMsg: "test long error msg ERROR HERE";
+    property string errorMsg: "";
     property string tipText;
     property alias folderDialog: dialog;
     property alias extraButton: extraBtn;
 
 
     id: paramContainer
-    Layout.preferredHeight: 70
+    // The selector is a two-row box (label + input, then the alert line). It grows if the
+    // label wraps: ParamLabel wraps at the label column's width, and a 70px box would clip
+    // the second line -- which is what every other param field already avoids by measuring
+    // its label. Nothing moves while the label fits on one line.
+    Layout.preferredHeight: Math.max(70, paramLabel.implicitHeight + 36)
 
     Component.onCompleted:
     {
@@ -35,22 +40,8 @@ Item {
 
     function refresh()
     {
-        let color = color_primary;
-        if (param.status === 1)
-        {
-            alertText.text = "";
-            alertDisplay.visible = false;
-        }
-        else
-        {
-            alertText.text = param.alert;
-            alertDisplay.visible = true;
-        }
-
-        paramLabel.color = color_text_levels[param.status];
-        alertText.color = color_text_levels[param.status];
-        alertIcon.iconColor = color_text_levels[param.status];
-        alertDisplay.color = color_levels[param.status];
+        // The alert binds itself to param.status/param.alert.
+        paramLabel.color = Globals.color_text_levels[param.status];
 
         valueInput.visible = true;
         valueInput.text = param.value;
@@ -79,25 +70,12 @@ Item {
                 function onModelChanged() { refresh(); }
             }
 
-            Text {
+            ParamLabel {
                 id: paramLabel
                 text: param?.label ?? ''
-                Layout.preferredWidth: 120
-                horizontalAlignment: Text.AlignLeft
-                font.pointSize: labelFontSize
-
-                MouseArea {
-                    id: ma
-                    anchors.fill: parent
-                    hoverEnabled: true
-                }
-
-                ToolTip {
-                    delay: 200
-                    timeout: 3000
-                    visible: tipText ? ma.containsMouse : false
-                    text: tipText
-                }
+                tipText: paramContainer.tipText
+                Layout.preferredWidth: Globals.paramLabelWidth
+                font.pixelSize: Globals.labelFontSize
             }
 
             StringTextField {
@@ -132,42 +110,13 @@ Item {
         }
     }
 
-    Rectangle {
+    // Status message for the selection (invalid path, missing file, ...).
+    Alert {
         id: alertDisplay
-        visible: true
-        color: color_danger
-        radius: 5
         anchors.left: parent.left
-        anchors.leftMargin: 125
+        anchors.leftMargin: Globals.alertIndent
         anchors.top: paramInputRow.bottom
-        height: 28
-        width: alertContents.width
-
-        Row {
-            id: alertContents
-            spacing: 4
-            anchors.verticalCenter: parent.verticalCenter
-            leftPadding: 6
-
-            AppIcon {
-                id: alertIcon
-                source: 'circle-exclamation-solid'
-                iconColor: color_text_danger
-                height: 26
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            TextEdit {
-                id: alertText
-                text: "Test alert lorem ipsum"
-                rightPadding: 10
-                color: color_text_danger
-                readOnly: true
-                selectByMouse: true
-                font.pointSize: 10
-                font.bold: true
-                anchors.verticalCenter: parent.verticalCenter
-            }
-        }
-
+        level: param?.status ?? 1
+        message: param?.alert ?? ""
     }
 }

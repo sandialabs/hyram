@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+ * Copyright 2023-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
  * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
  * You should have received a copy of the BSD License along with HELPR.
  */
@@ -11,6 +11,7 @@ import QtQuick.Controls.Material
 
 import "../components"
 import hygu.classes
+import "../"
 
 
 Row {
@@ -18,6 +19,8 @@ Row {
     property string tipText;
     property alias label: labelId;
     property alias selector: valueSelector;
+
+    id: container
     Behavior on opacity {NumberAnimation { duration: 100 }}
 
     function refresh()
@@ -25,8 +28,8 @@ Row {
         valueSelector.currentIndex = param.get_index()
     }
 
-    height: 34
-    Layout.preferredHeight: 34
+    height: Globals.choiceRowHeight
+    Layout.preferredHeight: Math.max(Globals.choiceRowHeight, labelId.implicitHeight)
     width: layout.width
     Layout.preferredWidth: layout.width
 
@@ -38,32 +41,20 @@ Row {
             function onModelChanged() { refresh(); }
         }
 
-        Text {
+        ParamLabel {
             id: labelId
             text: param?.label ?? ''
-            font.pointSize: labelFontSize
-            Layout.preferredWidth: paramLabelWidth
-            horizontalAlignment: Text.AlignLeft
+            tipText: container.tipText
+            font.pixelSize: Globals.labelFontSize
+            Layout.preferredWidth: Globals.paramLabelWidth
             wrapMode: Text.WordWrap
-
-            MouseArea {
-                id: ma
-                anchors.fill: parent
-                hoverEnabled: true
-            }
-
-            ToolTip {
-                delay: 200
-                timeout: 3000
-                visible: tipText ? ma.containsMouse : false
-                text: tipText
-            }
         }
 
         DenseComboBox {
             id: valueSelector
-            Layout.preferredWidth: defaultSelectorW
-            Layout.maximumWidth: defaultSelectorW
+            accessibleName: param?.label ?? ''
+            Layout.preferredWidth: Globals.defaultSelectorW
+            Layout.maximumWidth: Globals.defaultSelectorW
             model: param?.choices ?? null
             currentIndex: param?.get_index() ?? 0
             textRole: "display"

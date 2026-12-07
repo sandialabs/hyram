@@ -1,5 +1,5 @@
 """
-Copyright 2024 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+Copyright 2023-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
 Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
 You should have received a copy of the BSD License along with HELPR.
@@ -84,7 +84,7 @@ class NumFieldTestCase(unittest.TestCase):
         """Test that notify_changed is called when value is changed"""
         self.num_field.changed = MagicMock()
         self.num_field.value = 30.0
-        self.num_field.changed.notify.assert_called_once()
+        self.num_field.changed.emit.assert_called_once()
 
     def test_to_dict(self):
         """Test converting the object to a dictionary"""

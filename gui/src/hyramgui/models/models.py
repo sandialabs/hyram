@@ -1,39 +1,51 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
-"""
 import logging
 import warnings
 from copy import deepcopy
 import numpy as np
 
-from hyram.qra.defaults import get_leak_frequency_set_for_species
-from hyramgui.hygu.models.fields import ChoiceField, BoolField, IntField, StringField, NumField, NumListField, FieldBase
+from hyram.qra.defaults import get_default_leak_frequencies
+from hyram.qra.fault_tree.component import valid_component_categories
+from hyram.qra.uq.defaults import get_default_leak_freq_dists
+from ..hygu.models.fields import ChoiceField, BoolField, IntField, StringField, NumField, NumListField, FieldBase
 
-from hyramgui import app_settings
-from hyramgui.hygu.models.models import ModelBase
-from hyramgui.hygu.utils.helpers import hround, InputStatus, ValidationResponse
-from hyramgui.hygu.utils.units_of_measurement import (Distance, SmallDistance, Temperature, Fractional, MassFlow, Angle,
+from .. import app_settings
+from ..hygu.models.models import ModelBase
+from ..hygu.utils.helpers import hround, InputStatus, ValidationResponse
+from ..hygu.utils.units_of_measurement import (Distance, SmallDistance, Temperature, Fractional, MassFlow, Angle,
                                                  UNIT_TYPES_DICT, UNIT_TYPES_LIST)
-from hyram.phys import api as phys
-from hyram.utilities.custom_warnings import PhysicsWarning
+from . import phys_api
+from . import utils
+from hyram.phys._utils import PhysicsWarning
 
 from .enums import (FuelMixType, NozzleType, PhaseType, LeakSizeType, OverpressureType, MachSpeed,
-                    ThermalProbitModel, OverpressureProbitModel, FailureDistribution)
-from .fields import LognormField, DistributionField
-from .units import Pressure, Time, Area, Volume, Density, Mass
+                    ThermalProbitModel, OverpressureProbitModel, FailureDistribution, PoolModel,
+                    UqStudyType)
+from .fields import DistributionField, HyUncertainField
+from .units import Pressure, Time, Area, Volume, Density, Mass, ThermalConductivity, ThermalDiffusivity
 from .species import species_dict, hydrogen, methane, propane, nitrogen, co2, ethane, nbutane, isobutane, npentane, isopentane, nhexane, blend
+from ..hygu.utils.distributions import Distributions
 
 log = logging.getLogger(app_settings.APPNAME)
+
+# Field-name suffixes for the five leak sizes, in the order the backend expects them
+# (0.01%, 0.1%, 1%, 10%, 100%).
+LEAK_SIZE_SLUGS = ['d01', 'd1', '1', '10', '100']
+
+# The same five leak sizes as a reader sees them. Component fields all carry their
+# component's name as their label ("Compressor" five times over), so anything listing
+# them needs the leak size to tell one from the next.
+LEAK_SIZE_LABELS = dict(zip(LEAK_SIZE_SLUGS, ['0.01%', '0.1%', '1%', '10%', '100%']))
 
 # Add custom unit options before defaults
 global UNIT_TYPES_DICT
 global UNIT_TYPES_LIST
-for elem in [Pressure, Time, Area, Volume, Density, Mass]:
+for elem in [Pressure, Time, Area, Volume, Density, Mass, ThermalConductivity, ThermalDiffusivity]:
     UNIT_TYPES_DICT[elem.label] = elem
     UNIT_TYPES_LIST.insert(0, elem)
 
@@ -93,10 +105,19 @@ class State(ModelBase):
     acc_traj_plot: str = ""
     acc_flow_plot: str = ""
     acc_data_dicts: list = []
-    acc_max_overp: float = -1
-    acc_overp_t: float = -1
+    # None rather than -1, like every other result here: -1 was a stand-in for "not
+    # computed" that nothing tested for, so it reached the page as a literal -1.00 Pa.
+    acc_max_overp: float | None = None
+    acc_overp_t: float | None = None
 
+    pooling_results: dict = {}
+
+    # Two descriptions of the same people, one per QRA form, and deliberately not the
+    # same shape. The UQ analysis places groups of occupants by distribution
+    # (occupant_data); the deterministic one stands each occupant somewhere
+    # (occupant_positions).
     occupant_data: list
+    occupant_positions: list
     ignition_data: list
 
     # QRA results
@@ -107,6 +128,8 @@ class State(ModelBase):
     def __init__(self):
         """Initializes parameter values and history tracking. """
         super().__init__()
+        self._history_reference = None
+        self._history_transition = False
 
         rint = np.random.randint(10**(7-1), 10**7-1 + 1)
         self.seed = IntField('Random seed', slug='seed', value=rint)
@@ -140,7 +163,10 @@ class State(ModelBase):
         self.discharge = NumField('Discharge coefficient', slug='discharge', value=1, min_value=0, max_value=1)
 
         self.leak_d = NumField('Leak diameter', slug='leak_d', unit=SmallDistance.mm, value=3.56)
-        self.rel_angle = NumField('Release angle', slug='rel_angle', unit=Angle.deg, value=0)
+        # A full turn is the limit. Limits are given in the field's own unit (degrees here)
+        # and converted to standard units on the way in, as the value is.
+        self.rel_angle = NumField('Release angle', slug='rel_angle', unit=Angle.deg, value=0,
+                                  min_value=0, max_value=360)
 
         self.plume_plot_title = StringField('Plot title', slug='plume_plot_title', value="Mole Fraction of Leak")
         self.mole_contours = NumListField('Mole fraction contours', slug='mole_contours', value=[0.04])
@@ -191,6 +217,8 @@ class State(ModelBase):
         self.temp_ymin = NumField('Temperature Y min', slug='temp_ymin', unit=Distance.m, value=-10, min_value=-np.inf)
         self.temp_ymax = NumField('Temperature Y max', slug='temp_ymax', unit=Distance.m, value=10, min_value=-np.inf)
 
+        self.jet_flame_points_units = 0
+        self.uo_points_units = 0
         self.jet_flame_points = [
             (0.01, 1, 0.01),
             (0.5, 1, 0.5),
@@ -226,6 +254,20 @@ class State(ModelBase):
             (2, 0, 2),
         ]
 
+        # === Physics Pooling ===
+        self.pool_conductivity = NumField('Surface thermal conductivity', slug='pool_conductivity',
+                                          unit=ThermalConductivity.w_mk, value=1.4)
+        self.pool_diffusivity = NumField('Surface thermal diffusivity', slug='pool_diffusivity',
+                                         unit=ThermalDiffusivity.m2_s, value=2.2e-5)
+        self.pool_t_init = NumField('Surface initial temperature', slug='pool_t_init',
+                                    unit=Temperature.k, value=273)
+        self.pool_flow = NumField('Cryogen mass flow rate', slug='pool_mass_flow',
+                                  unit=MassFlow.kgs, value=0.69)
+        self.pool_r_inflow = NumField('Inflow radius', slug='pool_r_inflow', unit=SmallDistance.m, value=0.01, min_value=1e-8)
+        self.pool_t_sim = NumField('Simulation time', slug='pool_t_sim', unit=Time.sec, value=2, min_value=1e-8)
+        self.pool_model = ChoiceField('Model', choices=PoolModel, value=PoolModel.engineering)
+
+
         # === ETK Inputs ===
         self.etk_t = NumField('Temperature', slug='etk_t', unit=Temperature.k, value=298)
         self.etk_p = NumField('Pressure (absolute)', slug='etk_p', unit=Pressure.pa, value=110_000)
@@ -234,7 +276,10 @@ class State(ModelBase):
         self.etk_m = NumField('Mass', slug='etk_m', unit=Mass.kg, value=None)
         self.etk_p_amb = NumField('Ambient pressure', slug='etk_p_amb', unit=Pressure.pa, value=101_325)
         self.etk_orif_d = NumField('Orifice diameter', slug='etk_orif_d', unit=Distance.mm, value=10)
-        self.etk_discharge = NumField('Discharge coefficient', slug='etk_discharge', value=1)
+        # Same quantity as `discharge` above, so the same limits: a discharge coefficient
+        # is a fraction of the ideal flow and cannot exceed 1.
+        self.etk_discharge = NumField('Discharge coefficient', slug='etk_discharge', value=1,
+                                      min_value=0, max_value=1)
         self.etk_is_blowdown = BoolField('Release type', slug='etk_is_blowdown', value=True)
         self.etk_flow = NumField('Mass flow rate (kg/s)', slug='etk_flow', unit=MassFlow.kgs, value=None)  # returned if flow calc is steady
         self.etk_t_empty = NumField('Time to empty (s)', slug='etk_t_empty', unit=Time.sec, value=None)  # if flow calc is blowdown
@@ -242,21 +287,21 @@ class State(ModelBase):
 
 
         # === QRA parameters ===
-        self.n_compressors = IntField('# Compressors', slug='n_compressors', value=1)
-        self.n_vessels = IntField('# Vessels', slug='n_vessels', value=2)
-        self.n_valves = IntField('# Valves', slug='n_valves', value=7)
-        self.n_instruments = IntField('# Instruments', slug='n_instruments', value=5)
-        self.n_joints = IntField('# Joints', slug='n_joints', value=43)
-        self.n_hoses = IntField('# Hoses', slug='n_hoses', value=1)
-        self.n_filters = IntField('# Filters', slug='n_filters', value=3)
-        self.n_flanges = IntField('# Flanges', slug='n_flanges', value=0)
-        self.n_exchangers = IntField('# Heat exchangers', slug='n_exchangers', value=0)
-        self.n_vaporizers = IntField('# Vaporizers', slug='n_vaporizers', value=0)
-        self.n_arms = IntField('# Loading arms', slug='n_arms', value=0)
+        self.n_compressors = IntField('# Compressors', slug='n_compressor', value=1)
+        self.n_vessels = IntField('# Vessels', slug='n_vessel', value=2)
+        self.n_valves = IntField('# Valves', slug='n_valve', value=7)
+        self.n_instruments = IntField('# Instruments', slug='n_instrument', value=5)
+        self.n_joints = IntField('# Joints', slug='n_joint', value=43)
+        self.n_hoses = IntField('# Hoses', slug='n_hose', value=1)
+        self.n_filters = IntField('# Filters', slug='n_filter', value=3)
+        self.n_flanges = IntField('# Flanges', slug='n_flange', value=0)
+        self.n_exchangers = IntField('# Heat exchangers', slug='n_exchanger', value=0)
+        self.n_vaporizers = IntField('# Vaporizers', slug='n_vaporizer', value=0)
+        self.n_arms = IntField('# Loading arms', slug='n_arm', value=0)
         self.n_extra1 = IntField('# Extra component 1', slug='n_extra1', value=0)
         self.n_extra2 = IntField('# Extra component 2', slug='n_extra2', value=0)
 
-        self.pipe_l = NumField('Pipes (length)', slug='pipe_l', unit=Distance.m, value=30)
+        self.pipe_l = NumField('Pipes (length)', slug='n_pipe', unit=Distance.m, value=30)
         self.pipe_d = NumField('Pipe inner diameter', slug='pipe_d', unit=SmallDistance.inch, value=0.245)
         self.pipe_od = NumField('Pipe outer diameter', slug='pipe_od', unit=SmallDistance.inch, value=None)   # value=0.375)
         self.pipe_thick = NumField('Pipe wall thickness', slug='pipe_thick', unit=SmallDistance.inch, value=None)  # value=0.065)
@@ -285,119 +330,99 @@ class State(ModelBase):
         self.detection = NumField('Gas detection credit', slug='detection', value=0.9,
                                   min_value = 0, max_value = 1)
 
-        self.compressor_d01 = LognormField(label="0.01%", slug='compressor_d01')
-        self.compressor_d1 = LognormField(label="0.1%", slug='compressor_d1')
-        self.compressor_1 = LognormField(label="1%", slug='compressor_1')
-        self.compressor_10 = LognormField(label="10%", slug='compressor_10')
-        self.compressor_100 = LognormField(label="100%", slug='compressor_100')
+        # 0.01% Leak Size Parameters
+        self.compressor_d01 = NumField(label="Compressor", slug='compressor_d01', value=None)
+        self.vessel_d01 = NumField(label="Vessel", slug='vessel_d01', value=None)
+        self.filter_d01 = NumField(label="Filter", slug='filter_d01', value=None)
+        self.flange_d01 = NumField(label="Flange", slug='flange_d01', value=None)
+        self.hose_d01 = NumField(label="Hose", slug='hose_d01', value=None)
+        self.joint_d01 = NumField(label="Joint", slug='joint_d01', value=None)
+        self.pipe_d01 = NumField(label="Pipe", slug='pipe_d01', value=None)
+        self.valve_d01 = NumField(label="Valve", slug='valve_d01', value=None)
+        self.instrument_d01 = NumField(label="Instrument", slug='instrument_d01', value=None)
+        self.exchanger_d01 = NumField(label="Heat Exchanger", slug='exchanger_d01', value=None)
+        self.vaporizer_d01 = NumField(label="Vaporizer", slug='vaporizer_d01', value=None)
+        self.arm_d01 = NumField(label="Loading Arm", slug='arm_d01', value=None)
+        self.extra1_d01 = NumField(label="Extra Component #1", slug='extra1_d01', value=None)
+        self.extra2_d01 = NumField(label="Extra Component #2", slug='extra2_d01', value=None)
 
-        self.vessel_d01 = LognormField(label="0.01%", slug='vessel_d01')
-        self.vessel_d1 = LognormField(label="0.1%", slug='vessel_d1')
-        self.vessel_1 = LognormField(label="1%", slug='vessel_1')
-        self.vessel_10 = LognormField(label="10%", slug='vessel_10')
-        self.vessel_100 = LognormField(label="100%", slug='vessel_100')
+        # 0.1% Leak Size Parameters
+        self.compressor_d1 = NumField(label="Compressor", slug='compressor_d1', value=None)
+        self.vessel_d1 = NumField(label="Vessel", slug='vessel_d1', value=None)
+        self.filter_d1 = NumField(label="Filter", slug='filter_d1', value=None)
+        self.flange_d1 = NumField(label="Flange", slug='flange_d1', value=None)
+        self.hose_d1 = NumField(label="Hose", slug='hose_d1', value=None)
+        self.joint_d1 = NumField(label="Joint", slug='joint_d1', value=None)
+        self.pipe_d1 = NumField(label="Pipe", slug='pipe_d1', value=None)
+        self.valve_d1 = NumField(label="Valve", slug='valve_d1', value=None)
+        self.instrument_d1 = NumField(label="Instrument", slug='instrument_d1', value=None)
+        self.exchanger_d1 = NumField(label="Heat Exchanger", slug='exchanger_d1', value=None)
+        self.vaporizer_d1 = NumField(label="Vaporizer", slug='vaporizer_d1', value=None)
+        self.arm_d1 = NumField(label="Loading Arm", slug='arm_d1', value=None)
+        self.extra1_d1 = NumField(label="Extra Component #1", slug='extra1_d1', value=None)
+        self.extra2_d1 = NumField(label="Extra Component #2", slug='extra2_d1', value=None)
 
-        self.filter_d01 = LognormField(label="0.01%", slug='filter_d01')
-        self.filter_d1 = LognormField(label="0.1%", slug='filter_d1')
-        self.filter_1 = LognormField(label="1%", slug='filter_1')
-        self.filter_10 = LognormField(label="10%", slug='filter_10')
-        self.filter_100 = LognormField(label="100%", slug='filter_100')
+        # 1% Leak Size Parameters
+        self.compressor_1 = NumField(label="Compressor", slug='compressor_1', value=None)
+        self.vessel_1 = NumField(label="Vessel", slug='vessel_1', value=None)
+        self.filter_1 = NumField(label="Filter", slug='filter_1', value=None)
+        self.flange_1 = NumField(label="Flange", slug='flange_1', value=None)
+        self.hose_1 = NumField(label="Hose", slug='hose_1', value=None)
+        self.joint_1 = NumField(label="Joint", slug='joint_1', value=None)
+        self.pipe_1 = NumField(label="Pipe", slug='pipe_1', value=None)
+        self.valve_1 = NumField(label="Valve", slug='valve_1', value=None)
+        self.instrument_1 = NumField(label="Instrument", slug='instrument_1', value=None)
+        self.exchanger_1 = NumField(label="Heat Exchanger", slug='exchanger_1', value=None)
+        self.vaporizer_1 = NumField(label="Vaporizer", slug='vaporizer_1', value=None)
+        self.arm_1 = NumField(label="Loading Arm", slug='arm_1', value=None)
+        self.extra1_1 = NumField(label="Extra Component #1", slug='extra1_1', value=None)
+        self.extra2_1 = NumField(label="Extra Component #2", slug='extra2_1', value=None)
 
-        self.flange_d01 = LognormField(label="0.01%", slug='flange_d01')
-        self.flange_d1 = LognormField(label="0.1%", slug='flange_d1')
-        self.flange_1 = LognormField(label="1%", slug='flange_1')
-        self.flange_10 = LognormField(label="10%", slug='flange_10')
-        self.flange_100 = LognormField(label="100%", slug='flange_100')
+        # 10% Leak Size Parameters
+        self.compressor_10 = NumField(label="Compressor", slug='compressor_10', value=None)
+        self.vessel_10 = NumField(label="Vessel", slug='vessel_10', value=None)
+        self.filter_10 = NumField(label="Filter", slug='filter_10', value=None)
+        self.flange_10 = NumField(label="Flange", slug='flange_10', value=None)
+        self.hose_10 = NumField(label="Hose", slug='hose_10', value=None)
+        self.joint_10 = NumField(label="Joint", slug='joint_10', value=None)
+        self.pipe_10 = NumField(label="Pipe", slug='pipe_10', value=None)
+        self.valve_10 = NumField(label="Valve", slug='valve_10', value=None)
+        self.instrument_10 = NumField(label="Instrument", slug='instrument_10', value=None)
+        self.exchanger_10 = NumField(label="Heat Exchanger", slug='exchanger_10', value=None)
+        self.vaporizer_10 = NumField(label="Vaporizer", slug='vaporizer_10', value=None)
+        self.arm_10 = NumField(label="Loading Arm", slug='arm_10', value=None)
+        self.extra1_10 = NumField(label="Extra Component #1", slug='extra1_10', value=None)
+        self.extra2_10 = NumField(label="Extra Component #2", slug='extra2_10', value=None)
 
-        self.hose_d01 = LognormField(label="0.01%", slug='hose_d01')
-        self.hose_d1 = LognormField(label="0.1%", slug='hose_d1')
-        self.hose_1 = LognormField(label="1%", slug='hose_1')
-        self.hose_10 = LognormField(label="10%", slug='hose_10')
-        self.hose_100 = LognormField(label="100%", slug='hose_100')
+        # 100% Leak Size Parameters
+        self.compressor_100 = NumField(label="Compressor", slug='compressor_100', value=None)
+        self.vessel_100 = NumField(label="Vessel", slug='vessel_100', value=None)
+        self.filter_100 = NumField(label="Filter", slug='filter_100', value=None)
+        self.flange_100 = NumField(label="Flange", slug='flange_100', value=None)
+        self.hose_100 = NumField(label="Hose", slug='hose_100', value=None)
+        self.joint_100 = NumField(label="Joint", slug='joint_100', value=None)
+        self.pipe_100 = NumField(label="Pipe", slug='pipe_100', value=None)
+        self.valve_100 = NumField(label="Valve", slug='valve_100', value=None)
+        self.instrument_100 = NumField(label="Instrument", slug='instrument_100', value=None)
+        self.exchanger_100 = NumField(label="Heat Exchanger", slug='exchanger_100', value=None)
+        self.vaporizer_100 = NumField(label="Vaporizer", slug='vaporizer_100', value=None)
+        self.arm_100 = NumField(label="Loading Arm", slug='arm_100', value=None)
+        self.extra1_100 = NumField(label="Extra Component #1", slug='extra1_100', value=None)
+        self.extra2_100 = NumField(label="Extra Component #2", slug='extra2_100', value=None)
 
-        self.joint_d01 = LognormField(label="0.01%", slug='joint_d01')
-        self.joint_d1 = LognormField(label="0.1%", slug='joint_d1')
-        self.joint_1 = LognormField(label="1%", slug='joint_1')
-        self.joint_10 = LognormField(label="10%", slug='joint_10')
-        self.joint_100 = LognormField(label="100%", slug='joint_100')
-
-        self.pipe_d01 = LognormField(label="0.01%", slug='pipe_d01')
-        self.pipe_d1 = LognormField(label="0.1%", slug='pipe_d1')
-        self.pipe_1 = LognormField(label="1%", slug='pipe_1')
-        self.pipe_10 = LognormField(label="10%", slug='pipe_10')
-        self.pipe_100 = LognormField(label="100%", slug='pipe_100')
-
-        self.valve_d01 = LognormField(label="0.01%", slug='valve_d01')
-        self.valve_d1 = LognormField(label="0.1%", slug='valve_d1')
-        self.valve_1 = LognormField(label="1%", slug='valve_1')
-        self.valve_10 = LognormField(label="10%", slug='valve_10')
-        self.valve_100 = LognormField(label="100%", slug='valve_100')
-
-        self.instrument_d01 = LognormField(label="0.01%", slug='instrument_d01')
-        self.instrument_d1 = LognormField(label="0.1%", slug='instrument_d1')
-        self.instrument_1 = LognormField(label="1%", slug='instrument_1')
-        self.instrument_10 = LognormField(label="10%", slug='instrument_10')
-        self.instrument_100 = LognormField(label="100%", slug='instrument_100')
-
-        self.exchanger_d01 = LognormField(label="0.01%", slug='exchanger_d01')
-        self.exchanger_d1 = LognormField(label="0.1%", slug='exchanger_d1')
-        self.exchanger_1 = LognormField(label="1%", slug='exchanger_1')
-        self.exchanger_10 = LognormField(label="10%", slug='exchanger_10')
-        self.exchanger_100 = LognormField(label="100%", slug='exchanger_100')
-
-        self.vaporizer_d01 = LognormField(label="0.01%", slug='vaporizer_d01')
-        self.vaporizer_d1 = LognormField(label="0.1%", slug='vaporizer_d1')
-        self.vaporizer_1 = LognormField(label="1%", slug='vaporizer_1')
-        self.vaporizer_10 = LognormField(label="10%", slug='vaporizer_10')
-        self.vaporizer_100 = LognormField(label="100%", slug='vaporizer_100')
-
-        self.arm_d01 = LognormField(label="0.01%", slug='arm_d01')
-        self.arm_d1 = LognormField(label="0.1%", slug='arm_d1')
-        self.arm_1 = LognormField(label="1%", slug='arm_1')
-        self.arm_10 = LognormField(label="10%", slug='arm_10')
-        self.arm_100 = LognormField(label="100%", slug='arm_100')
-
-        self.extra1_d01 = LognormField(label="0.01%", slug='extra1_d01')
-        self.extra1_d1 = LognormField(label="0.1%", slug='extra1_d1')
-        self.extra1_1 = LognormField(label="1%", slug='extra1_1')
-        self.extra1_10 = LognormField(label="10%", slug='extra1_10')
-        self.extra1_100 = LognormField(label="100%", slug='extra1_100')
-
-        self.extra2_d01 = LognormField(label="0.01%", slug='extra2_d01')
-        self.extra2_d1 = LognormField(label="0.1%", slug='extra2_d1')
-        self.extra2_1 = LognormField(label="1%", slug='extra2_1')
-        self.extra2_10 = LognormField(label="10%", slug='extra2_10')
-        self.extra2_100 = LognormField(label="100%", slug='extra2_100')
-
-        # Order must match component_data.py dicts in QRA backend
-        self.compressor_leak_freqs = [self.compressor_d01, self.compressor_d1, self.compressor_1, self.compressor_10, self.compressor_100]
-        self.vessel_leak_freqs = [self.vessel_d01, self.vessel_d1, self.vessel_1, self.vessel_10, self.vessel_100]
-        self.filter_leak_freqs = [self.filter_d01, self.filter_d1, self.filter_1, self.filter_10, self.filter_100]
-        self.flange_leak_freqs = [self.flange_d01, self.flange_d1, self.flange_1, self.flange_10, self.flange_100]
-        self.hose_leak_freqs = [self.hose_d01, self.hose_d1, self.hose_1, self.hose_10, self.hose_100]
-        self.joint_leak_freqs = [self.joint_d01, self.joint_d1, self.joint_1, self.joint_10, self.joint_100]
-        self.pipe_leak_freqs = [self.pipe_d01, self.pipe_d1, self.pipe_1, self.pipe_10, self.pipe_100]
-        self.valve_leak_freqs = [self.valve_d01, self.valve_d1, self.valve_1, self.valve_10, self.valve_100]
-        self.instrument_leak_freqs = [self.instrument_d01, self.instrument_d1, self.instrument_1, self.instrument_10, self.instrument_100]
-        self.exchanger_leak_freqs = [self.exchanger_d01, self.exchanger_d1, self.exchanger_1, self.exchanger_10, self.exchanger_100]
-        self.vaporizer_leak_freqs = [self.vaporizer_d01, self.vaporizer_d1, self.vaporizer_1, self.vaporizer_10, self.vaporizer_100]
-        self.arm_leak_freqs = [self.arm_d01, self.arm_d1, self.arm_1, self.arm_10, self.arm_100]
-        self.extra1_leak_freqs = [self.extra1_d01, self.extra1_d1, self.extra1_1, self.extra1_10, self.extra1_100]
-        self.extra2_leak_freqs = [self.extra2_d01, self.extra2_d1, self.extra2_1, self.extra2_10, self.extra2_100]
-        self.component_leak_sets = [self.compressor_leak_freqs,
-                                    self.vessel_leak_freqs,
-                                    self.filter_leak_freqs,
-                                    self.flange_leak_freqs,
-                                    self.hose_leak_freqs,
-                                    self.joint_leak_freqs,
-                                    self.pipe_leak_freqs,
-                                    self.valve_leak_freqs,
-                                    self.instrument_leak_freqs,
-                                    self.exchanger_leak_freqs,
-                                    self.vaporizer_leak_freqs,
-                                    self.arm_leak_freqs,
-                                    self.extra1_leak_freqs,
-                                    self.extra2_leak_freqs]
+        # Keyed by the backend's component names so a fuel that supplies data for only
+        # some components can never shift another component's data into the wrong row.
+        self.component_leak_freqs = {
+            key: [getattr(self, f'{key}_{size}') for size in LEAK_SIZE_SLUGS]
+            for key in valid_component_categories
+        }
+        self.component_counts = {
+            'compressor': self.n_compressors, 'vessel': self.n_vessels, 'filter': self.n_filters,
+            'flange': self.n_flanges, 'hose': self.n_hoses, 'joint': self.n_joints,
+            'pipe': self.pipe_l, 'valve': self.n_valves, 'instrument': self.n_instruments,
+            'exchanger': self.n_exchangers, 'vaporizer': self.n_vaporizers, 'arm': self.n_arms,
+            'extra1': self.n_extra1, 'extra2': self.n_extra2,
+        }
 
         self.fail_nozzle_po = DistributionField("Nozzle (pop-off)", "Pop-off", slug="nozzle_po",
                                                 distr=FailureDistribution.beta, pa=0.5, pb=610415.5)
@@ -418,6 +443,60 @@ class State(ModelBase):
         self.acc_driveoff = DistributionField("Driveoff", "", slug="acc_driveoff",
                                               distr=FailureDistribution.beta, pa=31.5, pb=610384.5)
 
+        # Deterministic QRA uses the central probability encoded by each UQ distribution.
+        self.p_nozzle_po = NumField("Nozzle (pop-off)", slug='p_nozzle_po',
+                                    value=utils.failure_probability(
+                                        self.fail_nozzle_po.slug, self.fail_nozzle_po.to_dict()),
+                                    min_value=0, max_value=1)
+        self.p_nozzle_ftc = NumField("Nozzle (failure to close)", slug='p_nozzle_ftc',
+                                     value=utils.failure_probability(
+                                         self.fail_nozzle_ftc.slug, self.fail_nozzle_ftc.to_dict()),
+                                     min_value=0, max_value=1)
+        self.p_mvalve_ftc = NumField("Manual valve (failure to close)", slug='p_mvalve_ftc',
+                                     value=utils.failure_probability(
+                                         self.fail_mvalve_ftc.slug, self.fail_mvalve_ftc.to_dict()),
+                                     min_value=0, max_value=1)
+        self.p_svalve_ftc = NumField("Solenoid valve (failure to close)", slug='p_svalve_ftc',
+                                     value=utils.failure_probability(
+                                         self.fail_svalve_ftc.slug, self.fail_svalve_ftc.to_dict()),
+                                     min_value=0, max_value=1)
+        self.p_svalve_ccf = NumField("Solenoid valve (common-cause failure)", slug='p_svalve_ccf',
+                                     value=utils.failure_probability(
+                                         self.fail_svalve_ccf.slug, self.fail_svalve_ccf.to_dict()),
+                                     min_value=0, max_value=1)
+        self.p_pvalve_fto = NumField("Pressure relief valve (failure to open)", slug='p_pvalve_fto',
+                                     value=utils.failure_probability(
+                                         self.fail_pvalve_fto.slug, self.fail_pvalve_fto.to_dict()),
+                                     min_value=0, max_value=1)
+        self.p_coupling_ftc = NumField("Breakaway coupling (failure to close)", slug='p_coupling_ftc',
+                                       value=utils.failure_probability(
+                                           self.fail_coupling_ftc.slug,
+                                           self.fail_coupling_ftc.to_dict()),
+                                       min_value=0, max_value=1)
+        self.p_acc_fuel_overp = NumField("Overpressure during fueling", slug='p_acc_fuel_overp',
+                                         value=utils.failure_probability(
+                                             self.acc_fuel_overp.slug,
+                                             self.acc_fuel_overp.to_dict()),
+                                         min_value=0, max_value=1)
+        self.p_acc_driveoff = NumField("Driveoff", slug='p_acc_driveoff',
+                                       value=utils.failure_probability(
+                                           self.acc_driveoff.slug, self.acc_driveoff.to_dict()),
+                                       min_value=0, max_value=1)
+
+        # The nine, in the order the form asks for them and the results page reports them.
+        self.dispenser_failures = [
+            self.p_nozzle_po, self.p_nozzle_ftc, self.p_mvalve_ftc, self.p_svalve_ftc,
+            self.p_svalve_ccf, self.p_pvalve_fto, self.p_coupling_ftc,
+            self.p_acc_fuel_overp, self.p_acc_driveoff,
+        ]
+        # Which distribution each probability pairs with, for a save file that carries
+        # only the distribution.
+        self.failure_probability_sources = list(zip(self.dispenser_failures, [
+            self.fail_nozzle_po, self.fail_nozzle_ftc, self.fail_mvalve_ftc,
+            self.fail_svalve_ftc, self.fail_svalve_ccf, self.fail_pvalve_fto,
+            self.fail_coupling_ftc, self.acc_fuel_overp, self.acc_driveoff,
+        ]))
+
         self.overp_method = ChoiceField('Overpressure method', slug='overp_method', choices=OverpressureType,
                                                value=OverpressureType.bst)
         self.mach_speed = ChoiceField('Mach flame speed', slug='mach_speed', choices=MachSpeed, value=MachSpeed.s0d35)
@@ -428,7 +507,8 @@ class State(ModelBase):
         self.overp_probit = ChoiceField('Overpressure probit model', slug='overp_probit', choices=OverpressureProbitModel,
                                         value=OverpressureProbitModel.hea)
 
-        # keys must match UI (see OccupantField.qml)
+        # Occupant groups placed by distribution, for the UQ QRA.
+        # Keys must match UI (see OccupantRow.qml).
         self.occupant_data = [
             {
                 'occupants': 9,
@@ -447,27 +527,172 @@ class State(ModelBase):
             }
         ]
 
+        # Where each occupant stands, for the deterministic QRA (keys must match UI, see
+        # OccupantPositionRow.qml). One row per occupant rather than a group and a
+        # distribution to draw it from: the same inputs have to give the same answer.
+        # These nine are one draw from the group above.
+        self.occupant_positions = [
+            {'descrip': 'Station worker', 'hours': 2000, 'units': 0, 'x': x, 'y': 0.0, 'z': z}
+            for x, z in [(8.9, 5.6), (14.7, 8.9), (1.0, 1.0), (6.7, 4.3), (3.8, 2.6),
+                         (2.8, 2.0), (4.5, 3.0), (7.6, 4.8), (8.5, 5.4)]
+        ]
+
         self.ignition_data = [
             {
                 'min': None,
                 'max': 0.125,
                 'immed': 0.008,
                 'delay': 0.004,
+                'pooling': 0.0,
             },
             {
                 'min': 0.125,
                 'max': 6.25,
                 'immed': 0.053,
                 'delay': 0.027,
+                'pooling': 0.0,
             },
             {
                 'min': 6.25,
                 'max': None,
                 'immed': 0.23,
                 'delay': 0.12,
+                'pooling': 0.0,
             },
         ]
 
+        # Liquid pool surface for the QRA pooling consequence. Only used when a pooling
+        # ignition probability above is nonzero (a delayed ignition over a cryogenic
+        # pool); the backend ignores the surface otherwise. Defaults mirror the
+        # standalone pooling analysis's concrete surface.
+        self.qra_pool_conductivity = NumField('Pool surface thermal conductivity', slug='qra_pool_conductivity',
+                                              unit=ThermalConductivity.w_mk, value=1.4)
+        self.qra_pool_diffusivity = NumField('Pool surface thermal diffusivity', slug='qra_pool_diffusivity',
+                                             unit=ThermalDiffusivity.m2_s, value=2.2e-5)
+        self.qra_pool_t_init = NumField('Pool surface initial temperature', slug='qra_pool_t_init',
+                                        unit=Temperature.k, value=273)
+
+        #
+        # --- UQ QRA PARAMETERS
+        #
+        # Use placeholder nominal values
+        self.uq_amb_p = HyUncertainField('Ambient pressure', slug='uq_amb_p',
+                                         unit=Pressure.mpa, distr=Distributions.nor,
+                                         value=0.101325, mean=0.101325, std=0.005)
+        self.uq_rel_p = HyUncertainField('Tank fluid pressure', slug='uq_rel_p',
+                                         unit=Pressure.mpa, distr=Distributions.nor,
+                                         value=35, mean=35, std=10)
+
+        # Limits mirror each field's deterministic twin above: the temperatures accept a
+        # negative value because they are entered in C or F as readily as K; everything
+        # else is a quantity that cannot be negative.
+        self.uq_amb_t = HyUncertainField('Ambient temperature', slug='uq_amb_t', unit=Temperature.k, value=288,
+                                         min_value=-np.inf)
+        self.uq_rel_t = HyUncertainField('Tank fluid temperature', slug='uq_rel_t', unit=Temperature.k, value=300,
+                                         min_value=-np.inf)
+        # Retained so a session file written before it left the form still loads. The QRA
+        # derives every leak diameter from the pipe inner diameter.
+        self.uq_leak_d = HyUncertainField('Leak diameter', slug='uq_leak_d', unit=SmallDistance.mm, value=3.56)
+        self.uq_rel_angle = HyUncertainField('Release angle', slug='uq_rel_angle', unit=Angle.deg, value=0,
+                                             min_value=0, max_value=360)
+
+        # The cap guards against an hours-long typo.
+        self.num_samples = IntField('Number of samples', slug='num_samples', value=50,
+                                    min_value=1, max_value=10000,
+                                    tooltip="Number of uncertainty samples to evaluate. Each sample runs a full QRA; "
+                                            "higher values better characterize the output distribution but take longer.")
+        # LHS covers each input distribution more evenly at modest sample counts.
+        self.uq_study_type = ChoiceField('Sampling method', slug='uq_study_type',
+                                         choices=UqStudyType, value=UqStudyType.lhs)
+
+        # 0.01% Leak Size Parameters
+        self.uq_compressor_d01 = HyUncertainField(label="Compressor", slug='uq_compressor_d01', distr=Distributions.log)
+        self.uq_vessel_d01 = HyUncertainField(label="Vessel", slug='uq_vessel_d01', distr=Distributions.log)
+        self.uq_filter_d01 = HyUncertainField(label="Filter", slug='uq_filter_d01', distr=Distributions.log)
+        self.uq_flange_d01 = HyUncertainField(label="Flange", slug='uq_flange_d01', distr=Distributions.log)
+        self.uq_hose_d01 = HyUncertainField(label="Hose", slug='uq_hose_d01', distr=Distributions.log)
+        self.uq_joint_d01 = HyUncertainField(label="Joint", slug='uq_joint_d01', distr=Distributions.log)
+        self.uq_pipe_d01 = HyUncertainField(label="Pipe", slug='uq_pipe_d01', distr=Distributions.log)
+        self.uq_valve_d01 = HyUncertainField(label="Valve", slug='uq_valve_d01', distr=Distributions.log)
+        self.uq_instrument_d01 = HyUncertainField(label="Instrument", slug='uq_instrument_d01', distr=Distributions.log)
+        self.uq_exchanger_d01 = HyUncertainField(label="Heat Exchanger", slug='uq_exchanger_d01', distr=Distributions.log)
+        self.uq_vaporizer_d01 = HyUncertainField(label="Vaporizer", slug='uq_vaporizer_d01', distr=Distributions.log)
+        self.uq_arm_d01 = HyUncertainField(label="Loading Arm", slug='uq_arm_d01', distr=Distributions.log)
+        self.uq_extra1_d01 = HyUncertainField(label="Extra Component #1", slug='uq_extra1_d01', distr=Distributions.log)
+        self.uq_extra2_d01 = HyUncertainField(label="Extra Component #2", slug='uq_extra2_d01', distr=Distributions.log)
+
+        # 0.1% Leak Size Parameters
+        self.uq_compressor_d1 = HyUncertainField(label="Compressor", slug='uq_compressor_d1', distr=Distributions.log)
+        self.uq_vessel_d1 = HyUncertainField(label="Vessel", slug='uq_vessel_d1', distr=Distributions.log)
+        self.uq_filter_d1 = HyUncertainField(label="Filter", slug='uq_filter_d1', distr=Distributions.log)
+        self.uq_flange_d1 = HyUncertainField(label="Flange", slug='uq_flange_d1', distr=Distributions.log)
+        self.uq_hose_d1 = HyUncertainField(label="Hose", slug='uq_hose_d1', distr=Distributions.log)
+        self.uq_joint_d1 = HyUncertainField(label="Joint", slug='uq_joint_d1', distr=Distributions.log)
+        self.uq_pipe_d1 = HyUncertainField(label="Pipe", slug='uq_pipe_d1', distr=Distributions.log)
+        self.uq_valve_d1 = HyUncertainField(label="Valve", slug='uq_valve_d1', distr=Distributions.log)
+        self.uq_instrument_d1 = HyUncertainField(label="Instrument", slug='uq_instrument_d1', distr=Distributions.log)
+        self.uq_exchanger_d1 = HyUncertainField(label="Heat Exchanger", slug='uq_exchanger_d1', distr=Distributions.log)
+        self.uq_vaporizer_d1 = HyUncertainField(label="Vaporizer", slug='uq_vaporizer_d1', distr=Distributions.log)
+        self.uq_arm_d1 = HyUncertainField(label="Loading Arm", slug='uq_arm_d1', distr=Distributions.log)
+        self.uq_extra1_d1 = HyUncertainField(label="Extra Component #1", slug='uq_extra1_d1', distr=Distributions.log)
+        self.uq_extra2_d1 = HyUncertainField(label="Extra Component #2", slug='uq_extra2_d1', distr=Distributions.log)
+
+        # 1% Leak Size Parameters
+        self.uq_compressor_1 = HyUncertainField(label="Compressor", slug='uq_compressor_1', distr=Distributions.log)
+        self.uq_vessel_1 = HyUncertainField(label="Vessel", slug='uq_vessel_1', distr=Distributions.log)
+        self.uq_filter_1 = HyUncertainField(label="Filter", slug='uq_filter_1', distr=Distributions.log)
+        self.uq_flange_1 = HyUncertainField(label="Flange", slug='uq_flange_1', distr=Distributions.log)
+        self.uq_hose_1 = HyUncertainField(label="Hose", slug='uq_hose_1', distr=Distributions.log)
+        self.uq_joint_1 = HyUncertainField(label="Joint", slug='uq_joint_1', distr=Distributions.log)
+        self.uq_pipe_1 = HyUncertainField(label="Pipe", slug='uq_pipe_1', distr=Distributions.log)
+        self.uq_valve_1 = HyUncertainField(label="Valve", slug='uq_valve_1', distr=Distributions.log)
+        self.uq_instrument_1 = HyUncertainField(label="Instrument", slug='uq_instrument_1', distr=Distributions.log)
+        self.uq_exchanger_1 = HyUncertainField(label="Heat Exchanger", slug='uq_exchanger_1', distr=Distributions.log)
+        self.uq_vaporizer_1 = HyUncertainField(label="Vaporizer", slug='uq_vaporizer_1', distr=Distributions.log)
+        self.uq_arm_1 = HyUncertainField(label="Loading Arm", slug='uq_arm_1', distr=Distributions.log)
+        self.uq_extra1_1 = HyUncertainField(label="Extra Component #1", slug='uq_extra1_1', distr=Distributions.log)
+        self.uq_extra2_1 = HyUncertainField(label="Extra Component #2", slug='uq_extra2_1', distr=Distributions.log)
+
+        # 10% Leak Size Parameters
+        self.uq_compressor_10 = HyUncertainField(label="Compressor", slug='uq_compressor_10', distr=Distributions.log)
+        self.uq_vessel_10 = HyUncertainField(label="Vessel", slug='uq_vessel_10', distr=Distributions.log)
+        self.uq_filter_10 = HyUncertainField(label="Filter", slug='uq_filter_10', distr=Distributions.log)
+        self.uq_flange_10 = HyUncertainField(label="Flange", slug='uq_flange_10', distr=Distributions.log)
+        self.uq_hose_10 = HyUncertainField(label="Hose", slug='uq_hose_10', distr=Distributions.log)
+        self.uq_joint_10 = HyUncertainField(label="Joint", slug='uq_joint_10', distr=Distributions.log)
+        self.uq_pipe_10 = HyUncertainField(label="Pipe", slug='uq_pipe_10', distr=Distributions.log)
+        self.uq_valve_10 = HyUncertainField(label="Valve", slug='uq_valve_10', distr=Distributions.log)
+        self.uq_instrument_10 = HyUncertainField(label="Instrument", slug='uq_instrument_10', distr=Distributions.log)
+        self.uq_exchanger_10 = HyUncertainField(label="Heat Exchanger", slug='uq_exchanger_10', distr=Distributions.log)
+        self.uq_vaporizer_10 = HyUncertainField(label="Vaporizer", slug='uq_vaporizer_10', distr=Distributions.log)
+        self.uq_arm_10 = HyUncertainField(label="Loading Arm", slug='uq_arm_10', distr=Distributions.log)
+        self.uq_extra1_10 = HyUncertainField(label="Extra Component #1", slug='uq_extra1_10', distr=Distributions.log)
+        self.uq_extra2_10 = HyUncertainField(label="Extra Component #2", slug='uq_extra2_10', distr=Distributions.log)
+
+        # 100% Leak Size Parameters
+        self.uq_compressor_100 = HyUncertainField(label="Compressor", slug='uq_compressor_100', distr=Distributions.log)
+        self.uq_vessel_100 = HyUncertainField(label="Vessel", slug='uq_vessel_100', distr=Distributions.log)
+        self.uq_filter_100 = HyUncertainField(label="Filter", slug='uq_filter_100', distr=Distributions.log)
+        self.uq_flange_100 = HyUncertainField(label="Flange", slug='uq_flange_100', distr=Distributions.log)
+        self.uq_hose_100 = HyUncertainField(label="Hose", slug='uq_hose_100', distr=Distributions.log)
+        self.uq_joint_100 = HyUncertainField(label="Joint", slug='uq_joint_100', distr=Distributions.log)
+        self.uq_pipe_100 = HyUncertainField(label="Pipe", slug='uq_pipe_100', distr=Distributions.log)
+        self.uq_valve_100 = HyUncertainField(label="Valve", slug='uq_valve_100', distr=Distributions.log)
+        self.uq_instrument_100 = HyUncertainField(label="Instrument", slug='uq_instrument_100', distr=Distributions.log)
+        self.uq_exchanger_100 = HyUncertainField(label="Heat Exchanger", slug='uq_exchanger_100', distr=Distributions.log)
+        self.uq_vaporizer_100 = HyUncertainField(label="Vaporizer", slug='uq_vaporizer_100', distr=Distributions.log)
+        self.uq_arm_100 = HyUncertainField(label="Loading Arm", slug='uq_arm_100', distr=Distributions.log)
+        self.uq_extra1_100 = HyUncertainField(label="Extra Component #1", slug='uq_extra1_100', distr=Distributions.log)
+        self.uq_extra2_100 = HyUncertainField(label="Extra Component #2", slug='uq_extra2_100', distr=Distributions.log)
+
+        self.uq_component_leak_freqs = {
+            key: [getattr(self, f'uq_{key}_{size}') for size in LEAK_SIZE_SLUGS]
+            for key in valid_component_categories
+        }
+
+        #
+        # --- Field handling and Events ---
+        #
         # store list of parameters for easy iteration; manually skip excluded params
         self.fields = []
         for attr, value in self.__dict__.items():
@@ -555,18 +780,35 @@ class State(ModelBase):
         return ValidationResponse(InputStatus.GOOD, '')
 
     def check_valid_qra(self) -> ValidationResponse:
-        """Checks validity of state parameters. """
+        """Checks validity of QRA parameters in deterministic mode. """
+        return self._first_issue(self._check_qra_common(),
+                                 self._check_leak_freqs_provided(uq=False),
+                                 self._qra_fuel_warning())
+
+    def check_valid_qra_uq(self) -> ValidationResponse:
+        """Checks validity of QRA parameters in uncertainty-quantification mode. """
+        return self._first_issue(self._check_qra_common(),
+                                 self._check_leak_freqs_provided(uq=True),
+                                 self._check_uncertain_params_provided(),
+                                 self._check_uncertain_params_valid(),
+                                 self._qra_fuel_warning())
+
+    @staticmethod
+    def _first_issue(*responses: ValidationResponse) -> ValidationResponse:
+        """Returns the most serious response, so an error is never hidden behind a
+        warning raised earlier in the sequence. Note InputStatus is not ordered by
+        severity, so rank explicitly."""
+        severity = [InputStatus.GOOD, InputStatus.INFO, InputStatus.WARN, InputStatus.ERROR]
+        return max(responses, key=lambda resp: severity.index(resp.status))
+
+    def _check_qra_common(self) -> ValidationResponse:
+        """QRA checks that apply in both deterministic and UQ mode. """
         # can't use bauwens overpressure method with head impact or structural collapse
         if (self.overp_method.value == OverpressureType.bau and self.overp_probit.value in [OverpressureProbitModel.hea,
                                                                                             OverpressureProbitModel.col]):
             return ValidationResponse(InputStatus.ERROR,
-                                      '<i>Bauwens</i> overpressure method does not produce impulse values and cannot be used '
-                                      'with <i>head impact</i> or <i>structural collapse</i> overpressure probit models')
-
-        if self.fuel_mix.value != FuelMixType.h2:
-            return ValidationResponse(InputStatus.WARN,
-                                      'Default data for dispenser failures were generated for high-pressure gaseous hydrogen '
-                                      'systems and may not be appropriate for the selected fuel')
+                                      'Bauwens overpressure method does not produce impulse values and cannot be used '
+                                      'with head impact or structural collapse overpressure probit models')
 
         if self.pipe_d.is_null and (self.pipe_od.is_null or self.pipe_thick.is_null):
             return ValidationResponse(InputStatus.ERROR,
@@ -574,11 +816,79 @@ class State(ModelBase):
 
         return ValidationResponse(InputStatus.GOOD, '')
 
+    def _qra_fuel_warning(self) -> ValidationResponse:
+        if self.fuel_mix.value != FuelMixType.h2:
+            return ValidationResponse(InputStatus.WARN,
+                                      'Default data for dispenser failures were generated for high-pressure gaseous hydrogen '
+                                      'systems and may not be appropriate for the selected fuel')
+        return ValidationResponse(InputStatus.GOOD, '')
+
+    def _check_leak_freqs_provided(self, uq: bool) -> ValidationResponse:
+        """A fuel does not have leak frequency data for every component, so those
+        components are left empty. That is only a problem once the user asks for some
+        of them.
+        """
+        field_sets = self.uq_component_leak_freqs if uq else self.component_leak_freqs
+        missing = []
+
+        for key, fields in field_sets.items():
+            count = self.component_counts[key].value
+            if count is None or count <= 0:
+                continue
+            if any(field.is_incomplete if uq else field.is_null for field in fields):
+                missing.append(fields[0].label)
+
+        if missing:
+            return ValidationResponse(InputStatus.ERROR,
+                                      'No leak frequency data are available for the following components with the '
+                                      f'selected fuel and phase: {", ".join(missing)}. Enter leak frequencies for them, '
+                                      'or set their quantity to zero.')
+
+        return ValidationResponse(InputStatus.GOOD, '')
+
+    @property
+    def _uq_fields(self) -> list:
+        """Every uncertain input the UQ analysis reads, leak frequencies included. """
+        leak_freqs = [field for fields in self.uq_component_leak_freqs.values() for field in fields]
+        return [self.uq_amb_p, self.uq_rel_p, self.uq_amb_t, self.uq_rel_t,
+                self.uq_rel_angle] + leak_freqs
+
+    def _check_uncertain_params_provided(self) -> ValidationResponse:
+        """UQ inputs other than leak frequencies are always required. """
+        fields = [self.uq_amb_p, self.uq_rel_p, self.uq_amb_t, self.uq_rel_t,
+                  self.uq_rel_angle]
+        missing = [field.label for field in fields if field.is_incomplete]
+
+        if missing:
+            return ValidationResponse(InputStatus.ERROR,
+                                      f'Enter all distribution parameters for: {", ".join(missing)}')
+
+        return ValidationResponse(InputStatus.GOOD, '')
+
+    def _check_uncertain_params_valid(self) -> ValidationResponse:
+        """A distribution parameter can be filled in and still be impossible -- a truncated
+        lognormal's bounds are logged, so a bound of zero has no meaning. The backend
+        refuses those, but it does so in its own terms, naming the parameter by its
+        internal slug. Catch them on the form instead, where the field has a label the
+        user recognizes.
+        """
+        for field in self._uq_fields:
+            resp = field.check_valid()
+            if resp.status == InputStatus.ERROR:
+                return ValidationResponse(InputStatus.ERROR, f'{field.label}: {resp.message}')
+
+        return ValidationResponse(InputStatus.GOOD, '')
+
     def check_valid_accum(self) -> ValidationResponse:
-        last_t = float(self.out_ts.value[-1])
-        if len(self.out_ts.value) > 0 and self.t_max.value < last_t:
+        if not self.out_ts.value:
+            return ValidationResponse(InputStatus.ERROR,
+                                      'Enter at least one output pressure time')
+        if self.t_max.value < max(float(value) for value in self.out_ts.value):
             return ValidationResponse(InputStatus.ERROR,
                                       'Enter maximum time greater than output times')
+        if self.do_p_ts.value and len(self.pair_ts.value) != len(self.pair_ps.value):
+            return ValidationResponse(InputStatus.ERROR,
+                                      'Enter one pressure for each intersection time')
         return ValidationResponse(InputStatus.GOOD, '')
 
     def refresh_pipe_diams(self, _):
@@ -589,7 +899,9 @@ class State(ModelBase):
     def get_diff(self) -> list:
         """Returns fields which changed in last history tracking. """
         curr = self.to_dict()
-        if self._redo_history:
+        if self._history_reference is not None:
+            prev = self._history_reference
+        elif self._redo_history:
             # was an undo
             prev = self._redo_history[-1]
         elif len(self._history) > 1:
@@ -605,6 +917,28 @@ class State(ModelBase):
                 diff_keys.append(key)
         return diff_keys
 
+    def undo_state_change(self):
+        """Restores the previous state and retains the state replaced for UI refresh."""
+        previous = self.to_dict()
+        changed = self.can_undo()
+        self._history_reference = previous if changed else None
+        self._history_transition = True
+        try:
+            super().undo_state_change()
+        finally:
+            self._history_transition = False
+
+    def redo_state_change(self):
+        """Restores the next state and retains the state replaced for UI refresh."""
+        previous = self.to_dict()
+        changed = self.can_redo()
+        self._history_reference = previous if changed else None
+        self._history_transition = True
+        try:
+            super().redo_state_change()
+        finally:
+            self._history_transition = False
+
     def _handle_full_refresh(self, study_type: ChoiceField):
         """Refresh form and available parameters when analysis sample type changes. """
         self._refresh_intermediate_params()
@@ -615,12 +949,33 @@ class State(ModelBase):
         if self._intermed_in_progress:
             return
         self._intermed_in_progress = True
-        params = self.get_prepped_param_dict()
 
+        # Consumer (_calc_intermediate_params) isn't implemented. Don't call
+        # get_prepped_param_dict() until it is: builds a scipy distribution per UQ field on
+        # every field change → ~12 s UI freeze on snapshot restore (730 changes x ~70 dists).
+        # params = self.get_prepped_param_dict()
         # results = _calc_intermediate_params(params, study_type)
         # fill in values
 
         self._intermed_in_progress = False
+
+    def set_physics_position_units(self, key: str, units: int) -> None:
+        """Reinterpret all entered coordinates in one undoable table-unit change."""
+        if key not in ('jet_flame_points', 'uo_points'):
+            raise ValueError(f'Unknown physics position table: {key}')
+        if not 0 <= units < len(utils.OCCUPANT_UNITS):
+            return
+        unit_key = key + '_units'
+        previous = getattr(self, unit_key)
+        if units == previous:
+            return
+        old_factor = utils.OCCUPANT_UNITS[previous][2]
+        new_factor = utils.OCCUPANT_UNITS[units][2]
+        points = [[value / old_factor * new_factor for value in point]
+                  for point in getattr(self, key)]
+        setattr(self, key, points)
+        setattr(self, unit_key, units)
+        self._handle_param_change()
 
     # ===================
     # ==== JET FLAME ====
@@ -660,6 +1015,63 @@ class State(ModelBase):
         self.occupant_data = data
         self._handle_param_change()
 
+    def set_occupant_positions(self, data: list):
+        self.occupant_positions = data
+        self._handle_param_change()
+
+    def add_occupant_group(self):
+        """Appends a group at the form's starting values.
+
+        The model owns what "Add group" means: rows are a view of this list, so a new
+        row has to exist here before there is anything to draw.
+        """
+        self.occupant_data = deepcopy(self.occupant_data) + [{
+            'occupants': 1, 'descrip': 'Station workers', 'hours': 2000, 'units': 0,
+            'xd': 1, 'xa': 1, 'xb': 20,   # uniform along the length
+            'yd': 2, 'ya': 0, 'yb': 0,    # constant at ground level
+            'zd': 1, 'za': 1, 'zb': 12,   # uniform across the width
+        }]
+        self._handle_param_change()
+
+    def remove_occupant_group(self, index: int):
+        """Removes one group. The last group stays: an analysis needs occupants."""
+        if len(self.occupant_data) <= 1 or not 0 <= index < len(self.occupant_data):
+            return
+        data = deepcopy(self.occupant_data)
+        del data[index]
+        self.set_occupant_data(data)
+
+    def add_occupant_position(self, units: int):
+        """Appends an occupant at the default position, in the table's current units."""
+        self.occupant_positions = deepcopy(self.occupant_positions) + [{
+            'descrip': 'Station worker', 'hours': 2000, 'units': units,
+            'x': 1, 'y': 0, 'z': 1,
+        }]
+        self._handle_param_change()
+
+    def set_occupant_position_units(self, units: int):
+        """Applies the table's unit selection to every occupant position."""
+        data = deepcopy(self.occupant_positions)
+        for row in data:
+            row['units'] = units
+        self.set_occupant_positions(data)
+
+    def duplicate_occupant_position(self, index: int):
+        """Copies one occupant into a new row directly beneath it, ready to edit."""
+        if not 0 <= index < len(self.occupant_positions):
+            return
+        data = deepcopy(self.occupant_positions)
+        data.insert(index + 1, deepcopy(data[index]))
+        self.set_occupant_positions(data)
+
+    def remove_occupant_position(self, index: int):
+        """Removes one occupant. The last one stays: an analysis needs occupants."""
+        if len(self.occupant_positions) <= 1 or not 0 <= index < len(self.occupant_positions):
+            return
+        data = deepcopy(self.occupant_positions)
+        del data[index]
+        self.set_occupant_positions(data)
+
     def set_ignition_data(self, idx: int, data: dict) -> None:
         self.ignition_data[idx] = deepcopy(data)
         self._handle_param_change()
@@ -677,12 +1089,12 @@ class State(ModelBase):
 
         if threshold < first['max']:
             first['min'] = threshold
-            self.ignition_data.insert(0, {'min': None, 'max': threshold, 'immed': 0, 'delay': 0})
+            self.ignition_data.insert(0, {'min': None, 'max': threshold, 'immed': 0, 'delay': 0, 'pooling': 0})
 
         elif threshold > last['min']:
             # insert at end of list
             last['max'] = threshold
-            self.ignition_data.append({'min': threshold, 'max': None, 'immed': 0, 'delay': 0})
+            self.ignition_data.append({'min': threshold, 'max': None, 'immed': 0, 'delay': 0, 'pooling': 0})
 
         else:
             # creates new row and updates old one. New row inserted before modified one.
@@ -695,7 +1107,7 @@ class State(ModelBase):
                     new_min = elem['min']
                     elem['min'] = threshold
                     break
-            self.ignition_data.insert(idx, {'min': new_min, 'max': threshold, 'immed': 0, 'delay': 0})
+            self.ignition_data.insert(idx, {'min': new_min, 'max': threshold, 'immed': 0, 'delay': 0, 'pooling': 0})
 
         self._handle_param_change()
 
@@ -739,7 +1151,7 @@ class State(ModelBase):
         if not self._sync_conc_and_freqs:
             return
 
-        conc_dict = self._get_conc_dict()
+        conc_dict = self.get_conc_dict()
         keys = list(conc_dict.keys())
         # changes still processing
         if len(keys) == 0:
@@ -765,6 +1177,7 @@ class State(ModelBase):
     def set_fuel_specific_parameters(self):
         """Resets component counts, leak frequencies, ignition data, probit to match selected fuel and phase.
         Refer to Component_Count_Defaults.pdf (from issue #209).
+        Note that this also updated UQ parameters.
 
         """
         if not self._sync_fuel_params:
@@ -823,23 +1236,40 @@ class State(ModelBase):
 
 
         if species in [FuelMixType.ch4, FuelMixType.c3h8]:
-            self.ignition_data = [{'min': None, 'max': 1, 'immed': 0.007, 'delay': 0.003,},
-                                  {'min': 1, 'max': 50, 'immed': 0.047, 'delay': 0.023,},
-                                  {'min': 50, 'max': None, 'immed': 0.20, 'delay': 0.10,}]
+            self.ignition_data = [{'min': None, 'max': 1, 'immed': 0.007, 'delay': 0.003, 'pooling': 0.0,},
+                                  {'min': 1, 'max': 50, 'immed': 0.047, 'delay': 0.023, 'pooling': 0.0,},
+                                  {'min': 50, 'max': None, 'immed': 0.20, 'delay': 0.10, 'pooling': 0.0,}]
 
         else:
-            self.ignition_data = [{'min': None, 'max': 0.125, 'immed': 0.008, 'delay': 0.004,},
-                                  {'min': 0.125, 'max': 6.25, 'immed': 0.053, 'delay': 0.027,},
-                                  {'min': 6.25, 'max': None, 'immed': 0.23, 'delay': 0.12,}]
-
-
+            self.ignition_data = [{'min': None, 'max': 0.125, 'immed': 0.008, 'delay': 0.004, 'pooling': 0.0,},
+                                  {'min': 0.125, 'max': 6.25, 'immed': 0.053, 'delay': 0.027, 'pooling': 0.0,},
+                                  {'min': 6.25, 'max': None, 'immed': 0.23, 'delay': 0.12, 'pooling': 0.0,}]
+            
         # NOTE: how to handle blends?
         if species in [FuelMixType.h2, FuelMixType.ch4, FuelMixType.c3h8]:
-            leak_data = get_leak_frequency_set_for_species(species, phase)
-            for data_list, field_list in zip(leak_data.values(), self.component_leak_sets):
-                for leak_data, field in zip(data_list, field_list):
-                    field.mu = leak_data[0]
-                    field.sigma = leak_data[1]
+            # A fuel carries data for only some of the components, so every component is
+            # written on every change of fuel or phase: the ones it has no data for are
+            # emptied, and check_valid_qra* refuses an empty component whose count is above
+            # zero. Skipping them instead would leave one fuel's frequencies on screen under
+            # the next fuel's label.
+            #
+            # Deterministic leak freqs are single point values; lognormal distributions
+            # live in the UQ path (qra.uq.defaults) per 'leak-freq-dists-to-uq'.
+            leak_data = get_default_leak_frequencies(species, phase)
+            for key, field_list in self.component_leak_freqs.items():
+                values = leak_data.get(key)
+                for idx, field in enumerate(field_list):
+                    field.value = None if values is None else values[idx]
+
+            dist_data = get_default_leak_freq_dists(species, phase)
+            for key, field_list in self.uq_component_leak_freqs.items():
+                unc_inputs = dist_data.get(key)
+                for idx, field in enumerate(field_list):
+                    if unc_inputs is None:
+                        field.mu = None
+                        field.sigma = None
+                    else:
+                        field.set_values_from_uncertain_input(unc_inputs[idx])
 
         self._record_changes = recording_state
         self._handle_param_change()
@@ -862,7 +1292,7 @@ class State(ModelBase):
             fuel_param = self.get_fuel_param(fuel_label)
             rem += fuel_param.value_raw
             fuel_param.set_from_model(rem)
-            fuel_param.changed.notify(fuel_param)
+            fuel_param.changed.emit(fuel_param)
 
     def set_fuel_mix(self, mix: str):
         """Sets species concentrations according to user-selected mix option. Note that blend (manual) just clears all. """
@@ -929,19 +1359,27 @@ class State(ModelBase):
             self.conc_isb.set_from_model(0.00151)
 
         self.set_fuel_specific_parameters()
-        self.fuel_mix.changed.notify(self.conc_h2)
+        self.fuel_mix.changed.emit(self.conc_h2)
 
     # ================
     # Instant analyses
+    def _get_backend_species(self):
+        """Returns the species spec for backend calls: an uppercased CoolProp name for
+        a pure fuel, or the composition for a mixture. See utils.release_species, which
+        the QRA resolves through as well.
+        """
+        return utils.release_species(self.fuel_mix.value,
+                                     self._get_prepped_conc_dict_for_backend())
+
     def compute_tpd(self):
-        species = self.fuel_mix.value
+        species = self._get_backend_species()
         phase = self.rel_phase.value
         temp = None if self.etk_t.is_null else self.etk_t.value_raw
         pres = None if self.etk_p.is_null else self.etk_p.value_raw
         dens = None if self.etk_d.is_null else self.etk_d.value_raw
 
         try:
-            v1, v2 = phys.compute_thermo_param(species, phase, temp, pres, dens)
+            v1, v2 = phys_api.compute_thermo_param(species, phase, temp, pres, dens)
         except ValueError as err:
             results = dict(status=-1, error=err, message='Error during analysis - verify inputs are within acceptable range')
             return results
@@ -966,7 +1404,7 @@ class State(ModelBase):
         return {'status': 1}
 
     def compute_tank_mass(self):
-        species = self.fuel_mix.value
+        species = self._get_backend_species()
         phase = self.rel_phase.value
         temp = None if self.etk_t.is_null else self.etk_t.value_raw
         pres = None if self.etk_p.is_null else self.etk_p.value_raw
@@ -974,7 +1412,7 @@ class State(ModelBase):
         mass = None if self.etk_m.is_null else self.etk_m.value_raw
 
         try:
-            v1, v2 = phys.compute_tank_mass_param(species, phase=phase, temp=temp, pres=pres, vol=vol, mass=mass)
+            v1, v2 = phys_api.compute_tank_mass_param(species, phase=phase, temp=temp, pres=pres, vol=vol, mass=mass)
         except ValueError as err:
             results = dict(status=-1, error=err, message='Error during analysis - verify inputs are within acceptable range')
             return results
@@ -1003,7 +1441,7 @@ class State(ModelBase):
         return {'status': 1}
 
     def compute_mass_flow_blowdown(self):
-        species = self.fuel_mix.value
+        species = self._get_backend_species()
         phase = self.rel_phase.value
         rel_t = self.etk_t.value_raw
         rel_p = self.etk_p.value_raw
@@ -1019,17 +1457,17 @@ class State(ModelBase):
         else:
             rel_t = None
 
-        rel_fluid = phys.create_fluid(species, rel_t, rel_p, density=None, phase=phase)
+        rel_fluid = phys_api.create_fluid(species, rel_t, rel_p, density=None, phase=phase)
 
         try:
-            results = phys.compute_mass_flow(rel_fluid,
-                                             orif_diam=orif_d,
-                                             amb_pres=amb_p,
-                                             is_steady=not is_blowdown,
-                                             tank_vol=vol,
-                                             dis_coeff=discharge,
-                                             output_dir=output_dir,
-                                             create_plot=is_blowdown)
+            results = phys_api.compute_mass_flow(rel_fluid,
+                                                 orif_diam=orif_d,
+                                                 amb_pres=amb_p,
+                                                 is_steady=not is_blowdown,
+                                                 tank_vol=vol,
+                                                 dis_coeff=discharge,
+                                                 output_dir=output_dir,
+                                                 create_plot=is_blowdown)
             results['status'] = 1
         except Exception as err:
             results = dict(status=-1, error=err, message="Error during analysis - check log for details")
@@ -1046,12 +1484,23 @@ class State(ModelBase):
         return results
 
     def get_prepped_param_dict(self):
-        """Returns dict of parameters prepared for analysis submission. """
-        dct = super().get_prepped_param_dict()
+        """Returns dict of parameters prepared for analysis submission.
+
+        The backend validates as it builds its input objects and names the offending
+        parameter by the slug it was handed ('uq_leak_d'), which means nothing to the
+        person reading the message. The form catches what it can before submission; for
+        anything it does not, swap the slug for the field's label on the way out.
+        """
+        try:
+            dct = super().get_prepped_param_dict()
+        except ValueError as err:
+            raise ValueError(self._label_for_slugs(str(err))) from err
+
         dct |= {
             'jet_flame_points': deepcopy(self.jet_flame_points),
             'uo_points': deepcopy(self.uo_points),
             'occupant_data': deepcopy(self.occupant_data),
+            'occupant_positions': deepcopy(self.occupant_positions),
             'ignition_data': deepcopy(self.ignition_data),
             'species_dict': self._get_prepped_conc_dict_for_backend(),
         }
@@ -1060,13 +1509,22 @@ class State(ModelBase):
 
         return dct
 
+    def _label_for_slugs(self, message: str) -> str:
+        """Rewrites a backend message so it names fields the way the form does. """
+        for field in self.fields:
+            message = message.replace(f"Input '{field.slug}'", f"'{field.label}'")
+        return message
+
     def to_dict(self) -> dict:
         """Returns representation of this state as dict of parameter dicts. """
         result = super().to_dict()
         result |= {
             'jet_flame_points': deepcopy(self.jet_flame_points),
             'uo_points': deepcopy(self.uo_points),
+            'jet_flame_points_units': self.jet_flame_points_units,
+            'uo_points_units': self.uo_points_units,
             'occupant_data': deepcopy(self.occupant_data),
+            'occupant_positions': deepcopy(self.occupant_positions),
             'ignition_data': deepcopy(self.ignition_data),
         }
         return result
@@ -1090,10 +1548,48 @@ class State(ModelBase):
         if 'analysis_name' not in data:
             data['analysis_name'] = self.analysis_name.to_dict()
 
+        # Files saved before the QRA pooling consequence lack the pool-surface fields.
+        for field in (self.qra_pool_conductivity, self.qra_pool_diffusivity, self.qra_pool_t_init):
+            if field.slug not in data:
+                data[field.slug] = field.to_dict()
+
+        # Older sessions store these SI values as unitless; only metadata changes.
+        for field in (self.pool_conductivity, self.pool_diffusivity,
+                      self.qra_pool_conductivity, self.qra_pool_diffusivity):
+            saved = data[field.slug]
+            if saved.get('unit_type') == 'unitless':
+                data[field.slug] = saved | {'unit_type': field.unit_type.label,
+                                          'unit': field.unit_type.std_unit}
+
+        if self.uq_study_type.slug not in data:
+            data[self.uq_study_type.slug] = self.uq_study_type.to_dict() | {
+                'value': UqStudyType.random}
+
+        # A file that carries a distribution per dispenser failure and no probabilities
+        # migrates through the number its distribution amounts to, which is what the
+        # analysis it describes runs on.
+        for probability, source in self.failure_probability_sources:
+            if probability.slug not in data and source.slug in data:
+                data[probability.slug] = probability.to_dict() | {
+                    'value': utils.failure_probability(source.slug, data[source.slug])}
+
+        # Physics positions in files without a unit selection are in meters.
+        self.jet_flame_points_units = data.setdefault('jet_flame_points_units', 0)
+        self.uo_points_units = data.setdefault('uo_points_units', 0)
         self.jet_flame_points = deepcopy(data['jet_flame_points'])
         self.uo_points = deepcopy(data['uo_points'])
         self.occupant_data = deepcopy(data['occupant_data'])
+        # A file that describes its occupants only as groups and distributions is drawn
+        # from once, with the seed it carries, and the result kept: the analysis the file
+        # describes then repeats from every run onward.
+        if 'occupant_positions' not in data:
+            data['occupant_positions'] = utils.freeze_occupant_positions(
+                self.occupant_data, seed=data['seed']['value'])
+        self.occupant_positions = deepcopy(data['occupant_positions'])
         self.ignition_data = deepcopy(data['ignition_data'])
+        # Bands saved before the pooling consequence lack a 'pooling' entry; default it.
+        for band in self.ignition_data:
+            band.setdefault('pooling', 0.0)
 
         super()._from_dict(data)
 
@@ -1104,7 +1600,7 @@ class State(ModelBase):
         # Restore this AFTER the conc_change call, otherwise it will overwrite any custom component counts
         self._sync_fuel_params = old_sync_fuel_val
 
-    def _get_conc_dict(self) -> dict:
+    def get_conc_dict(self) -> dict:
         """Dict of fluid full names with concentrations summing to 100."""
         eps = 0.00001
         result = {}  # only include species with >0 concentration
@@ -1116,13 +1612,18 @@ class State(ModelBase):
         return result
 
     def _get_prepped_conc_dict_for_backend(self) -> dict:
-        """Dict of fluid slug names with concentrations summing to 1."""
+        """Dict of fluid names the backend knows, with concentrations summing to 1.
+
+        Keyed by each species' CoolProp name, not by the form's own slug: the slugs are
+        chemical formulas, only some of which CoolProp accepts, and it rejects a mixture
+        on the first name it does not know.
+        """
         eps = 0.00001
         result = {}  # only include species with >0 concentration
 
         for fuel in self.fuels:
             if fuel.value > eps:
-                result[fuel.slug.lower()] = fuel.value_raw  # as decimal
+                result[species_dict[fuel.slug].coolprop] = fuel.value_raw  # as decimal
         return result
 
     def _get_species_conc_sum(self) -> float:
@@ -1134,6 +1635,8 @@ class State(ModelBase):
         return round(sum, 3)
 
     def _handle_param_change(self):
+        if not self._history_transition:
+            self._history_reference = None
         self._refresh_intermediate_params()
         super()._handle_param_change()
 
@@ -1150,4 +1653,3 @@ class State(ModelBase):
     @property
     def is_saturated(self):
         return self.rel_phase.value != 'fluid'
-

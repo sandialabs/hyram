@@ -4,8 +4,8 @@
             "Max Absolute Error": 0.08,
             "Avg Absolute Error": 0.03,
             "Max Percent Error": 199,
-            "Avg Percent Error": 54,
-            "R2": 0.101
+            "Avg Percent Error": 57,
+            "R2": 0.037
         },
         "Ekoto et al. 2012 - Figure 9 Concentration vs. Time, S08 No Vent": {
             "Max Absolute Error": 0.06,
@@ -25,8 +25,8 @@
             "Max Absolute Error": 0.09,
             "Avg Absolute Error": 0.04,
             "Max Percent Error": 199,
-            "Avg Percent Error": 62,
-            "R2": 0.122
+            "Avg Percent Error": 64,
+            "R2": 0.032
         },
         "Ekoto et al. 2012 - Figure 9 Concentration vs. Time, S08 No Vent 2": {
             "Max Absolute Error": 0.06,
@@ -46,21 +46,21 @@
             "Max Absolute Error": 0.08,
             "Avg Absolute Error": 0.03,
             "Max Percent Error": 199,
-            "Avg Percent Error": 53,
-            "R2": 0.158
+            "Avg Percent Error": 54,
+            "R2": 0.046
         },
         "Ekoto et al. 2012 - Figure 9 Concentration vs. Time, S08 Vent": {
             "Max Absolute Error": 0.06,
             "Avg Absolute Error": 0.03,
             "Max Percent Error": 199,
-            "Avg Percent Error": 58,
+            "Avg Percent Error": 61,
             "R2": 0.015
         },
         "Ekoto et al. 2012 - Figure 9 Concentration vs. Time, S11 Vent": {
             "Max Absolute Error": 0.06,
             "Avg Absolute Error": 0.03,
             "Max Percent Error": 200,
-            "Avg Percent Error": 57,
+            "Avg Percent Error": 59,
             "R2": 0.0001
         },
 		"Ekoto et al. 2012 - Figure 14, Peak Pressure Test 12, Small vent w/ passive ventilation": {
@@ -89,23 +89,23 @@
 		"Giannissi et al. 2015 - Figure 7, Concentration v. Time, Sensor 18": {
 			"Max Absolute Error": 4.8,
             "Avg Absolute Error": 2.7,
-            "Max Percent Error": 96,
+            "Max Percent Error": 118,
             "Avg Percent Error": 66,
-            "R2": 0.654
+            "R2": 0.561
 		},
 		"Giannissi et al. 2015 - Figure 7, Concentration v. Time, Sensor 21": {
 			"Max Absolute Error": 4.9,
             "Avg Absolute Error": 2.7,
             "Max Percent Error": 96,
             "Avg Percent Error": 64,
-            "R2": 0.645
+            "R2": 0.547
 		},
 		"Giannissi et al. 2015 - Figure 7, Concentration v. Time, Sensor 27": {
 			"Max Absolute Error": 5,
             "Avg Absolute Error": 2.9,
-            "Max Percent Error": 97,
+            "Max Percent Error": 118,
             "Avg Percent Error": 68,
-            "R2": 0.654
+            "R2": 0.561
 		}
 	},
 	"Test_Merilo": {
@@ -121,7 +121,7 @@
             "Avg Absolute Error": 2.3,
             "Max Percent Error": 24,
             "Avg Percent Error": 12,
-            "R2": 0.868
+            "R2": 0.864
 		},
 		"Merilo et al. 2011 - Figure 2, Concentration v. Time, Test 3": {
 			"Max Absolute Error": 1,
@@ -135,7 +135,7 @@
             "Avg Absolute Error": 3,
             "Max Percent Error": 26,
             "Avg Percent Error": 21,
-            "R2": 0.799
+            "R2": 0.783
 		}
 	},
 	"Test_BMHA_Fig7": {
@@ -144,14 +144,14 @@
             "Avg Absolute Error": 1.1,
             "Max Percent Error": 130,
             "Avg Percent Error": 68,
-            "R2": 0.99
+            "R2": 0.973
 		},
 		"Bernard et al. 2017 - Figure 7, Concentration v. Flow Rate, d = 27mm": {
 			"Max Absolute Error": 2.3,
             "Avg Absolute Error": 1.5,
             "Max Percent Error": 125,
             "Avg Percent Error": 79,
-            "R2": 0.999
+            "R2": 0.934
 		}
 	},
 	"Test_BMHA_Fig9": {
@@ -160,7 +160,7 @@
             "Avg Absolute Error": 1.2,
             "Max Percent Error": 65,
             "Avg Percent Error": 33,
-            "R2": 0.94
+            "R2": 0.930
 		},
 		"Bernard et al. 2017 - Figure 9, Concentration v. Flow Rate, d = 27mm": {
 			"Max Absolute Error": 4.2,

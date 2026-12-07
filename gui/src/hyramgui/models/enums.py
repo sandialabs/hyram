@@ -1,12 +1,9 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-
-"""
-from hyramgui.hygu.utils.distributions import BaseChoiceList
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
+from ..hygu.utils.distributions import BaseChoiceList
 
 
 class FuelMixType(BaseChoiceList):
@@ -53,6 +50,10 @@ class OverpressureType(BaseChoiceList):
 class MachSpeed(BaseChoiceList):
     keys = ['s0.2', 's0.35', 's0.7', 's1', 's1.4', 's2', 's3', 's4', 's5.2']
     labels = ['0.2', '0.35', '0.7', '1.0', '1.4', '2.0', '3', '4', '5.2']
+    # Numeric flame speed for each choice; kept as floats because the backend
+    # looks up its blast-curve data by str(value) (e.g. 2.0 -> 'Mf2.0'). An int
+    # would build a key ('Mf2') that is absent from the table and raise KeyError.
+    values = [0.2, 0.35, 0.7, 1.0, 1.4, 2.0, 3.0, 4.0, 5.2]
     s0d2 = 's0.2'
     s0d35 = 's0.35'
     s0d7 = 's0.7'
@@ -62,6 +63,11 @@ class MachSpeed(BaseChoiceList):
     s3 = 's3'
     s4 = 's4'
     s5d2 = 's5.2'
+
+    @classmethod
+    def value(cls, key: str) -> float:
+        """Returns the numeric Mach flame speed (float) for a choice key."""
+        return cls.values[cls.index(key)]
 
 
 class ThermalProbitModel(BaseChoiceList):
@@ -98,3 +104,19 @@ class FailureDistribution(BaseChoiceList):
     beta = 'beta'
     ev = 'ev'
     ln = 'ln'
+
+
+class PoolModel(BaseChoiceList):
+    keys = ['gasp', 'shallow water', 'engineering']
+    labels = ['GASP', 'Shallow water', 'Engineering']
+    gasp = 'gasp'
+    shallow_water = 'shallow water'
+    engineering = 'engineering'
+
+
+class UqStudyType(BaseChoiceList):
+    """How a UQ study draws its sample set. Keys match the backend's own names. """
+    keys = ['lhs', 'random']
+    labels = ['Latin hypercube (LHS)', 'Random']
+    lhs = 'lhs'
+    random = 'random'

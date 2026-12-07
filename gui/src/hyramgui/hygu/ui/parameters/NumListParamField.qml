@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+ * Copyright 2023-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
  * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
  * You should have received a copy of the BSD License along with HELPR.
  */
@@ -9,15 +9,18 @@ import QtQuick.Controls
 import QtQuick.Window
 import QtQuick.Controls.Material
 
+import "../utils.js" as Utils
+
 import "../components"
 import hygu.classes
+import "../"
 
 
 Item {
     property NumListFormField param;
     property int inputLength: 120;
     property bool hasError: false;
-    property string errorMsg: "test long error msg ERROR HERE";
+    property string errorMsg: "";
     property string tipText;
     property string afterText: "";
     property alias label: paramLabel;
@@ -32,20 +35,11 @@ Item {
 
     function refresh()
     {
-        if (hasError)
-        {
-            paramContainer.Layout.preferredHeight = 60;
-            paramLabel.color = color_danger;
-            alertMsg.text = errorMsg;
-            alertDisplay.visible = true;
-        }
-        else
-        {
-            paramContainer.Layout.preferredHeight = 30;
-            paramLabel.color = color_primary;
-            alertMsg.text = "";
-            alertDisplay.visible = false;
-        }
+        paramContainer.Layout.preferredHeight = Utils.paramRowHeight(hasError, paramLabel.implicitHeight,
+                                                                     Globals.paramRowHeight, Globals.paramRowErrorHeight);
+        paramLabel.color = hasError ? Globals.color_danger : Globals.color_primary;
+        alertDisplay.message = hasError ? errorMsg : "";
+        alertDisplay.visible = hasError;
 
         valueInput.visible = true;
         valueInput.text = param.value;
@@ -68,30 +62,18 @@ Item {
                 function onModelChanged() { refresh(); }
             }
 
-            Text {
+            ParamLabel {
                 id: paramLabel
                 text: param?.label ?? ''
-                Layout.preferredWidth: paramLabelWidth
-                horizontalAlignment: Text.AlignLeft
-                font.pointSize: labelFontSize
+                tipText: paramContainer.tipText
+                Layout.preferredWidth: Globals.paramLabelWidth
+                font.pixelSize: Globals.labelFontSize
                 wrapMode: Text.WordWrap
-
-                MouseArea {
-                    id: ma
-                    anchors.fill: parent
-                    hoverEnabled: true
-                }
-
-                ToolTip {
-                    delay: 200
-                    timeout: 3000
-                    visible: tipText ? ma.containsMouse : false
-                    text: tipText
-                }
             }
 
             StringTextField {
                 id: valueInput
+                allowBlank: true
                 text: param.value
                 field: "value"
                 Layout.maximumWidth: inputLength
@@ -100,6 +82,7 @@ Item {
             }
 
             Text {
+                color: Globals.color_primary
                 text: afterText
                 visible: afterText !== ""
 
@@ -107,26 +90,8 @@ Item {
         }
     }
 
-    Row
-    {
+    InlineAlert {
         id: alertDisplay
         anchors.top: paramInputRow.bottom
-        leftPadding: 125
-
-        AppIcon {
-            id: alertIcon
-            source: 'circle-exclamation-solid'
-            iconColor: Material.color(Material.Red)
-            width: 24
-            height: 24
-        }
-        Text {
-            id: alertMsg
-            text: ""
-            anchors.topMargin: 4
-            font.italic: true
-            anchors.verticalCenter: parent.verticalCenter
-            color: color_danger
-        }
     }
 }

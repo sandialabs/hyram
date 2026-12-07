@@ -1,36 +1,33 @@
 """
-Copyright 2024 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+Copyright 2023-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
 Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
 You should have received a copy of the BSD License along with HELPR.
 
 """
-import enum
 import os
 import re
 import sys
 
 import numpy as np
+from PySide6.QtCore import QLocale
 from datetime import datetime
 from pathlib import Path
+
+# InputStatus and ValidationResponse moved to hygu.utils.validation; re-exported
+# here so existing `from .helpers import InputStatus, ValidationResponse` imports
+# keep working.
+from .validation import InputStatus, ValidationResponse  # noqa: F401
 
 """ Generic convenience functions. Note that this file should not import any app-specific code. """
 
 
-class InputStatus(enum.IntEnum):
-    ERROR = 0
-    GOOD = 1
-    INFO = 2
-    WARN = 3
-
-
-class ValidationResponse:
-    status: InputStatus
-    message: str = ""
-
-    def __init__(self, stat=InputStatus.GOOD, msg=''):
-        self.status = stat
-        self.message = msg
+class MathSymbol:
+    MU = u"\u03BC"
+    SIGMA = u"\u03C3"
+    PI = u"\u03C0"
+    ALPHA = u"\u03B1"
+    BETA = u"\u03B2"
 
 
 def hround(x, p=5):
@@ -52,8 +49,8 @@ def hround(x, p=5):
         return np.round(x, p)
 
 
-def get_num_str(val) -> str:
-    """Returns formatted string representation of converted value. """
+def c_num_str(val) -> str:
+    """Number text for files and anything read back by float(): always C notation."""
     if val == -np.inf:
         result = '-infinity'
     elif val == np.inf:
@@ -63,17 +60,39 @@ def get_num_str(val) -> str:
 
     else:
         abs_val = abs(val)
-        if abs_val > 1000:
+        if abs_val == 0:
+            result = "0"
+        elif abs_val > 1000:
             result = f"{val:.0e}"
         elif abs_val >= 1:
             result = f"{val:.1f}"
         elif abs_val >= 0.01:
             result = f"{val:.3f}"
-        elif abs_val == 0:
-            result = "0"
         else:
             result = f"{val:.3e}"
     return result
+
+
+def get_num_str(val) -> str:
+    """Number text for display, in the app locale's decimal mark; same shape as c_num_str."""
+    return localize_num(c_num_str(val))
+
+
+def num_text(val, spec) -> str:
+    """Format a number with the locale's decimal and grouping separators."""
+    text = format(val, spec)
+    if ',' in spec:
+        text = text.replace(',', '\x00')
+    text = localize_num(text)
+    return text.replace('\x00', QLocale().groupSeparator())
+
+
+_DECIMAL_BETWEEN_DIGITS = re.compile(r'(?<=\d)\.(?=\d)')
+
+
+def localize_num(text) -> str:
+    """Localize decimal marks within preformatted numeric text."""
+    return _DECIMAL_BETWEEN_DIGITS.sub(QLocale().decimalPoint(), str(text))
 
 
 def init_session_dir(parent_dir) -> Path:
@@ -124,14 +143,17 @@ def count_decimal_places(num):
 
 
 def convert_to_float_list(vals: str or list or float):
-    """Converts str of float vals, or single float, to list of floats. """
+    """Convert locale-formatted, space-separated numbers to floats."""
     if isinstance(vals, str):
-        val_strs = vals.split(' ')
+        locale = QLocale()
         list_f = []
-        for val_s in val_strs:
+        for val_s in vals.split(' '):
             if val_s.strip() == '':
                 continue
-            list_f.append(float(val_s))
+            number, ok = locale.toDouble(val_s.strip())
+            if not ok:
+                raise ValueError(f'not a number in this locale: {val_s!r}')
+            list_f.append(number)
         vals = list_f
 
     if isinstance(vals, float):
@@ -152,4 +174,3 @@ def slim_arr(arr, max_len=150, x_decimals=None, y_decimals=None):
     if y_decimals is not None:
         arr.T[1] = np.round(arr.T[1], y_decimals)
     return arr
-

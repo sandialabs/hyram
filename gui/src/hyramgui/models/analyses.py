@@ -1,24 +1,21 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
-"""
-from typing import Optional
+from pathlib import Path
+import warnings
 
 import numpy as np
 
-import logging
-import warnings
+from hyram.phys import Cryogen, Surface, Pool
+from hyram.phys._utils import PhysicsWarning
 
-from hyramgui import app_settings
-from hyramgui.hygu.utils import helpers
-from pathlib import Path
-
-from hyram.phys import api as phys
-from hyram.utilities.custom_warnings import PhysicsWarning
+from . import phys_api
+from .. import app_settings
+from ..hygu.utils import helpers
+from ..models.enums import PoolModel, MachSpeed
 
 
 def _get_phase(gui_val):
@@ -28,7 +25,8 @@ def _get_phase(gui_val):
         return None
 
 
-def do_physics_analysis(analysis_id, params: dict, global_status_dict: dict):
+def do_physics_analysis(analysis_id, params: dict, global_status_dict: dict,
+                        verbose=False):
     """
     Executes new analysis with dict of parameter values prepped for API consumption and queries for relevant results once complete.
     Also updates sub-process copy of settings.
@@ -44,14 +42,11 @@ def do_physics_analysis(analysis_id, params: dict, global_status_dict: dict):
     -----
     Called within new process via cloned state object.
     Dict is used to avoid sub-processing issues with cloning state object.
+    Use "mega" function for shared pre- and post-processing and error handling
 
     """
     # Update this process' version of GUI settings
     app_settings.SESSION_DIR = params['session_dir']
-
-    # multiprocessing does not support logging to same file. Must implement queue handler if this functionality is desired.
-    proc_log = logging.getLogger(__name__)
-    proc_log.setLevel(logging.INFO)
 
     # create output dir for this analysis
     als_name = helpers.convert_string_to_filename(params['analysis_name'])
@@ -78,39 +73,39 @@ def do_physics_analysis(analysis_id, params: dict, global_status_dict: dict):
     rel_phase = _get_phase(params['fluid_phase'])
     discharge = params['discharge']
     leak_d = params['leak_d']
-    verbose = True
-
     rel_species = params['fuel']
     if rel_species not in ['h2', 'ch4', 'c3h8']:
         rel_species = params['species_dict']
+    else:
+        rel_species = rel_species.upper()
 
     # for each analysis type, pass through data and return results for post-processing
     try:
         with warnings.catch_warnings(record=True) as warning_list:
-            amb_fluid = phys.create_fluid('AIR', amb_t, amb_p)
-            rel_fluid = phys.create_fluid(rel_species, rel_t, rel_p, density=None, phase=rel_phase)
+            amb_fluid = phys_api.create_fluid('AIR', amb_t, amb_p)
+            rel_fluid = phys_api.create_fluid(rel_species, rel_t, rel_p, density=None, phase=rel_phase)
 
             # param dict keys are slugs and must match api kwarg naming
             if als_type == 'plume':
                 auto = params['plume_auto_limits']
 
-                results = phys.analyze_jet_plume(amb_fluid, rel_fluid,
-                                                 orif_diam=leak_d,
-                                                 mass_flow=params['plume_mass_flow'],
-                                                 rel_angle=params['rel_angle'],
-                                                 dis_coeff=discharge,
-                                                 nozzle_model=params['nozzle'],
-                                                 create_plot=True,
-                                                 contours=params['mole_contours'],
-                                                 xmin=None if auto else params['plume_xmin'],
-                                                 xmax=None if auto else params['plume_xmax'],
-                                                 ymin=None if auto else params['plume_ymin'],
-                                                 ymax=None if auto else params['plume_ymax'],
-                                                 vmin=None if auto else params['plume_mole_min'],
-                                                 vmax=None if auto else params['plume_mole_max'],
-                                                 plot_title=params['plume_plot_title'],
-                                                 output_dir=output_dir,
-                                                 verbose=verbose)
+                results = phys_api.analyze_jet_plume(amb_fluid, rel_fluid,
+                                                     orif_diam=leak_d,
+                                                     mass_flow=params['plume_mass_flow'],
+                                                     rel_angle=params['rel_angle'],
+                                                     dis_coeff=discharge,
+                                                     nozzle_model=params['nozzle'],
+                                                     create_plot=True,
+                                                     contours=params['mole_contours'],
+                                                     xmin=None if auto else params['plume_xmin'],
+                                                     xmax=None if auto else params['plume_xmax'],
+                                                     ymin=None if auto else params['plume_ymin'],
+                                                     ymax=None if auto else params['plume_ymax'],
+                                                     vmin=None if auto else params['plume_mole_min'],
+                                                     vmax=None if auto else params['plume_mole_max'],
+                                                     plot_title=params['plume_plot_title'],
+                                                     output_dir=output_dir,
+                                                     verbose=verbose)
                 results['status'] = 1
                 results['output_dir'] = output_dir
 
@@ -118,28 +113,28 @@ def do_physics_analysis(analysis_id, params: dict, global_status_dict: dict):
                 t_p_pts = np.array([params['pair_ts'], params['pair_ps']]).T if params['do_p_ts'] else None
                 line_ps = np.array(params['line_ps']) if params['do_p_lines'] else None
 
-                results = phys.analyze_accumulation(amb_fluid, rel_fluid,
-                                                    tank_volume=params['tank_v'],
-                                                    orif_diam=leak_d,
-                                                    rel_height=params['rel_h'],
-                                                    enclos_height=params['enclosure_h'],
-                                                    floor_ceil_area=params['floor_ceil_a'],
-                                                    ceil_vent_xarea=params['ceil_xarea'],
-                                                    ceil_vent_height=params['ceil_h'],
-                                                    floor_vent_xarea=params['floor_xarea'],
-                                                    floor_vent_height=params['floor_h'],
-                                                    orif_dis_coeff=params['discharge'],
-                                                    vol_flow_rate=params['vent_flow'],
-                                                    dist_rel_to_wall=params['rel_wall_dist'],
-                                                    times=params['out_ts'],
-                                                    tmax=params['t_max'],
-                                                    rel_area=None,
-                                                    rel_angle=params['rel_angle'],
-                                                    nozzle_key=params['nozzle'],
-                                                    temp_pres_points=t_p_pts,
-                                                    pres_ticks=line_ps,
-                                                    is_steady=params['is_blowdown'] == False,
-                                                    create_plots=True, output_dir=output_dir, verbose=verbose)
+                results = phys_api.analyze_accumulation(amb_fluid, rel_fluid,
+                                                        tank_volume=params['tank_v'],
+                                                        orif_diam=leak_d,
+                                                        rel_height=params['rel_h'],
+                                                        enclos_height=params['enclosure_h'],
+                                                        floor_ceil_area=params['floor_ceil_a'],
+                                                        ceil_vent_xarea=params['ceil_xarea'],
+                                                        ceil_vent_height=params['ceil_h'],
+                                                        floor_vent_xarea=params['floor_xarea'],
+                                                        floor_vent_height=params['floor_h'],
+                                                        orif_dis_coeff=params['discharge'],
+                                                        vol_flow_rate=params['vent_flow'],
+                                                        dist_rel_to_wall=params['rel_wall_dist'],
+                                                        times=params['out_ts'],
+                                                        tmax=params['t_max'],
+                                                        rel_area=None,
+                                                        rel_angle=params['rel_angle'],
+                                                        nozzle_key=params['nozzle'],
+                                                        temp_pres_points=t_p_pts,
+                                                        pres_ticks=line_ps,
+                                                        is_steady=params['is_blowdown'] == False,
+                                                        create_plots=True, output_dir=output_dir, verbose=verbose)
                 results['status'] = 1
                 results['output_dir'] = output_dir
 
@@ -153,30 +148,30 @@ def do_physics_analysis(analysis_id, params: dict, global_status_dict: dict):
                  mass_flow,
                  srad,
                  visible_length,
-                 radiant_frac) = phys.jet_flame_analysis(amb_fluid, rel_fluid,
-                                                         orif_diam=params['leak_d'],
-                                                         mass_flow=params['plume_mass_flow'],
-                                                         dis_coeff=params['discharge'],
-                                                         rel_angle=params['rel_angle'],
-                                                         nozzle_key=params['nozzle'],
-                                                         rel_humid=params['humid'],
-
-                                                         analyze_flux=True,
-                                                         flux_plot_filename=None,
-                                                         flux_coordinates=params['jet_flame_points'],
-                                                         flux_contours=flame_contours,
-                                                         flux_xlims=None if auto else [params['heat_xmin'], params['heat_xmax']],
-                                                         flux_ylims=None if auto else [params['heat_ymin'], params['heat_ymax']],
-                                                         flux_zlims=None if auto else [params['heat_zmin'], params['heat_zmax']],
-
-                                                         create_temp_plot=True,
-                                                         temp_plot_filename=None,
-                                                         temp_plot_title="",
-                                                         temp_contours=None,
-                                                         temp_xlims=None if auto else [params['temp_xmin'], params['temp_xmax']],
-                                                         temp_ylims=None if auto else [params['temp_ymin'], params['temp_ymax']],
-                                                         output_dir=output_dir,
-                                                         verbose=verbose)
+                 radiant_frac) = phys_api.jet_flame_analysis(amb_fluid, rel_fluid,
+                                                             orif_diam=params['leak_d'],
+                                                             mass_flow=params['plume_mass_flow'],
+                                                             dis_coeff=params['discharge'],
+                                                             rel_angle=params['rel_angle'],
+                                                             nozzle_key=params['nozzle'],
+                                                             rel_humid=params['humid'],
+    
+                                                             analyze_flux=True,
+                                                             flux_plot_filename=None,
+                                                             flux_coordinates=params['jet_flame_points'],
+                                                             flux_contours=flame_contours,
+                                                             flux_xlims=None if auto else [params['heat_xmin'], params['heat_xmax']],
+                                                             flux_ylims=None if auto else [params['heat_ymin'], params['heat_ymax']],
+                                                             flux_zlims=None if auto else [params['heat_zmin'], params['heat_zmax']],
+    
+                                                             create_temp_plot=True,
+                                                             temp_plot_filename=None,
+                                                             temp_plot_title="",
+                                                             temp_contours=None,
+                                                             temp_xlims=None if auto else [params['temp_xmin'], params['temp_xmax']],
+                                                             temp_ylims=None if auto else [params['temp_ymin'], params['temp_ymax']],
+                                                             output_dir=output_dir,
+                                                             verbose=verbose)
 
 
                 results = {
@@ -191,13 +186,67 @@ def do_physics_analysis(analysis_id, params: dict, global_status_dict: dict):
                     'output_dir': output_dir,
                 }
 
+            elif als_type == 'pooling':
+                pool_conductivity = params['pool_conductivity']
+                pool_diffusivity = params['pool_diffusivity']
+                pool_t_init = params['pool_t_init']
+                pool_flow = params['pool_mass_flow']
+                pool_r_inflow = params['pool_r_inflow']
+                pool_t_sim = params['pool_t_sim']
+                pool_model = params['model']
+                cryogen = Cryogen(rel_species)
+                surface = Surface(thermal_conductivity=pool_conductivity,
+                                  thermal_diffusivity=pool_diffusivity,
+                                  temperature=pool_t_init)
+                pool = Pool(cryogen, surface)
+                if pool_model == PoolModel.gasp:
+                    pool.solve_GASP(lambda t: pool_flow, pool_r_inflow, pool_t_sim)
+                elif pool_model == PoolModel.shallow_water:
+                    pool.solve_shallow(lambda t: pool_flow, pool_r_inflow, pool_t_sim)
+                elif pool_model == PoolModel.engineering:
+                    pool.time = np.linspace(0, pool_t_sim)
+                    pool.radius = pool.radius_engineering(pool.time, lambda t: pool_flow)
+
+                table_data = [
+                    {'time': float(time), 'radius': float(radius)}
+                    for time, radius in zip(pool.time, pool.radius)
+                ]
+                max_radius_index = int(np.argmax(pool.radius))
+                summary = {
+                    'final_radius': float(pool.radius[-1]),
+                    'max_radius': float(pool.radius[max_radius_index]),
+                    'time_at_max_radius': float(pool.time[max_radius_index]),
+                }
+                gasp_data = []
+                if pool_model == PoolModel.gasp:
+                    gasp_data = [
+                        {
+                            'time': float(time),
+                            'height': float(pool.height[index]),
+                            'velocity': float(pool.velocity[index]),
+                            'mass': float(pool.mass[index]),
+                            'vaporization_flow': float(pool.mdot_vap[index]),
+                        }
+                        for index, time in enumerate(pool.time)
+                    ]
+                plot_filepath = pool.plot_radius(savefig=True, directory=output_dir)
+                results['status'] = 1
+                results['output_dir'] = output_dir
+                results['data'] = {
+                    'table_data': table_data,
+                    'summary': summary,
+                    'gasp_data': gasp_data,
+                    'plot': plot_filepath,
+                }
+                if verbose:
+                    print(results)
+
             elif als_type == 'uo':
                 auto = params['uo_auto_limits']
                 overp_contours = params['uo_overp_contours'] if len(params['uo_overp_contours']) > 0 else None
                 impulse_contours = params['uo_impulse_contours'] if len(params['uo_impulse_contours']) > 0 else None
 
-                mach_convs = {'s0.2': 0.2, 's0.35': 0.35, 's0.7': 0.7, 's1': 1, 's1.4': 1.4, 's2': 2, 's3': 3, 's4': 4, 's5.2': 5.2}
-                mach_speed = mach_convs[params['mach_speed']]
+                mach_speed = MachSpeed.value(params['mach_speed'])
 
                 oxmin = params['uo_overp_xmin']
                 oxmax = params['uo_overp_xmax']
@@ -219,27 +268,27 @@ def do_physics_analysis(analysis_id, params: dict, global_status_dict: dict):
                 impulse_ylims = None if auto or iymin is None or iymax is None or iymin >= iymax else (iymin, iymax)
                 impulse_zlims = None if auto or izmin is None or izmax is None or izmin >= izmax else (izmin, izmax)
 
-                data = phys.compute_overpressure(method=params['overp_method'],
-                                                 locations=params['uo_points'],
-                                                 ambient_fluid=amb_fluid,
-                                                 release_fluid=rel_fluid,
-                                                 orifice_diameter=params['leak_d'],
-                                                 mass_flow=params['plume_mass_flow'],
-                                                 release_angle=params['rel_angle'],
-                                                 discharge_coefficient=params['discharge'],
-                                                 nozzle_model=params['nozzle'],
-                                                 bst_flame_speed=mach_speed,
-                                                 tnt_factor=params['tnt_factor'],
-                                                 overp_contours=overp_contours,
-                                                 overp_xlims=overp_xlims,
-                                                 overp_ylims=overp_ylims,
-                                                 overp_zlims=overp_zlims,
-                                                 impulse_contours=impulse_contours,
-                                                 impulse_xlims=impulse_xlims,
-                                                 impulse_ylims=impulse_ylims,
-                                                 impulse_zlims=impulse_zlims,
-                                                 create_overpressure_plot=True, output_dir=output_dir, verbose=verbose
-                                                 )
+                data = phys_api.compute_overpressure(method=params['overp_method'],
+                                                     locations=params['uo_points'],
+                                                     ambient_fluid=amb_fluid,
+                                                     release_fluid=rel_fluid,
+                                                     orifice_diameter=params['leak_d'],
+                                                     mass_flow=params['plume_mass_flow'],
+                                                     release_angle=params['rel_angle'],
+                                                     discharge_coefficient=params['discharge'],
+                                                     nozzle_model=params['nozzle'],
+                                                     bst_flame_speed=mach_speed,
+                                                     tnt_factor=params['tnt_factor'],
+                                                     overp_contours=overp_contours,
+                                                     overp_xlims=overp_xlims,
+                                                     overp_ylims=overp_ylims,
+                                                     overp_zlims=overp_zlims,
+                                                     impulse_contours=impulse_contours,
+                                                     impulse_xlims=impulse_xlims,
+                                                     impulse_ylims=impulse_ylims,
+                                                     impulse_zlims=impulse_zlims,
+                                                     create_overpressure_plot=True, output_dir=output_dir, verbose=verbose
+                                                     )
                 results['status'] = 1
                 results['output_dir'] = output_dir
                 results['data'] = data
@@ -249,14 +298,18 @@ def do_physics_analysis(analysis_id, params: dict, global_status_dict: dict):
                 results["warning"] = str(wrng.message)
 
     except TypeError as err:
-        proc_log.exception("TypeError occurred during analysis")
+        if verbose:
+            print(f"TypeError occurred during analysis: {err}")
         results = dict(status=-1, analysis_id=analysis_id, error=err, message=str(err))
     except ValueError as err:
-        proc_log.exception("ValueError occurred during analysis")
+        if verbose:
+            print(f"ValueError occurred during analysis: {err}")
         results = dict(status=-1, analysis_id=analysis_id, error=err, message=str(err))
     except Exception as err:
-        proc_log.exception("Exception occurred during analysis")
-        results = dict(status=-1, analysis_id=analysis_id, error=err, message="Error during analysis - check log for details")
+        if verbose:
+            print(f"Exception occurred during analysis: {err}")
+        results = dict(status=-1, analysis_id=analysis_id, error=err,
+                       message=f"Error during analysis: {err}")
 
     if results['status'] == -1:
         # analysis failed
@@ -269,9 +322,9 @@ def do_physics_analysis(analysis_id, params: dict, global_status_dict: dict):
     return results
 
 
-def do_plume_analysis(analysis_id, params: dict, status_dict: dict):
+def do_plume_analysis(analysis_id, params: dict, status_dict: dict, verbose=False):
     params['analysis_type'] = 'plume'
-    als_data = do_physics_analysis(analysis_id, params, status_dict)
+    als_data = do_physics_analysis(analysis_id, params, status_dict, verbose=verbose)
 
     # postprocess
     status = als_data['status']
@@ -310,9 +363,9 @@ def do_plume_analysis(analysis_id, params: dict, status_dict: dict):
     return results
 
 
-def do_accum_analysis(analysis_id, params: dict, status_dict: dict):
+def do_accum_analysis(analysis_id, params: dict, status_dict: dict, verbose=False):
     params['analysis_type'] = 'accum'
-    als_data = do_physics_analysis(analysis_id, params, status_dict)
+    als_data = do_physics_analysis(analysis_id, params, status_dict, verbose=verbose)
 
     # postprocess
     status = als_data['status']
@@ -355,9 +408,10 @@ def do_accum_analysis(analysis_id, params: dict, status_dict: dict):
     return results
 
 
-def do_jet_flame_analysis(analysis_id, params: dict, status_dict: dict):
+def do_jet_flame_analysis(analysis_id, params: dict, status_dict: dict,
+                          verbose=False):
     params['analysis_type'] = 'flame'
-    results = do_physics_analysis(analysis_id, params, status_dict)
+    results = do_physics_analysis(analysis_id, params, status_dict, verbose=verbose)
 
     # postprocess
     status = results['status']
@@ -375,15 +429,31 @@ def do_jet_flame_analysis(analysis_id, params: dict, status_dict: dict):
     return results
 
 
-def do_unconf_overp_analysis(analysis_id, params: dict, status_dict: dict):
+def do_unconf_overp_analysis(analysis_id, params: dict, status_dict: dict,
+                             verbose=False):
     params['analysis_type'] = 'uo'
-    results = do_physics_analysis(analysis_id, params, status_dict)
+    results = do_physics_analysis(analysis_id, params, status_dict, verbose=verbose)
 
     # postprocess
     status = results['status']
     if status == 1:
         results |= {
             'analysis_type': 'uo',
+            'analysis_id': analysis_id,
+        }
+    return results
+
+
+def do_pooling_analysis(analysis_id, params: dict, status_dict: dict,
+                        verbose=False):
+    params['analysis_type'] = 'pooling'
+    results = do_physics_analysis(analysis_id, params, status_dict, verbose=verbose)
+
+    # postprocess
+    status = results['status']
+    if status == 1:
+        results |= {
+            'analysis_type': 'pooling',
             'analysis_id': analysis_id,
         }
     return results

@@ -1,5 +1,5 @@
 """
-Copyright 2024 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+Copyright 2023-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
 Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
 You should have received a copy of the BSD License along with HELPR.
@@ -9,13 +9,21 @@ import unittest
 import os
 from datetime import datetime
 from pathlib import Path
+from ..config import get_config
 from ..models import models
 
 
 class TestModelBase(unittest.TestCase):
 
     def setUp(self):
+        # Reset session_dir to avoid cross-test contamination from app init.
+        cfg = get_config()
+        self._original_session_dir = cfg.session_dir
+        cfg.session_dir = None
         self.model = models.ModelBase()
+
+    def tearDown(self):
+        get_config().session_dir = self._original_session_dir
 
     def test_initial_values(self):
         """Tests initial values of ModelBase instance"""

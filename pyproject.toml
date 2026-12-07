@@ -19,7 +19,6 @@ authors = [
     {name = "Greg Walkup"}
 ]
 maintainers = [
-    {name = "Michael C. Devin"},
     {name = "Brian D. Ehrhart"},
     {name = "Ethan S. Hecht"},
     {name = "Benjamin R. Liu"},

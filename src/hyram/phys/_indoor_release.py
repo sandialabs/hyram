@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import warnings
 
@@ -15,12 +13,11 @@ import scipy.constants as const
 from matplotlib.collections import LineCollection
 from scipy import interpolate
 
-from ._fuel_props import FuelProperties
 from ._comps import Fluid, Orifice, NozzleFlow
+from ._therm import Combustion, FuelProperties
 from ._layer import LayeringJet
-from ._therm import Combustion
+from ._utils import PhysicsWarning
 from ..utilities import misc_utils
-from ..utilities.custom_warnings import PhysicsWarning
 
 
 class IndoorRelease:
@@ -30,8 +27,8 @@ class IndoorRelease:
     def __init__(self, source, orifice, ambient, enclosure, tmax=None,
                  heat_flux=0, nmax=1000, m_empty=1e-6, p_empty_percent=1e-2,
                  release_area=None, theta0=0, x0=0, y0=0,
-                 nn_conserve_momentum=True, nn_T='solve_energy',
-                 lam=1.16, X_lean=None, X_rich=None, tol=1e-5,
+                 nn_specification={'conserve_momentum': True, 'T': 'solve_energy'},
+                 lam=1.16, X_lean=None, X_rich=None,
                  max_steps=1e5, steady=False, nsteady=5,
                  verbose=False):
         '''
@@ -39,13 +36,13 @@ class IndoorRelease:
 
         Parameters
         ----------
-        source : class
+        source : Source
             source for fluid (must contain empty function)
-        orifice : class
+        orifice : Orifice
             orifice through which source is flowing
-        ambient : class
+        ambient : Fluid
             fluid initially contained in enclosure
-        enclosure : class
+        enclosure : Enclosure
             enclosure into which release is occurring
         tmax : float (optional)
             total time for simulation (s), unless blowdown not complete
@@ -68,14 +65,24 @@ class IndoorRelease:
             y-coordinate of release (m), default is 0
         lam : float (optional)
             lambda value, default is 1.16
+        nn_specification: dict or string, optional
+            - if dictionary, requires two keywords, 'conserve_momentum' and 'T': 
+                - 'conserve_momentum': boolean
+                    whether notional nozzle model should conserve mass and momentum, or mass only,
+                - 'T': float or string
+                    either 'solve_energy', 'Tthroat' or specified temperature (stagnation temperature)
+            - if string, name based on authors, corresponding balances/specifications as below
+                - 'yuce' - YuceilOtugen - conserve_momentum = True, T = 'solve_energy'
+                - 'ewan' - EwanMoodie - conserve_momentum = False, T = 'Tthroat'
+                - 'birc' - Birch - conserve_momentum = False, T = T0
+                - 'bir2' - Birch2 - conserve_momentum = True, T = T0
+                - 'molk' - Molkov - conserve_momentum = False, T = 'solve_energy'
         X_lean : float (optional)
             molar lower flammability limit,
             default is None: will use default LFL for fuel
         X_rich : float (optional)
             molar upper flammability limit,
             default is None: will use default UFL for fuel
-        tol : float (optional)
-            Tolerance for h2_jet integration, default is 1e-5
         max_steps : integer (optional)
             Maximum steps along the S axis for h2_jet integration
             Default is 1e5
@@ -139,10 +146,10 @@ class IndoorRelease:
         LIM = enclosure.Xwall + enclosure.H # Limit of maximum distance jet can extend
         Ymin = X_lean*gas.therm.MW/(X_lean*gas.therm.MW + (1-X_lean)*ambient.therm.MW)
         for g, mdot in zip(gas_list, mdots):
-            jets.append(LayeringJet(g, orifice, ambient, theta0 = theta0, y0 = y0,
-                                    nn_conserve_momentum=nn_conserve_momentum, nn_T=nn_T,
-                                    x0 = x0, lam = lam, mdot = mdot, Smax = LIM, Ymin = Ymin,
-                                    max_steps = max_steps, tol = tol, suppressWarnings = True, verbose = verbose))
+            jets.append(LayeringJet(g, orifice, ambient, theta0=theta0, y0=y0,
+                                    nn_specification=nn_specification,
+                                    x0=x0, lam=lam, mdot=mdot, Smax=LIM, Ymin=Ymin,
+                                    max_steps=max_steps, suppressWarnings=True, verbose=verbose))
             jets[-1].Q_jet = mdot/gas.rho # needed for layer model
         # Reshape jet if needed
         [jet.reshape(enclosure, showPlot=False) for jet in jets]

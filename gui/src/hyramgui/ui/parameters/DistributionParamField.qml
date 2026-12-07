@@ -1,5 +1,5 @@
 /*
- * Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+ * Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
  * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
  * You should have received a copy of the GNU General Public License along with HyRAM+.
@@ -12,9 +12,10 @@ import QtQuick.Window
 import QtQuick.Controls.Material 2.12
 
 import "../../hygu/ui/utils.js" as Utils
-import "../../hygu/ui/components"
-import "../../hygu/ui/components/buttons"
-import "../../hygu/ui/parameters"
+import hygu.ui
+import hygu.ui.components
+import hygu.ui.components.buttons
+import hygu.ui.parameters
 import "../components"
 import hygu.classes
 import hyram.classes
@@ -24,7 +25,7 @@ Item {
     property DistributionFormField param;
     property string tipText;
     property bool hasError: false
-    property string errorMsg: "test long error msg ERROR HERE"
+    property string errorMsg: ""
     property bool isReadOnly: false
     property var distrs: ["beta", "ln", "ev"]
     property var distrIndexes: {"beta": 0, "ln": 1, "ev": 2}
@@ -38,14 +39,14 @@ Item {
 
     function refresh() {
         if (hasError) {
-            paramContainer.Layout.preferredHeight = 60;
-            paramLabel.color = color_danger;
-            alertMsg.text = errorMsg;
+            paramContainer.Layout.preferredHeight = Globals.paramRowErrorHeight;
+            paramLabel.color = Globals.color_danger;
+            alertDisplay.message = errorMsg;
             alertDisplay.visible = true;
         } else {
-            paramContainer.Layout.preferredHeight = 30;
-            paramLabel.color = color_primary;
-            alertMsg.text = "";
+            paramContainer.Layout.preferredHeight = Globals.paramRowHeight;
+            paramLabel.color = Globals.color_primary;
+            alertDisplay.message = "";
             alertDisplay.visible = false;
         }
 
@@ -76,40 +77,21 @@ Item {
                 function onPChanged() { refresh(); }
             }
 
-            Text {
+            ParamLabel {
                 id: paramLabel
                 text: param?.label_rtf ?? ''
-                Layout.preferredWidth: paramLabelWidth + 100
-                horizontalAlignment: Text.AlignLeft
-                font.pointSize: labelFontSize
+                tipText: paramContainer.tipText
+                Layout.preferredWidth: Globals.paramLabelWidth + 100
+                font.pixelSize: Globals.labelFontSize
                 textFormat: Text.RichText
                 wrapMode: Text.WordWrap
-
-                ToolTip {
-                    delay: 200
-                    timeout: 3000
-                    visible: tipText ? ma.containsMouse : false
-                    text: tipText
-                }
-
-                // for tooltip hover
-                MouseArea {
-                    id: ma
-                    anchors.fill: parent
-                    hoverEnabled: true
-                }
             }
 
-            ComboBox {
+            DenseComboBox {
                 id: distrSelector
                 Layout.preferredWidth: 145
-                model: ListModel {
-                    id: model
-                    ListElement { text: "Beta" }
-                    ListElement { text: "LogNormal" }
-                    ListElement { text: "Expected value" }
-                }
-                implicitHeight: 36
+                Layout.maximumWidth: 145
+                model: ["Beta", "LogNormal", "Expected value"]
                 currentIndex: if (param !== null) distrIndexes[param.distr]
                 onActivated: {
                     if (param !== null) param.distr = distrs[currentIndex];
@@ -129,27 +111,9 @@ Item {
         }
     }
 
-    Row
-    {
+    InlineAlert {
         id: alertDisplay
         anchors.top: paramInputRow.bottom
-        leftPadding: 125
-
-        AppIcon {
-            id: alertIcon
-            source: 'circle-exclamation-solid'
-            iconColor: Material.color(Material.Red)
-            width: 24
-            height: 24
-        }
-        Text {
-            id: alertMsg
-            text: ""
-            anchors.topMargin: 4
-            font.italic: true
-            anchors.verticalCenter: parent.verticalCenter
-            color: color_danger
-        }
     }
 
 }

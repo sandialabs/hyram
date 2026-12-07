@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import os
 import unittest
@@ -15,7 +13,7 @@ from scipy.constants import milli, kilo, liter, bar, pi
 from scipy import optimize
 from scipy import interpolate
 
-from hyram.phys import Source, Fluid, Orifice, Flame, NozzleFlow
+from hyram.phys import Source, Fluid, Orifice, Flame, NozzleFlow, Combustion
 
 from . import utils
 
@@ -35,8 +33,8 @@ class Test_Ekoto_2014(unittest.TestCase):
     """
     Test suite for jet flame length and heat flux, data from Ekoto, Ruggles, Creitz, Li (2014)
     """
-
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         ambient_pressures = np.array([1.022, 1.011])*bar
         ambient_temperatures = np.array([280, 280])#K
         diameters = np.array([20.9, 52.5])*milli#m
@@ -120,8 +118,8 @@ class Test_Schefer_2006_2007(unittest.TestCase):
     Test suite for Heat flux vs. Distance and Flame length vs. Time.
     Data from  Schefer, Houf, Bourne, Colton (2006) and Houf and Schefer (2007)
     """
-
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         diameter = 7.94*milli#m
         temp = 270 #K - assumed
         amb_pressure = 101325 # assumed
@@ -315,11 +313,12 @@ class Test_Imamura_2008(unittest.TestCase):
     Test suite for Mass Flow Rate and Flame Rate vs. Pressure.
     Data from Imamura et al. (2008)
     """
-
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         amb_pressure = 101325 # assumed
         amb_temp = 293 #K - assumed
         air = Fluid(T = amb_temp, P = amb_pressure, species = 'air')
+        chem = Combustion(Fluid(species='H2', T=amb_temp, P=amb_pressure))
 
         self.data = dict({'d_mm':[1,1,1,2,2,2,2,2,2,3,3,3,3,3,3,4,4,4,4,4,4],
                           'P_MPa':[1.09,2.17,3.26,0.47,0.93,1.4,1.87,2.34,2.8,0.36,0.73,1.09,1.46,1.82,2.19,0.23,0.47,0.7,0.94,1.17,1.41],
@@ -333,7 +332,7 @@ class Test_Imamura_2008(unittest.TestCase):
             orifice = Orifice(d=self.data['d_mm'][d]*milli)
             pressure = amb_pressure + self.data['P_MPa'][d] * 1e6
             gas = Fluid(species='H2', T=amb_temp, P=pressure)
-            flames.append(Flame(gas, orifice, air))
+            flames.append(Flame(gas, orifice, air, chem = chem))
 
         self.data['Flames'] = flames
 
@@ -705,10 +704,11 @@ class Test_Mogi_2005(unittest.TestCase):
     Test suite for Heat Flux vs. Mass Flow Rate.
     Data from Mogi, Nishida, Horiguci (2005)
     """
-
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         amb_pressure = 101325 # assumed
         amb_temp = 293 #K - assumed
+        y0 = 1 #m
         air = Fluid(T=amb_temp, P=amb_pressure, species='air')
         self.mogi_flames = {'d':np.array([.4, .8, 2])*milli,
                             'P':np.array([35, 25, 15, 5, 1])*1e6,
@@ -720,7 +720,7 @@ class Test_Mogi_2005(unittest.TestCase):
             for pressure in self.mogi_flames['P']:
                 orifice = Orifice(diameter)
                 gas = Fluid(species='H2', T=amb_temp, P=(amb_pressure + pressure))
-                flames.append(Flame(gas, orifice, air))
+                flames.append(Flame(gas, orifice, air, y0 = y0))
 
         self.mogi_flames['Flames'] = flames
 
@@ -743,7 +743,7 @@ class Test_Mogi_2005(unittest.TestCase):
 
             flame_length = np.linspace(0, flame.length())
             calc_flowrate.append(flame.developing_flow.orifice_flow.mdot)
-            calc_flux.append(max(flame.Qrad_multi(flame_length, np.ones_like(flame_length)*1, np.ones_like(flame_length)*L, .9)))
+            calc_flux.append(np.mean(flame.Qrad_multi(flame_length, np.ones_like(flame_length)*flame.y[0], np.ones_like(flame_length)*L, .9)))
 
         # Sort by flowrate (X)
         calc_flux = [flux for _, flux in sorted(zip(calc_flowrate, calc_flux))]
@@ -813,7 +813,7 @@ class Test_Mogi_2005(unittest.TestCase):
 
             l = np.linspace(0, flame.length())
             calc_flowrate.append(flame.developing_flow.orifice_flow.mdot)
-            calc_flux.append(max(flame.Qrad_multi(l, np.ones_like(l)*1, np.ones_like(l)*L, .9)))
+            calc_flux.append(np.mean(flame.Qrad_multi(l, np.ones_like(l)*flame.y[0], np.ones_like(l)*L, .9)))
 
         # Sort by flowrate (X)
         calc_flux = [flux for _, flux in sorted(zip(calc_flowrate, calc_flux))]
@@ -883,7 +883,7 @@ class Test_Mogi_2005(unittest.TestCase):
 
             l = np.linspace(0, flame.length())
             calc_flowrate.append(flame.developing_flow.orifice_flow.mdot)
-            calc_flux.append(max(flame.Qrad_multi(l, np.ones_like(l)*1, np.ones_like(l)*L, .9)))
+            calc_flux.append(np.mean(flame.Qrad_multi(l, np.ones_like(l)*flame.y[0], np.ones_like(l)*L, .9)))
 
         # Sort by flowrate (X)
         calc_flux = [flux for _, flux in sorted(zip(calc_flowrate, calc_flux))]
@@ -945,8 +945,8 @@ class Test_Proust_2011(unittest.TestCase):
     Variety of tests, including Pressure and Tank measurements.
     Data from Proust, Jamois, Studer (2011)
     """
-
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         self.y0 = 1.5 #m
         amb_pressure = 101325 # assumed
         amb_temp = 293 #K - assumed
@@ -971,6 +971,11 @@ class Test_Proust_2011(unittest.TestCase):
         for d in diameters:
             orifice = Orifice(d)
             self.blowdown_data.append(source.empty(orifice))
+
+        self.flames_pressures_2 = []
+        for p in self.pressures_2:
+            gas = Fluid(species='H2', T = np.interp(p*1e5, [g.P for g in self.blowdown_data[1][1]][::-1], [g.T for g in self.blowdown_data[1][1]][::-1]), P=p*1e5)
+            self.flames_pressures_2.append(Flame(gas, Orifice(2*milli), self.air, y0=self.y0))
 
         # Importing figure data
         self.fig4data = utils.read_csv(os.path.join(DATA_LOC, 'proust-2011-fig4.csv'), header=1)
@@ -1509,11 +1514,7 @@ class Test_Proust_2011(unittest.TestCase):
         x = rad_loc * 1.2
         y = self.y0
         z = rad_loc
-        calc_flux = []
-        for i, p in enumerate(self.pressures_2):
-            gas = Fluid(species='H2', T = np.interp(self.pressures_2[i]*1e5, [g.P for g in self.blowdown_data[1][1]][::-1], [g.T for g in self.blowdown_data[1][1]][::-1]), P=p*1e5)
-            flame = Flame(gas, orifice, self.air, y0=self.y0)
-            calc_flux.append(flame.Qrad_multi(x, y, z, rel_humidity))
+        calc_flux = [flame.Qrad_multi(x, y, z, rel_humidity) for flame in self.flames_pressures_2]
 
         interp = interpolate.interp1d(exp_time, exp_flux, fill_value='extrapolate')
         exp_flux = interp(calc_time)
@@ -1571,11 +1572,7 @@ class Test_Proust_2011(unittest.TestCase):
         x = rad_loc * 1.2
         y = self.y0
         z = rad_loc
-        calc_flux = []
-        for i, p in enumerate(self.pressures_2):
-            gas = Fluid(species='H2', T = np.interp(self.pressures_2[i]*1e5, [g.P for g in self.blowdown_data[1][1]][::-1], [g.T for g in self.blowdown_data[1][1]][::-1]), P=p*1e5)
-            flame = Flame(gas, orifice, self.air, y0=self.y0)
-            calc_flux.append(flame.Qrad_multi(x, y, z, rel_humidity))
+        calc_flux = [flame.Qrad_multi(x, y, z, rel_humidity) for flame in self.flames_pressures_2]
 
         interp = interpolate.interp1d(exp_time, exp_flux, fill_value='extrapolate')
         exp_flux = interp(calc_time)
@@ -1633,11 +1630,7 @@ class Test_Proust_2011(unittest.TestCase):
         x = rad_loc * 1.2
         y = self.y0
         z = rad_loc
-        calc_flux = []
-        for i, p in enumerate(self.pressures_2):
-            gas = Fluid(species='H2', T = np.interp(self.pressures_2[i]*1e5, [g.P for g in self.blowdown_data[1][1]][::-1], [g.T for g in self.blowdown_data[1][1]][::-1]), P=p*1e5)
-            flame = Flame(gas, orifice, self.air, y0=self.y0)
-            calc_flux.append(flame.Qrad_multi(x, y, z, rel_humidity))
+        calc_flux = [flame.Qrad_multi(x, y, z, rel_humidity) for flame in self.flames_pressures_2]
 
         interp = interpolate.interp1d(exp_time, exp_flux, fill_value='extrapolate')
         exp_flux = interp(calc_time)
@@ -1696,11 +1689,7 @@ class Test_Proust_2011(unittest.TestCase):
         x = rad_loc * 1.2
         y = self.y0
         z = rad_loc
-        calc_flux = []
-        for i, p in enumerate(self.pressures_2):
-            gas = Fluid(species='H2', T = np.interp(self.pressures_2[i]*1e5, [g.P for g in self.blowdown_data[1][1]][::-1], [g.T for g in self.blowdown_data[1][1]][::-1]), P=p*1e5)
-            flame = Flame(gas, orifice, self.air, y0=self.y0)
-            calc_flux.append(flame.Qrad_multi(x, y, z, rel_humidity))
+        calc_flux = [flame.Qrad_multi(x, y, z, rel_humidity) for flame in self.flames_pressures_2]
 
         interp = interpolate.interp1d(exp_time, exp_flux, fill_value='extrapolate')
         exp_flux = interp(calc_time)
@@ -1759,11 +1748,7 @@ class Test_Proust_2011(unittest.TestCase):
         x = rad_loc * 1.2
         y = self.y0
         z = rad_loc
-        calc_flux = []
-        for i, p in enumerate(self.pressures_2):
-            gas = Fluid(species='H2', T = np.interp(self.pressures_2[i]*1e5, [g.P for g in self.blowdown_data[1][1]][::-1], [g.T for g in self.blowdown_data[1][1]][::-1]), P=p*1e5)
-            flame = Flame(gas, orifice, self.air, y0=self.y0)
-            calc_flux.append(flame.Qrad_multi(x, y, z, rel_humidity))
+        calc_flux = [flame.Qrad_multi(x, y, z, rel_humidity) for flame in self.flames_pressures_2]
 
         interp = interpolate.interp1d(exp_time, exp_flux, fill_value='extrapolate')
         exp_flux = interp(calc_time)

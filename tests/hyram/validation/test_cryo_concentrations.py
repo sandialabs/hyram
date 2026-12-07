@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import os
 import unittest
@@ -32,7 +30,8 @@ class Test_Xiao_2010(unittest.TestCase):
     """
     Tests for table 5-3 from Molkov
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data = utils.read_csv(os.path.join(DATA_LOC, 'xiao-data.csv'), header=1)
 
         with open(LIMITS_FILE) as f:
@@ -45,7 +44,7 @@ class Test_Xiao_2010(unittest.TestCase):
 
         self.output_data = []
         for idx, case in enumerate([case1, case2, case3, case4]):
-            fluid = Fluid(T=case['T'], P=case['P'], species='h2')
+            fluid = Fluid(T=case['T'], P=case['P'], species='H2')
             orifice = Orifice(case['d'])
             air = Fluid(T=295, P=101325, species='air')
             jet = Jet(fluid=fluid, orifice=orifice, ambient=air, Smax=6)
@@ -216,7 +215,8 @@ class Test_Friedrich_Dist1(unittest.TestCase):
     Tests for Inverse Centerline Mole Fraction vs. Normalized Distance
     'Normalized Distance' here is defined as z/d * sqrt(rho(ambient)/rho(initial))
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data = utils.read_csv(os.path.join(DATA_LOC, 'friedrich-fig5.csv'), header=1)
 
         with open(LIMITS_FILE) as f:
@@ -232,7 +232,7 @@ class Test_Friedrich_Dist1(unittest.TestCase):
 
         self.output_data = []
         for idx, params in enumerate(parameters):
-            fluid = Fluid(T=params['T'], P=params['P']*1e5, species='h2')
+            fluid = Fluid(T=params['T'], P=params['P']*1e5, species='H2')
             orifice = Orifice(params['d']*1e-3)
             air = Fluid(T=295, P=101325, species='air')
             jet = Jet(fluid=fluid, orifice=orifice, ambient=air)
@@ -476,7 +476,8 @@ class Test_Friedrich_Dist2(unittest.TestCase):
     Tests for Inverse Centerline Mole Fraction vs. Normalized Distance
     'Normalized Distance' here is defined as z/d * sqrt(rho(ambient)/rho(nozzle))
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data = utils.read_csv(os.path.join(DATA_LOC, 'friedrich-fig5.csv'), header=1)
 
         with open(LIMITS_FILE) as f:

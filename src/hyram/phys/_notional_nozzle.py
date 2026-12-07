@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import copy
 
@@ -12,14 +10,42 @@ import numpy as np
 from scipy import optimize
 
 from ._comps import Orifice
-
+from ..utilities import misc_utils
 
 class NotionalNozzle:
     def __init__(self, nozzle, low_P_fluid):
         '''Notional nozzle class'''
         self.nozzle, self.low_P_fluid = nozzle, low_P_fluid
 
-    def calculate(self, T = 'solve_energy', conserve_momentum = True):
+    def calculate(self, nn_specification):
+        '''
+        Calculates the properties after the notional nozzle using one of the following models:
+
+        Parameters
+        ----------
+        nn_specification: string or dictionary 
+            string can be ['yuce', 'ewan', 'birc', 'bir2', 'molk']
+            dict needs to have 'T' and 'conserve_momentum' keywords
+                T: string ('solve_energy', or 'Tthroat' - if conserve_momentum is false) or value
+                   how to calculate or specify temperature at end of notional nozzle
+                conserve_momentum: boolean
+                   whether to use conservation of momentum equation
+            Literature references for models of different combinations are:
+                'yuce': YuceilOtugen - conserve_momentum = True, T = solve_energy
+                'ewan': EwanMoodie - conserve_momentum = False, T = Tthroat
+                'birc': Birch - conserve_momentum = False, T = T0
+                'bir2': Birch2 - conserve_momentum = True, T = T0
+                'molk': Molkov - conserve_momentum = False, T = solve_energy
+ 
+        Returns
+        -------
+        tuple of (fluid object, orifice object), all at exit of notional nozzle
+        '''
+        if type(nn_specification) == str:
+            nn_specification = self.convert_named_model_to_dict(nn_specification) 
+        return self.calculate_from_keys(**nn_specification)
+    
+    def calculate_from_keys(self, T = 'solve_energy', conserve_momentum = True):
         '''
         Calculates the properties after the notional nozzle using one of the following models:
 
@@ -83,3 +109,35 @@ class NotionalNozzle:
         # conserve mass to solve for effective diameter:
         orifice = Orifice(np.sqrt(self.nozzle.mdot/(fluid.rho*fluid.v)*4/np.pi))
         return fluid, orifice
+        
+    def convert_named_model_to_dict(self, nozzle_model):
+        """ Convert named nozzle model to conservation and solve spec dictionary
+
+        Parameters
+        ----------
+        nozzle_model : {'yuce', 'ewan', 'birc', 'bir2', 'molk'}
+            Notional nozzle model ID
+
+        Returns
+        -------
+        dictionary of 'T' and 'conserve_momentum' specifications of nozzle_model
+        """
+        cleanstr = misc_utils.clean_name(nozzle_model)
+        if cleanstr in ['yuc', 'yuce', 'yuceil_otugen', 'yuceilotugen', 'yuceil-otugen']:
+            con_mom = True
+            t_param = 'solve_energy'
+        elif cleanstr in ['ewan', 'ewan_moodie', 'ewanmoodie', 'ewan-moodie']:
+            con_mom = False
+            t_param = 'Tthroat'
+        elif cleanstr in ['bir', 'birc', 'birch', 'birch1']:
+            con_mom = False
+            t_param = self.nozzle.fluid.T
+        elif cleanstr in ['birch2' 'bir2', 'b2']:
+            con_mom = True
+            t_param = self.nozzle.fluid.T
+        elif cleanstr in ['molkov', 'molk', 'mol']:
+            con_mom = False
+            t_param = 'solve_energy'
+        else:  # includes hars
+            raise ValueError("Named nozzle model unimplemented")
+        return {'T': t_param, 'conserve_momentum': con_mom}

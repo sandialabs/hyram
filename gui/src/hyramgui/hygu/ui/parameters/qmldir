@@ -1,0 +1,22 @@
+module hygu.ui.parameters
+
+BoolParamField 1.0 BoolParamField.qml
+ChoiceParamField 1.0 ChoiceParamField.qml
+DenseComboBox 1.0 DenseComboBox.qml
+DirectorySelector 1.0 DirectorySelector.qml
+DoubleTextInput 1.0 DoubleTextInput.qml
+FileSelector 1.0 FileSelector.qml
+FloatParamField 1.0 FloatParamField.qml
+IntNullableParamInput 1.0 IntNullableParamInput.qml
+IntParamField 1.0 IntParamField.qml
+NumInput 1.0 NumInput.qml
+NumListParamField 1.0 NumListParamField.qml
+NumPairParamField 1.0 NumPairParamField.qml
+PointVerticalField 1.0 PointVerticalField.qml
+ReadOnlyParamField 1.0 ReadOnlyParamField.qml
+StringParamField 1.0 StringParamField.qml
+StringTextField 1.0 StringTextField.qml
+TextInputBase 1.0 TextInputBase.qml
+UncertainParamField 1.0 UncertainParamField.qml
+NumListEntriesParamField 1.0 NumListEntriesParamField.qml
+PositionRows 1.0 PositionRows.qml

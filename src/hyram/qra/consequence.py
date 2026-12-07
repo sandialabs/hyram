@@ -1,222 +1,124 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
-
-import numpy as np
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 from . import probits
 
 
-def thermal_consequence(physical_responses,
-                        consequence_modeling_decisions):
+def thermal_consequence(end_state_effect, consequence_params):
     """
-    Calculates thermal fatality probabilities for all positions and leak sizes
+    Calculates thermal consequence fatality probability
 
     Parameters
     ----------
-    physical_responses : dict
-        Dictionary holding all physical responses associated with event
+    end_state_effect : float
+        Physical response for thermal consequence is heat flux in W/m2
 
-        qrads : array (item in physical_responses dict)
-            Heat flux (W/m2) for all positions and leak sizes
-            1-D array, all leak sizes for location 1,
-            then all leak sizes location 2, etc.
-
-    consequence_modeling_decisions : dict
+    consequence_params : dict
         Dictionary holding modeling decisions/specifications used to enacted the desired consequence model
 
-        probit_thermal_id : str (item in consequence_modeling_decisions dict)
+        thermal_probit_id : str (item in consequence_params dict)
             String to identify thermal probit to use
             See probits.py for details
 
-        exposure_time : float (item in consequence_modeling_decisions dict)
+        exposure_time : float (item in consequence_params dict)
             Exposure time (seconds) for use in thermal probit
 
     Returns
     -------
-    thermal_fatality_probs : array
-        Probability of fatality from thermal effects
+    thermal_fatality_prob : float
+        Probability of fatality from thermal effect
     """
-    thermal_fatality_probs = []
-    for qrad in physical_responses['qrads']:
-        p_therm_fatal = probits.compute_thermal_fatality_prob(consequence_modeling_decisions['probit_thermal_id'],
-                                                              qrad,
-                                                              consequence_modeling_decisions['exposure_time'])
-        thermal_fatality_probs.append(p_therm_fatal)
+    thermal_probit_id = consequence_params['thermal_probit_id']
+    heatflux = end_state_effect
+    exposure_time = consequence_params['exposure_time']
+    thermal_fatality_prob = probits.compute_thermal_fatality_prob(thermal_probit_id,
+                                                                  heatflux,
+                                                                  exposure_time)
+    return thermal_fatality_prob
 
-    return thermal_fatality_probs
 
-def overpressure_consequence(physical_responses,
-                             consequence_modeling_decisions):
+def overpressure_consequence(end_state_effect, consequence_params):
     """
-    Calculates overpressure fatality probabilities
-    for all positions and leak sizes
+    Calculates overpressure fatality probability
 
     Parameters
     ----------
-    physical_responses : dict
-        Dictionary holding all physical responses associated with event
+    end_state_effect : float
+        Physical responses for overpressure consequence is a pair of values (overp, impulse),
+        where overp is the peak overpressure in Pa, and impulse is the impulse in Pa*s
 
-        overpressures : array (item in physical_responses dict)
-            Peak overpressure values (Pa) for all positions and leak sizes
-            1-D array, all leak sizes for location 1,
-            then all leak sizes location 2, etc.
-
-        impulses : array (item in physical_responses dict)
-            Impulse values (Pa*s) for all positions and leak sizes
-            1-D array, all leak sizes for location 1,
-            then all leak sizes location 2, etc.
-
-    consequence_modeling_decisions : dict
+    consequence_params : dict
         Dictionary holding modeling decisions/specifications used to enacted the desired consequence model
 
-        overpressure_probit_id : str (item in consequence_modeling_decisions dict)
+        overp_probit_id : str (item in consequence_params dict)
             String to identify thermal probit to use
             See probits.py for details
 
     Returns
     -------
-    overp_fatality_probs : array
-        Probability of fatality from overpressure effects
+    overp_fatality_prob : float
+        Probability of fatality from overpressure effect
     """
-    overp_fatality_probs = []
-    for overpressure, impulse in zip(physical_responses['overpressures'], physical_responses['impulses']):
-        p_overp_fatal = probits.compute_overpressure_fatality_prob(consequence_modeling_decisions['probit_overp_id'],
-                                                                   overpressure,
-                                                                   impulse)
-        overp_fatality_probs.append(p_overp_fatal)
+    overp_probit_id = consequence_params['overp_probit_id']
+    overpressure, impulse = end_state_effect
+    overp_fatality_prob = probits.compute_overpressure_fatality_prob(overp_probit_id,
+                                                                     overpressure,
+                                                                     impulse)
+    return overp_fatality_prob
 
-    return overp_fatality_probs
 
-def convert_consequence_to_per_leak_basis(consequences,
-                                          num_leak_sizes,
-                                          total_occupants):
+def calc_event_consequence(consequence_type,
+                           end_state_effects,
+                           consequence_params,
+                           verbose=False):
     """
-    Convert consequences to a leak basis, summing over all positions
-
-    Parameters
-    ----------
-    num_leak_sizes : int
-        Number of leak sizes
-
-    total_occupants : int
-        Number of occupants under consideration
-
-    Returns
-    -------
-    consequence_probs_per_leak : array
-        Probability of consequence per leak size
-        (considering all occupants for each leak size)
-    """
-    # Convert from 1d to 2d where rows are consequences for single leak size
-    consequence_probs_matrix = np.reshape(consequences, (num_leak_sizes, total_occupants))
-    # Sum over positions so 1 val per leak size
-    return np.sum(consequence_probs_matrix, axis=1)
-
-def calculate_event_consequence(consequence_type,
-                                num_leak_sizes,
-                                total_occupants,
-                                physical_responses,
-                                consequence_modeling_decisions,
-                                verbose=False):
-    """
-    Calculate consequence for different consequence types for all leak sizes and locations
+    Calculate consequence for different consequence types for all locations
 
     Parameters
     ----------
     consequence_type : str
-        specifies what type of consequence model to use ('thermal', 'overp', or None)
+        Specifies what type of consequence model to use ('thermal', 'overp', or None)
 
-    num_leak_sizes : int
-        Number of leak sizes
+    end_state_effects : list
+        Physical responses associated with outcome for each location
 
-    total_occupants : int
-        Number of occupants under consideration
-
-    physical_responses : dict
-        Dictionary holding all physical responses associated with event
-
-    consequence_modeling_decisions : dict
-        Dictionary holding modeling decisions/specifications used to enacted the desired consequence model
+    consequence_params : dict
+        Dictionary of modeling parameters used with the desired consequence model
 
     verbose : bool, optional
         Toogle extra output to command line
 
     Returns
     -------
-    consequence_probs_per_leak : array
-        Probability of specified consequence type per leak size
-        (considering all occupants for each leak size)
+    consequence_probs : array
+        Consequence for each location
     """
-    if consequence_type == None or total_occupants == 0:
-        return np.array([0.0]*num_leak_sizes)
+    if consequence_type == None:
+        return [0.0] * len(end_state_effects)
     elif consequence_type == 'thermal':
         consequence_model =  thermal_consequence
-    elif consequence_type == 'overp':
+    elif consequence_type == 'overp' or consequence_type == 'pool':
         consequence_model = overpressure_consequence
     else:
-        consequence_type_error_msg = ('Non valid consequence_type passed.'
+        consequence_type_error_msg = ('Invalid consequence_type passed.'
                                     + ' Valid consequence_type inputs are'
-                                    + ' "None", "thermal", and "overp".')
+                                    + ' "None", "thermal", "overp", and "pool".')
         raise ValueError(consequence_type_error_msg)
 
     if verbose:
         print(f"Calculating {consequence_type} fatality probabilities...")
-    consequence_probs = consequence_model(physical_responses,
-                                          consequence_modeling_decisions)
-    consequence_probs_per_leak = convert_consequence_to_per_leak_basis(consequence_probs,
-                                                                       num_leak_sizes,
-                                                                       total_occupants)
+    consequence_probs = []
+    for end_state_effect in end_state_effects:
+        if end_state_effect is None:
+            consequence_prob = 0.0
+        else:
+            consequence_prob = consequence_model(end_state_effect, consequence_params)
+        consequence_probs.append(consequence_prob)
+
     if verbose:
-        print(f"Probit {consequence_type} results:")
-        print(consequence_probs_per_leak)
-    return consequence_probs_per_leak
-
-
-def generate_event_results(event_names: dict,
-                           event_keys: dict,
-                           prob_end_states: list,
-                           prob_event_occurrence: list,
-                           pll_contrib: list):
-
-    """
-    Creates a list of dictionaries for output purposes, with each
-    dictionary detailing a particular consequence, its likelihood, and
-    its PLL contributions.
-
-    Parameters
-    ----------
-    event_names : dict
-        Names of the potential events
-    event_keys : dict
-        Dictionary mapping the event names to the key
-        for different consequences
-    prob_end_states : list
-        Probability of each end state in `event_names`.
-        Should add up to 1.
-    prob_event_occurrence : list
-        Overall probability of each consequence in `event_keys`
-    pll_contrib : list
-        Contributions of each consequence to the overall potential
-        loss of life (PLL).
-    """
-
-    result_dicts = []
-    for i, name in enumerate(event_names):
-        rdict = {'label': name,
-                    'key': event_keys[name],
-                    'prob': prob_end_states[i],
-                    'events': prob_event_occurrence[i],
-                    'pll': pll_contrib[i]}
-        result_dicts.append(rdict)
-
-    total_dict = {'label': 'TOTAL', 'key': 'tot',
-                    'prob': sum(prob_end_states),
-                    'events': sum(prob_event_occurrence),
-                    'pll': sum(pll_contrib)}
-    result_dicts.append(total_dict)
-    return result_dicts
+        print(f"Consequence {consequence_type} results:")
+        print(consequence_probs)
+    return consequence_probs

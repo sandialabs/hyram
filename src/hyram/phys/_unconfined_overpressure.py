@@ -1,15 +1,13 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import numpy as np
 import scipy as sp
 
-from ._fuel_props import FuelProperties
+from ._therm import FuelProperties
 from ._plots import plot_sliced_contour
 from ._utils import get_distance_to_effect
 from . import _overpressure_data as opdata
@@ -61,7 +59,8 @@ class Generic_overpressure_method:
 
     def set_overpressure_origin(self, origin_at_orifice:bool) -> None:
         if origin_at_orifice:
-            self.origin = (0, 0, 0)
+            self.origin = (self.jet_object.developing_flow.x0, 
+                           self.jet_object.developing_flow.y0, 0)
         else:
             # Overpressure-origin is the point at which the concentration
             # is mid-way between the lower and upper flamability limits
@@ -399,7 +398,7 @@ class BST_method(Generic_overpressure_method):
 
     Parameters
     ----------
-    jet_object : hyram Jet object
+    jet_object : Jet
         Jet object representing fuel leak
     mach_flame_speed : float
         Mach flame speed: 0.2, 0.35, 0.7, 1.0, 1.4, 2.0, 3.0, 4.0, 5.2
@@ -507,7 +506,7 @@ class TNT_method(Generic_overpressure_method):
 
     Parameters
     ----------
-    jet_object : HyRAM Jet object
+    jet_object : Jet
         Jet object representing fuel leak
     equivalence_factor : float
         TNT mass equivalency factor, unitless
@@ -601,20 +600,20 @@ class Bauwens_method(Generic_overpressure_method):
 
     Parameters
     ----------
-    jet_object : hyram Jet object
+    jet_object : Jet
         Jet object representing fuel leak
     heat_of_combustion : float or None
         Heat of combustion of fuel (J/kg)
         Default is None: use default value for selected fuel
     min_streamline_divisions : int
-        Minimum number of divisions along streamline
-         - increase for increased accuracy -
-         normally just uses calculated S values
-         (default=50)
+        Minimum number of divisions along streamline,
+        increase for increased accuracy
+        normally just uses calculated S values
+        (default=50)
     number_radial_divisions : int
-        Number of divisions along radius
-         - increase for increased accuracy
-         (default=50)
+        Number of divisions along radius,
+        increase for increased accuracy
+        (default=50)
     max_cell_gradient : float
         Maximum gradient in cell size across which
         detonations can propagate
@@ -721,12 +720,12 @@ class Bauwens_method(Generic_overpressure_method):
 
         Parameters
         ----------
-        distance, float
+        distance: float
             Distance in meters
 
         Returns
         -------
-        dimensionless_distance, float
+        dimensionless_distance: float
             dimensionless standoff distance
         """
         # check if detonable mass exists
@@ -823,9 +822,9 @@ class Bauwens_method(Generic_overpressure_method):
             Detonation cell size (m)
         """
         dcl_fitted_params = {
-            'H2': [2.94771698, -0.16536739, 2.2608031, -1.18064551, 0.45823461],
-            'CH4': [5.768321, 1.13938677, 113.36802963, 0, 0],
-            'C3H8': [4.44856885, -0.73108257, 5.50526263, 0, 0],
+            'Hydrogen': [2.94771698, -0.16536739, 2.2608031, -1.18064551, 0.45823461],
+            'Methane': [5.768321, 1.13938677, 113.36802963, 0, 0],
+            'n-Propane': [4.44856885, -0.73108257, 5.50526263, 0, 0],
         }
         a, b, c, d, e = dcl_fitted_params[self.species]
         log_equiv_ratio = np.log(equiv_ratio)
@@ -848,7 +847,7 @@ class JallaisOverpressureH2(BST_method):
 
     Parameters
     ----------
-    jet_object : hyram Jet object
+    jet_object : Jet
         Jet object representing fuel leak
     origin_at_orifice : Boolean
         If True, the origin of the overpressure will be at the orifice
@@ -871,11 +870,11 @@ class JallaisOverpressureH2(BST_method):
     @staticmethod
     def calc_flame_speed(mass_flow_rate):
         # From Jallais et al., for ignition at 30%:
-        if mass_flow_rate < 0.5:  # kg/s
+        if mass_flow_rate <= 0.5:  # kg/s
             flame_speed = 100  # m/s
-        elif mass_flow_rate > 0.5 and mass_flow_rate < 1:  # kg/s
+        elif mass_flow_rate > 0.5 and mass_flow_rate <= 1:  # kg/s
             flame_speed = 140  # m/s
-        elif mass_flow_rate > 1 and mass_flow_rate < 10:  # kg/s
+        elif mass_flow_rate > 1 and mass_flow_rate <= 10:  # kg/s
             flame_speed = 240  # m/s
         else:
             raise ValueError(f'Invalid jet mass flow rate: {mass_flow_rate}')

@@ -1,3 +1,10 @@
+/*
+ * Copyright 2024-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+ * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+ * You should have received a copy of the GNU General Public License along with HyRAM+.
+ * If not, see https://www.gnu.org/licenses/.
+ */
+
 
 import QtQuick
 import QtQuick.Dialogs
@@ -8,12 +15,12 @@ import QtQuick.Controls.Material
 import Qt.labs.qmlmodels
 
 import "../../hygu/ui/utils.js" as Utils
-import "../../hygu/ui/components"
-import "../../hygu/ui/components/buttons"
-import "../../hygu/ui/pages"
+import hygu.ui
+import hygu.ui.components
+import hygu.ui.components.buttons
+import hygu.ui.pages
 import "../components"
 import hygu.classes
-
 
 ResultPage
 {
@@ -44,7 +51,7 @@ ResultPage
         if (!pyform.finished)
         {
             status.text = "in-progress";
-            status.color = color_progress;
+            status.color = Globals.color_progress;
             return;
         }
 
@@ -73,47 +80,23 @@ ResultPage
         if (pyform.has_error)
         {
             status.text = "error";
-            status.color = color_danger;
+            status.color = Globals.color_danger;
             errorMessage.text = pyform.error_message;
             errorSection.visible = true;
-            resultSection.contentHeight = paramSection.height + plotSection.height;
             return;
         }
 
         if (pyform.was_canceled)
         {
             cancellationSection.visible = true;
-            resultSection.contentHeight = paramSection.height + plotSection.height;
             return;
         }
 
         status.text = "complete";
-        status.color = color_success;
+        status.color = Globals.color_success;
 
         updateImage(fluxPlot, pyform.jet_flux_plot);
         updateImage(tempPlot, pyform.jet_temp_plot);
-
-        updateHeight();
-    }
-
-    /**
-     * Updates content height of scroll section based on contents.
-     * Do this separately from above so it can be tied to heightChanged event of Flickable.
-     */
-    function updateHeight()
-    {
-        if (pyform === null) return;
-
-//        let h = 680;
-//        if (pyform.analysis_type.value === 'a')
-//        {
-//            h = 980;
-//        }
-//        else
-//        {
-//            h = 680;
-//        }
-//        resultSection.contentHeight = h;
     }
 
     Pane {
@@ -130,13 +113,15 @@ ResultPage
 
                 Text {
                     id: title
-                    font.pointSize: 20
+                    color: Globals.color_primary
+                    font.pixelSize: Globals.fontDisplay
                     text: ""
                     elide: Text.ElideRight
                 }
                 Text {
                     id: status
-                    font.pointSize: 13
+                    color: Globals.color_primary
+                    font.pixelSize: Globals.labelFontSize
                     font.italic: true
                     text: ""
                     anchors.left: title.right
@@ -170,14 +155,13 @@ ResultPage
                         id: deleteBtn
                         img: 'trash-solid'
                         tooltip: ("Delete analysis results")
-                        bgColor: Material.color(Material.Red, Material.Shade300)
+                        bgColor: Globals.color_danger_soft
                         onClicked: function() {
                             queueListView.removeItem(qIndex);
                             resultContainer.close();
                         }
                     }
                 }
-
 
                 AppIcon {
                     source: 'xmark-solid'
@@ -193,14 +177,16 @@ ResultPage
 
             Text {
                 id: descrip
-                font.pointSize: 16
+                color: Globals.color_primary
+                font.pixelSize: Globals.fontH1
                 font.italic: true
                 text: ""
             }
             Text {
                 id: inProgressMessage
+                color: Globals.color_primary
                 visible: pyform && !pyform.finished
-                font.pointSize: 16
+                font.pixelSize: Globals.fontH1
                 font.italic: true
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -214,15 +200,15 @@ ResultPage
 
                 Text {
                     id: errorHeader
-                    font.pointSize: 16
+                    font.pixelSize: Globals.fontH1
                     font.italic: true
-                    color: Material.color(Material.Red)
+                    color: Globals.color_danger
                     text: "Error during analysis"
                 }
                 Text {
                     id: errorMessage
-                    font.pointSize: 13
-                    color: Material.color(Material.Red)
+                    font.pixelSize: Globals.labelFontSize
+                    color: Globals.color_danger
                     text: ""
                 }
                 VSpacer { height: 10 }
@@ -238,23 +224,23 @@ ResultPage
                     AppIcon {
                         anchors.verticalCenter: parent.verticalCenter
                         source: 'circle-exclamation-solid'
-                        iconColor: color_text_warning
+                        iconColor: Globals.color_text_warning
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         id: cancellationHeader
-                        font.pointSize: 16
+                        font.pixelSize: Globals.fontH1
                         font.italic: true
-                        color: color_text_warning
+                        color: Globals.color_text_warning
                         text: " Analysis canceled"
                     }
                 }
 
                 Text {
                     id: cancelMessage
-                    font.pointSize: 13
-                    color: color_text_warning
+                    font.pixelSize: Globals.labelFontSize
+                    color: Globals.color_text_warning
                     text: "Analysis successfully canceled"
                 }
                 VSpacer { height: 10 }
@@ -265,13 +251,13 @@ ResultPage
             {
                 id: resultSection
                 clip: true
+                // Keep contentHeight a binding — assigning it imperatively breaks the
+                // binding and freezes the scroll extent at its last value.
                 contentHeight: paramSection.height + plotSection.height
                 contentWidth: parent.width
                 height: parent.height - y
                 width: parent.width
                 visible: pyform && pyform.finished
-
-                onHeightChanged: { updateHeight(); }
 
                 Layout.fillHeight: true
                 Layout.fillWidth: true
@@ -283,15 +269,12 @@ ResultPage
 
                 ScrollBar.vertical: ScrollBar {policy: ScrollBar.AlwaysOn; }
 
-                Column {
+                Section {
                     id: paramSection
-
-                    FormSectionHeader {
-                        iconSrc: "vials-solid"
-                        title: "Analysis Parameters"
-                        rWidth: barWidth
-                        bottomPad: 8
-                    }
+                    title: "Analysis Parameters"
+                    iconSrc: "vials-solid"
+                    bottomPad: 8
+                    w: barWidth
 
                     Row {
                         id: paramRow
@@ -319,18 +302,13 @@ ResultPage
                     }
                 }
 
-                Column {
+                Section {
                     id: plotSection
+                    title: "Analysis Results"
+                    iconSrc: "chart-line-solid"
+                    bottomPad: 8
+                    w: barWidth
                     anchors.top: paramSection.bottom
-                    anchors.topMargin: 30
-
-                    FormSectionHeader {
-                        title: "Analysis Results"
-                        iconSrc: "chart-line-solid"
-                        rWidth: barWidth
-                        topPad: 10
-                        bottomPad: 8
-                    }
 
                     Row {
                         spacing: 35
@@ -364,16 +342,16 @@ ResultPage
 
                         ColumnLayout {
                             Text {
+                                color: Globals.color_primary
                                 text: "Radiative heat flux calculated at specified locations";
                                 font.bold: true;
-                                font.pointSize: contentFontSize + 1;
+                                font.pixelSize: Globals.contentFontSize + 1;
                             }
 
                             DataTable {
                                 tableW: 400;
                                 tableH: 400;
                                 nCols: 4;
-                                colW: 100;
                                 headers: [ "X (m)", "Y (m)", "Z (m)", "Flux (W/m<sup>2</sup>)"]
                                 keys: ['x', 'y', 'z', 'flux']
                                 tableModelRef: tableModel
@@ -396,7 +374,7 @@ ResultPage
                             //     Layout.preferredWidth: 400
                             //     Layout.preferredHeight: 400
                             //     // The background color will show through the cell spacing and therefore be grid line color.
-                            //     color: "#f3f3f3"
+                            //     color: Globals.color_grid_line
                             //
                             //     HorizontalHeaderView {
                             //         id: dataHeader
@@ -411,12 +389,12 @@ ResultPage
                             //         delegate: Rectangle {
                             //             implicitWidth: 100
                             //             implicitHeight: 30
-                            //             color: "#fafafa"
+                            //             color: Globals.color_surface_alt
                             //
                             //             Text {
                             //                 text: modelData
                             //                 anchors.centerIn: parent
-                            //                 font.pointSize: labelFontSize
+                            //                 font.pixelSize: labelFontSize
                             //                 font.bold: true
                             //                 wrapMode: Text.WordWrap
                             //                 width: parent.width
@@ -493,7 +471,7 @@ ResultPage
                             //             Text {
                             //                 text: display
                             //                 anchors.centerIn: parent
-                            //                 font.pointSize: labelFontSize - 1
+                            //                 font.pixelSize: labelFontSize - 1
                             //                 wrapMode: Text.WordWrap
                             //             }
                             //
@@ -522,6 +500,5 @@ ResultPage
             }
         }
     }
-
 
 }

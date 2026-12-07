@@ -1,10 +1,10 @@
 {
     "Test_Bauwens_2019": {
         "Bauwens and Dorofeev 2019 - Figure 9, 50.0mm nozzle, BST method": {
-            "Max Absolute Error": 18181,
-            "Avg Absolute Error": 15385,
-            "Max Percent Error": 62.6,
-            "Avg Percent Error": 44.2,
+            "Max Absolute Error": 18232,
+            "Avg Absolute Error": 15410,
+            "Max Percent Error": 63,
+            "Avg Percent Error": 45,
             "R2": 1.0
         },
         "Bauwens and Dorofeev 2019 - Figure 9, 50.0mm nozzle, TNT method": {
@@ -15,149 +15,149 @@
             "R2": 1.0
         },
         "Bauwens and Dorofeev 2019 - Figure 9, 50.0mm nozzle, Bauwens method": {
-            "Max Absolute Error": 27696.49,
-            "Avg Absolute Error": 20219.75,
-            "Max Percent Error": 96.65,
-            "Avg Percent Error": 95.15,
+            "Max Absolute Error": 28992,
+            "Avg Absolute Error": 21180,
+            "Max Percent Error": 104,
+            "Avg Percent Error": 103,
             "R2": 1.0
         },
         "Bauwens and Dorofeev 2019 - Figure 9, 50.0mm nozzle, Jallais method": {
-            "Max Absolute Error": 8327.39,
+            "Max Absolute Error": 8328,
             "Avg Absolute Error": 55610,
-            "Max Percent Error": 21.72,
-            "Avg Percent Error": 17.7,
+            "Max Percent Error": 22,
+            "Avg Percent Error": 18,
             "R2": 1.0
         },
         "Bauwens and Dorofeev 2019 - Figure 9, 20.0mm nozzle, BST method": {
-            "Max Absolute Error": 23091,
-            "Avg Absolute Error": 17885,
+            "Max Absolute Error": 23106,
+            "Avg Absolute Error": 17903,
             "Max Percent Error": 128,
-            "Avg Percent Error": 122.2,
+            "Avg Percent Error": 123,
             "R2": 1.0
         },
         "Bauwens and Dorofeev 2019 - Figure 9, 20.0mm nozzle, TNT method": {
-            "Max Absolute Error": 373,
-            "Avg Absolute Error": 368,
-            "Max Percent Error": 9.7,
-            "Avg Percent Error": 7.1,
+            "Max Absolute Error": 397,
+            "Avg Absolute Error": 385,
+            "Max Percent Error": 10,
+            "Avg Percent Error": 8,
             "R2": 1.0
         },
         "Bauwens and Dorofeev 2019 - Figure 9, 20.0mm nozzle, Bauwens method": {
-            "Max Absolute Error": 5130.15,
-            "Avg Absolute Error": 3658.8,
-            "Max Percent Error": 89.65,
-            "Avg Percent Error": 88.88,
+            "Max Absolute Error": 5131,
+            "Avg Absolute Error": 3659,
+            "Max Percent Error": 90,
+            "Avg Percent Error": 89,
             "R2": 1.0
         },
         "Bauwens and Dorofeev 2019 - Figure 9, 20.0mm nozzle, Jallais method": {
-            "Max Absolute Error": 7305,
-            "Avg Absolute Error": 5610,
-            "Max Percent Error": 70.8,
-            "Avg Percent Error": 66.0,
+            "Max Absolute Error": 7331,
+            "Avg Absolute Error": 5626,
+            "Max Percent Error": 71,
+            "Avg Percent Error": 67,
             "R2": 1.0
         }
     },
 
     "Test_Jallais_2018": {
         "Jallais et al. 2018 - Figure 22, 52.5mm nozzle, BST method": {
-            "Max Absolute Error": 24910,
-            "Avg Absolute Error": 14010,
-            "Max Percent Error": 76.8,
-            "Avg Percent Error": 53.2,
+            "Max Absolute Error": 24921,
+            "Avg Absolute Error": 14024,
+            "Max Percent Error": 77,
+            "Avg Percent Error": 54,
             "R2": 0.98
         },
         "Jallais et al. 2018 - Figure 22, 52.5mm nozzle, TNT method": {
-            "Max Absolute Error": 174490,
-            "Avg Absolute Error": 17945,
-            "Max Percent Error": 125.3,
-            "Avg Percent Error": 43.33,
+            "Max Absolute Error": 174760,
+            "Avg Absolute Error": 17963,
+            "Max Percent Error": 126,
+            "Avg Percent Error": 44,
             "R2": 0.53
         },
         "Jallais et al. 2018 - Figure 22, 52.5mm nozzle, Bauwens method": {
             "Max Absolute Error": 25405,
             "Avg Absolute Error": 13150,
-            "Max Percent Error": 131.2,
-            "Avg Percent Error": 91.7,
+            "Max Percent Error": 132,
+            "Avg Percent Error": 92,
             "R2": 0.71
         },
         "Jallais et al. 2018 - Figure 22, 52.5mm nozzle, Jallais method": {
-            "Max Absolute Error": 16550,
-            "Avg Absolute Error": 2705,
+            "Max Absolute Error": 16586,
+            "Avg Absolute Error": 2708,
             "Max Percent Error": 32,
             "Avg Percent Error": 8,
             "R2": 0.94
         },
         "Jallais et al. 2018 - Figure 22, 20.9mm nozzle, BST method": {
-            "Max Absolute Error": 28420,
-            "Avg Absolute Error": 22560,
-            "Max Percent Error": 136.5,
-            "Avg Percent Error": 130.8,
+            "Max Absolute Error": 28428,
+            "Avg Absolute Error": 22575,
+            "Max Percent Error": 137,
+            "Avg Percent Error": 131,
             "R2": 1.0
         },
         "Jallais et al. 2018 - Figure 22, 20.9mm nozzle, TNT method": {
-            "Max Absolute Error": 4277,
-            "Avg Absolute Error": 2733,
-            "Max Percent Error": 40.3,
-            "Avg Percent Error": 33.4,
+            "Max Absolute Error": 4290,
+            "Avg Absolute Error": 2742,
+            "Max Percent Error": 41,
+            "Avg Percent Error": 34,
             "R2": 1.0
         },
         "Jallais et al. 2018 - Figure 22, 20.9mm nozzle, Bauwens method": {
-            "Max Absolute Error": 2718.94,
-            "Avg Absolute Error": 2191.59,
-            "Max Percent Error": 54.25,
-            "Avg Percent Error": 46.16,
+            "Max Absolute Error": 2719,
+            "Avg Absolute Error": 2192,
+            "Max Percent Error": 55,
+            "Avg Percent Error": 47,
             "R2": 1.0
         },
         "Jallais et al. 2018 - Figure 22, 20.9mm nozzle, Jallais method": {
-            "Max Absolute Error": 13215,
-            "Avg Absolute Error": 9444,
-            "Max Percent Error": 87.5,
-            "Avg Percent Error": 85.9,
+            "Max Absolute Error": 13249,
+            "Avg Absolute Error": 9469,
+            "Max Percent Error": 88,
+            "Avg Percent Error": 86,
             "R2": 1.0
         }
     },
 
     "Test_Kobayashi_2020": {
         "Kobayashi et al. 2020 - Figure 8, 0.7mm nozzle, BST method": {
-            "Max Absolute Error": 3428.5,
-            "Avg Absolute Error": 1618.2,
-            "Max Percent Error": 95.8,
-            "Avg Percent Error": 81.5,
+            "Max Absolute Error": 3435,
+            "Avg Absolute Error": 1622,
+            "Max Percent Error": 96,
+            "Avg Percent Error": 82,
             "R2": 0.99
         },
         "Kobayashi et al. 2020 - Figure 8, 0.7mm nozzle, TNT method": {
-            "Max Absolute Error": 32144,
-            "Avg Absolute Error": 9640,
-            "Max Percent Error": 167.5,
-            "Avg Percent Error": 152.4,
+            "Max Absolute Error": 32202,
+            "Avg Absolute Error": 9655,
+            "Max Percent Error": 168,
+            "Avg Percent Error": 153,
             "R2": 0.97
         },
         "Kobayashi et al. 2020 - Figure 8, 0.7mm nozzle, Bauwens method": {
-            "Max Absolute Error": 5010.04,
-            "Avg Absolute Error": 1383.71,
-            "Max Percent Error": 88.91,
-            "Avg Percent Error": 52.99,
+            "Max Absolute Error": 5011,
+            "Avg Absolute Error": 1384,
+            "Max Percent Error": 89,
+            "Avg Percent Error": 53,
             "R2": 0.99
         },
         "Kobayashi et al. 2020 - Figure 8, 0.7mm nozzle, Jallais method": {
-            "Max Absolute Error": 9253,
-            "Avg Absolute Error": 3862,
-            "Max Percent Error": 132.5,
-            "Avg Percent Error": 122.7,
+            "Max Absolute Error": 9265,
+            "Avg Absolute Error": 3870,
+            "Max Percent Error": 133,
+            "Avg Percent Error": 123,
             "R2": 1.0
         },
         "Kobayashi et al. 2020 - Table 1, 0.2mm nozzle, BST method": {
-            "Max Absolute Error": 5998.97,
-            "Avg Absolute Error": 5853,
-            "Max Percent Error": 149.99,
-            "Avg Percent Error": 149.04,
+            "Max Absolute Error": 5999,
+            "Avg Absolute Error": 5862,
+            "Max Percent Error": 150,
+            "Avg Percent Error": 150,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 0.2mm nozzle, TNT method": {
-            "Max Absolute Error": 197102.85,
-            "Avg Absolute Error": 116218.03,
-            "Max Percent Error": 197.99,
-            "Avg Percent Error": 193.64,
+            "Max Absolute Error": 197103,
+            "Avg Absolute Error": 116219,
+            "Max Percent Error": 198,
+            "Avg Percent Error": 194,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 0.2mm nozzle, Bauwens method": {
@@ -168,24 +168,24 @@
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 0.2mm nozzle, Jallais method": {
-            "Max Absolute Error": 21387.7,
-            "Avg Absolute Error": 16458.72,
-            "Max Percent Error": 182.9,
-            "Avg Percent Error": 176.7,
+            "Max Absolute Error": 21388,
+            "Avg Absolute Error": 16459,
+            "Max Percent Error": 183,
+            "Avg Percent Error": 177,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 0.4mm nozzle, BST method": {
-            "Max Absolute Error": 6035.21,
-            "Avg Absolute Error": 4890,
-            "Max Percent Error": 150.22,
+            "Max Absolute Error": 6036,
+            "Avg Absolute Error": 4898,
+            "Max Percent Error": 151,
             "Avg Percent Error": 142,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 0.4mm nozzle, TNT method": {
-            "Max Absolute Error": 232129.96,
-            "Avg Absolute Error": 52990.53,
-            "Max Percent Error": 198.29,
-            "Avg Percent Error": 186.9,
+            "Max Absolute Error": 232130,
+            "Avg Absolute Error": 52991,
+            "Max Percent Error": 199,
+            "Avg Percent Error": 187,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 0.4mm nozzle, Bauwens method": {
@@ -196,97 +196,97 @@
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 0.4mm nozzle, Jallais method": {
-            "Max Absolute Error": 21451.89,
-            "Avg Absolute Error": 11210,
-            "Max Percent Error": 182.94,
-            "Avg Percent Error": 167.4,
+            "Max Absolute Error": 21452,
+            "Avg Absolute Error": 11227,
+            "Max Percent Error": 183,
+            "Avg Percent Error": 168,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 0.7mm nozzle, BST method": {
-            "Max Absolute Error": 5906.7,
-            "Avg Absolute Error": 2777.25,
-            "Max Percent Error": 149.41,
-            "Avg Percent Error": 109.2,
+            "Max Absolute Error": 5907,
+            "Avg Absolute Error": 2778,
+            "Max Percent Error": 150,
+            "Avg Percent Error": 110,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 0.7mm nozzle, TNT method": {
-            "Max Absolute Error": 52554.3,
-            "Avg Absolute Error": 14987.29,
-            "Max Percent Error": 192.67,
-            "Avg Percent Error": 166.21,
+            "Max Absolute Error": 52555,
+            "Avg Absolute Error": 14988,
+            "Max Percent Error": 193,
+            "Avg Percent Error": 167,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 0.7mm nozzle, Bauwens method": {
-            "Max Absolute Error": 10301.69,
-            "Avg Absolute Error": 2822.73,
-            "Max Percent Error": 167.48,
-            "Avg Percent Error": 96.84,
+            "Max Absolute Error": 10302,
+            "Avg Absolute Error": 2823,
+            "Max Percent Error": 168,
+            "Avg Percent Error": 97,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 0.7mm nozzle, Jallais method": {
-            "Max Absolute Error": 14223.66,
-            "Avg Absolute Error": 5863.51,
-            "Max Percent Error": 175.34,
-            "Avg Percent Error": 141.97,
+            "Max Absolute Error": 14224,
+            "Avg Absolute Error": 5864,
+            "Max Percent Error": 176,
+            "Avg Percent Error": 142,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 1.0mm nozzle, BST method": {
-            "Max Absolute Error": 3991.84,
-            "Avg Absolute Error": 2538.68,
-            "Max Percent Error": 133.24,
-            "Avg Percent Error": 108.37,
+            "Max Absolute Error": 3992,
+            "Avg Absolute Error": 2539,
+            "Max Percent Error": 134,
+            "Avg Percent Error": 109,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 1.0mm nozzle, TNT method": {
-            "Max Absolute Error": 19672.88,
-            "Avg Absolute Error": 11115.71,
-            "Max Percent Error": 181.54,
-            "Avg Percent Error": 165.16,
+            "Max Absolute Error": 19673,
+            "Avg Absolute Error": 11116,
+            "Max Percent Error": 182,
+            "Avg Percent Error": 166,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 1.0mm nozzle, Bauwens method": {
-            "Max Absolute Error": 4110.67,
-            "Avg Absolute Error": 2069.67,
-            "Max Percent Error": 134.54,
-            "Avg Percent Error": 93.37,
+            "Max Absolute Error": 4111,
+            "Avg Absolute Error": 2070,
+            "Max Percent Error": 135,
+            "Avg Percent Error": 94,
             "R2": 0.0
         },
         "Kobayashi et al. 2020 - Table 1, 1.0mm nozzle, Jallais method": {
-            "Max Absolute Error": 8042.27,
-            "Avg Absolute Error": 5143.45,
-            "Max Percent Error": 160.17,
-            "Avg Percent Error": 140.7,
+            "Max Absolute Error": 8043,
+            "Avg Absolute Error": 5144,
+            "Max Percent Error": 161,
+            "Avg Percent Error": 141,
             "R2": 0.0
         }
     },
 
     "Test_Royle_2011": {
         "Royle and Willoughby 2011 - Table 1, 3.2mm nozzle, BST method": {
-            "Max Absolute Error": 1536.5,
-            "Avg Absolute Error": 1536.5,
-            "Max Percent Error": 53.6,
-            "Avg Percent Error": 53.6,
+            "Max Absolute Error": 1537,
+            "Avg Absolute Error": 1537,
+            "Max Percent Error": 54,
+            "Avg Percent Error": 54,
             "R2": 0.0
         },
         "Royle and Willoughby 2011 - Table 1, 3.2mm nozzle, TNT method": {
             "Max Absolute Error": 9746,
             "Avg Absolute Error": 9746,
-            "Max Percent Error": 139.8,
-            "Avg Percent Error": 139.8,
+            "Max Percent Error": 140,
+            "Avg Percent Error": 140,
             "R2": 0.0
         },
         "Royle and Willoughby 2011 - Table 1, 3.2mm nozzle, Bauwens method": {
-            "Max Absolute Error": 817.77,
-            "Avg Absolute Error": 817.77,
-            "Max Percent Error": 32.59,
-            "Avg Percent Error": 32.59,
+            "Max Absolute Error": 1171,
+            "Avg Absolute Error": 1171,
+            "Max Percent Error": 44,
+            "Avg Percent Error": 44,
             "R2": 0.0
         },
         "Royle and Willoughby 2011 - Table 1, 3.2mm nozzle, Jallais method": {
             "Max Absolute Error": 4015,
             "Avg Absolute Error": 4015,
-            "Max Percent Error": 97.8,
-            "Avg Percent Error": 97.8,
+            "Max Percent Error": 98,
+            "Avg Percent Error": 98,
             "R2": 0.0
         },
         "Royle and Willoughby 2011 - Table 1, 6.4mm nozzle, BST method": {
@@ -304,104 +304,104 @@
             "R2": 0.0
         },
         "Royle and Willoughby 2011 - Table 1, 6.4mm nozzle, Bauwens method": {
-            "Max Absolute Error": 8006.92,
-            "Avg Absolute Error": 7506.92,
-            "Max Percent Error": 119.44,
-            "Avg Percent Error": 108.36,
+            "Max Absolute Error": 8434,
+            "Avg Absolute Error": 7934,
+            "Max Percent Error": 122,
+            "Avg Percent Error": 112,
             "R2": 0.0
         },
         "Royle and Willoughby 2011 - Table 1, 6.4mm nozzle, Jallais method": {
             "Max Absolute Error": 9540,
             "Avg Absolute Error": 9040,
-            "Max Percent Error": 127.8,
-            "Avg Percent Error": 117.5,
+            "Max Percent Error": 128,
+            "Avg Percent Error": 118,
             "R2": 0.0
         },
         "Royle and Willoughby 2011 - Table 1, 9.5mm nozzle, BST method": {
             "Max Absolute Error": 19157,
-            "Avg Absolute Error": 17923.1,
-            "Max Percent Error": 148.75,
-            "Avg Percent Error": 133.19,
+            "Avg Absolute Error": 17924,
+            "Max Percent Error": 149,
+            "Avg Percent Error": 134,
             "R2": 0.0
         },
         "Royle and Willoughby 2011 - Table 1, 9.5mm nozzle, TNT method": {
             "Max Absolute Error": 67764,
             "Avg Absolute Error": 66530,
-            "Max Percent Error": 182.3,
-            "Avg Percent Error": 176.1,
+            "Max Percent Error": 183,
+            "Avg Percent Error": 177,
             "R2": 0.0
         },
         "Royle and Willoughby 2011 - Table 1, 9.5mm nozzle, Bauwens method": {
-            "Max Absolute Error": 18448.13,
-            "Avg Absolute Error": 17214.8,
-            "Max Percent Error": 147.3,
-            "Avg Percent Error": 131.4,
+            "Max Absolute Error": 18449,
+            "Avg Absolute Error": 17215,
+            "Max Percent Error": 148,
+            "Avg Percent Error": 132,
             "R2": 0.0
         },
         "Royle and Willoughby 2011 - Table 1, 9.5mm nozzle, Jallais method": {
             "Max Absolute Error": 13995,
             "Avg Absolute Error": 12762,
             "Max Percent Error": 136,
-            "Avg Percent Error": 117.5,
+            "Avg Percent Error": 118,
             "R2": 0.0
         }
     },
 
     "Test_Takeno_2007": {
         "Takeno et al. 2007 - Figures 13 & 16, 10.0mm nozzle, BST method": {
-            "Max Absolute Error": 61930.6,
+            "Max Absolute Error": 61931,
             "Avg Absolute Error": 41082,
-            "Max Percent Error": 182.3,
-            "Avg Percent Error": 151.7,
+            "Max Percent Error": 183,
+            "Avg Percent Error": 152,
             "R2": 0.71
         },
         "Takeno et al. 2007 - Figures 13 & 16, 10.0mm nozzle, TNT method": {
             "Max Absolute Error": 263505,
             "Avg Absolute Error": 76375,
-            "Max Percent Error": 187.2,
-            "Avg Percent Error": 127.2,
+            "Max Percent Error": 188,
+            "Avg Percent Error": 128,
             "R2": 0.47
         },
         "Takeno et al. 2007 - Figures 13 & 16, 10.0mm nozzle, Bauwens method": {
-            "Max Absolute Error": 56849.03,
-            "Avg Absolute Error": 17453.69,
-            "Max Percent Error": 151.6,
-            "Avg Percent Error": 80.0,
+            "Max Absolute Error": 56850,
+            "Avg Absolute Error": 17454,
+            "Max Percent Error": 152,
+            "Avg Percent Error": 80,
             "R2": 0.54
         },
         "Takeno et al. 2007 - Figures 13 & 16, 10.0mm nozzle, Jallais method": {
             "Max Absolute Error": 60581,
-            "Avg Absolute Error": 29752,
-            "Max Percent Error": 164.7,
-            "Avg Percent Error": 132.7,
+            "Avg Absolute Error": 29763,
+            "Max Percent Error": 165,
+            "Avg Percent Error": 133,
             "R2": 0.65
         },
         "Takeno et al. 2007 - Figures 13 & 16, 5.0mm nozzle, BST method": {
-            "Max Absolute Error": 3315.8,
+            "Max Absolute Error": 3316,
             "Avg Absolute Error": 1515,
-            "Max Percent Error": 139.2,
+            "Max Percent Error": 140,
             "Avg Percent Error": 78,
             "R2": 0.96
         },
         "Takeno et al. 2007 - Figures 13 & 16, 5.0mm nozzle, TNT method": {
             "Max Absolute Error": 90680,
             "Avg Absolute Error": 22440,
-            "Max Percent Error": 186.3,
-            "Avg Percent Error": 159.3,
+            "Max Percent Error": 187,
+            "Avg Percent Error": 160,
             "R2": 0.93
         },
         "Takeno et al. 2007 - Figures 13 & 16, 5.0mm nozzle, Bauwens method": {
-            "Max Absolute Error": 17612,
-            "Avg Absolute Error": 4550,
-            "Max Percent Error": 131.4,
-            "Avg Percent Error": 85.5,
+            "Max Absolute Error": 19587,
+            "Avg Absolute Error": 5096,
+            "Max Percent Error": 137,
+            "Avg Percent Error": 92,
             "R2": 0.97
         },
         "Takeno et al. 2007 - Figures 13 & 16, 5.0mm nozzle, Jallais method": {
-            "Max Absolute Error": 14101,
-            "Avg Absolute Error": 5230,
-            "Max Percent Error": 168.95,
-            "Avg Percent Error": 125.9,
+            "Max Absolute Error": 14111,
+            "Avg Absolute Error": 5234,
+            "Max Percent Error": 169,
+            "Avg Percent Error": 126,
             "R2": 0.99
         },
         "Takeno et al. 2007 - Figures 13 & 16, 2.0mm nozzle, BST method": {
@@ -414,22 +414,22 @@
         "Takeno et al. 2007 - Figures 13 & 16, 2.0mm nozzle, TNT method": {
             "Max Absolute Error": 11317,
             "Avg Absolute Error": 4616,
-            "Max Percent Error": 197.19,
-            "Avg Percent Error": 176.3,
+            "Max Percent Error": 198,
+            "Avg Percent Error": 177,
             "R2": 0.84
         },
         "Takeno et al. 2007 - Figures 13 & 16, 2.0mm nozzle, Bauwens method": {
-            "Max Absolute Error": 2097.83,
-            "Avg Absolute Error": 614.52,
-            "Max Percent Error": 117.21,
-            "Avg Percent Error": 82.54,
+            "Max Absolute Error": 2098,
+            "Avg Absolute Error": 615,
+            "Max Percent Error": 118,
+            "Avg Percent Error": 83,
             "R2": 0.92
         },
         "Takeno et al. 2007 - Figures 13 & 16, 2.0mm nozzle, Jallais method": {
-            "Max Absolute Error": 5499,
-            "Avg Absolute Error": 2352,
-            "Max Percent Error": 193.4,
-            "Avg Percent Error": 160.6,
+            "Max Absolute Error": 5506,
+            "Avg Absolute Error": 2353,
+            "Max Percent Error": 194,
+            "Avg Percent Error": 161,
             "R2": 0.93
         },
         "Takeno et al. 2007 - Figures 13 & 16, 1.0mm nozzle, BST method": {
@@ -442,22 +442,22 @@
         "Takeno et al. 2007 - Figures 13 & 16, 1.0mm nozzle, TNT method": {
             "Max Absolute Error": 3365,
             "Avg Absolute Error": 2515,
-            "Max Percent Error": 196.52,
-            "Avg Percent Error": 187.5,
+            "Max Percent Error": 197,
+            "Avg Percent Error": 188,
             "R2": 0.64
         },
         "Takeno et al. 2007 - Figures 13 & 16, 1.0mm nozzle, Bauwens method": {
-            "Max Absolute Error": 188.3,
-            "Avg Absolute Error": 92.38,
+            "Max Absolute Error": 189,
+            "Avg Absolute Error": 93,
             "Max Percent Error": 200.0,
             "Avg Percent Error": 200.0,
             "R2": 0.0
         },
         "Takeno et al. 2007 - Figures 13 & 16, 1.0mm nozzle, Jallais method": {
-            "Max Absolute Error": 2315,
-            "Avg Absolute Error": 1299,
-            "Max Percent Error": 191.84,
-            "Avg Percent Error": 176.7,
+            "Max Absolute Error": 2316,
+            "Avg Absolute Error": 1300,
+            "Max Percent Error": 192,
+            "Avg Percent Error": 177,
             "R2": 0.8
         }
     }

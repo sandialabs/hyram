@@ -1,213 +1,168 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
-from copy import deepcopy
+from typing import Union, Sequence
 
-import scipy.stats as sps
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
+import scipy.stats as sps
+
 
 
 """ Module for defining uncertainty distributions and capabilities """
 
 
-def specify_distribution(parameter_specification):
-    """function to generate specified distribution type object
-    Parameters
-    ----------
-    parameter_specification : dict
-        dictionary containing specification of desired uncertainty
-        distribution. Required keys include:
-
-          - 'name': Name of the parameter
-          - 'distribution_type': Type of distribution for the parameter. Valid
-          entries are 'deterministic', 'beta', 'normal',
-          'log_normal', 'trunc_normal', and 'uniform'
-
-        Additionally, each `distribution_type` requires distribution-specific
-        inputs to properly define the distribution:
-          - `'deterministic'`: 'value'
-          - `'beta'`: 'uncertainty_type', 'a', 'b'
-          - `'normal'`: 'uncertainty_type', 'mean', 'std_deviation'
-          - `'log_normal'`: 'uncertainty_type', 'mu', 'sigma'
-          - `'trunc_normal'`: 'uncertainty_type', 'mean', 'std_deviation',
-            'lower_bound', 'upper_bound'
-          - `'uniform'`: 'uncertainty_type', 'lower_bound', 'upper_bound'
-
-
-    Returns
-    -------
-    dist : UncertaintyCharacterization
-        specified distribution type object
-
+class ConstantInput:
     """
-    distribution_type = parameter_specification['distribution_type']
-    parameter_name = parameter_specification['name']
-    if distribution_type != 'deterministic':
-        uncertainty_type = parameter_specification['uncertainty_type']
-
-    if distribution_type == 'deterministic':
-        dist = DeterministicCharacterization(name=parameter_name,
-                                             value=parameter_specification['value'])
-    elif distribution_type == 'beta':
-        dist = BetaDistribution(name=parameter_name,
-                                uncertainty_type=uncertainty_type,
-                                a=parameter_specification['a'],
-                                b=parameter_specification['b'])
-    elif distribution_type == 'normal':
-        dist = NormalDistribution(name=parameter_name,
-                                  uncertainty_type=uncertainty_type,
-                                  mean=parameter_specification['mean'],
-                                  std_deviation=parameter_specification['std_deviation'],)
-    elif distribution_type == 'log_normal':
-        dist = LognormalDistribution(name=parameter_name,
-                                     uncertainty_type=uncertainty_type,
-                                     mu=parameter_specification['mu'],
-                                     sigma=parameter_specification['sigma'])
-    elif distribution_type == 'trunc_normal':
-        dist = TruncatedNormalDistribution(name=parameter_name,
-                                           uncertainty_type=uncertainty_type,
-                                           mean=parameter_specification['mean'],
-                                           std_deviation=parameter_specification['std_deviation'],
-                                           lower_bound=parameter_specification['lower_bound'],
-                                           upper_bound=parameter_specification['upper_bound'])
-    elif distribution_type == 'trunc_lognormal':
-        dist = TruncatedLognormalDistribution(name=parameter_name,
-                                              uncertainty_type=uncertainty_type,
-                                              mu=parameter_specification['mean'],
-                                              sigma=parameter_specification['std_deviation'],
-                                              lower_bound=parameter_specification['lower_bound'],
-                                              upper_bound=parameter_specification['upper_bound'])
-
-    elif distribution_type == 'uniform':
-        dist = UniformDistribution(name=parameter_name,
-                                   uncertainty_type=uncertainty_type,
-                                   lower_bound=parameter_specification['lower_bound'],
-                                   upper_bound=parameter_specification['upper_bound'])
-    else:
-        return ValueError(f'Distribution type {distribution_type} not supported, ' +
-                        'supported: deterministic, beta, normal, log_normal, ' +
-                        'trunc_normal, uniform')
-
-    return dist
-
-
-def convert_distributions_to_deterministic(distributions:dict):
-    """Converts all uncertain parameters into deterministic
-     inputs based on their mean values.
-
-    Parameters
-    ----------
-    distributions : dict
-        Distributions to be included in the uncertainty
-        quantification study, where each value is either a
-        `DeterministicCharacterization` or `UncertainyCharacterization`
-        (or a subclass thereof).
-
-    Returns
-    -------
-    deterministic_parameters : dict
-        Contains uncertain parameters, now all deterministic
-    """
-    deterministic_distributions = deepcopy(distributions)
-    for name, distribution_def in distributions.items():
-        if isinstance(distribution_def, UncertaintyCharacterization):
-            deterministic_distributions[name] = DeterministicCharacterization(
-                name=name, value=distribution_def.distribution.mean()
-            )
-    return deterministic_distributions
-
-
-class DeterministicCharacterization:
-    """Generic Deterministic Parameter Class
+    An input parameter with a constant value.
 
     Parameters
     -----------
     name : str
+        Name of the input.
     value : float
+        Set value of the input.
     """
-    def __init__(self,
-                 name:str,
-                 value:float):
+    def __init__(self, name:str, value:float):
         self.name = name
         self.value = value
-
-    def __str__(self):
-        return f'{self.name} is a deterministic variable with value {self.value}'
-
+        
     def __repr__(self):
-        return f'{self.name}, deterministic, value={self.value}'
-
-    def generate_values(self, sample_size):
-        """
-        Function to generate deterministic samples (same values)
-        """
-        return np.ones(sample_size)*self.value
-
-    def plot_distribution(self, alternative_name=False):
-        """
-        Function to create point plot of deterministic value
-        """
-        name = alternative_name if alternative_name else self.name
-        _, ax = plt.subplots(figsize=(4, 4))
-        ax.plot(self.value, 0, 'ks')
-        ax.grid()
-        ax.set_xlabel(name)
-        ax.set_yticks([])
-        ax.set_xticks([self.value])
+        return f'{self.name} = {self.value}'
 
 
-class UncertaintyCharacterization:
-    """Generic Uncertainty Distribution Class
+class UncertainInput:
+    """
+    An input parameter with an uncertain value, to be sampled by a
+    probability distribution.
 
     Parameters
     ------------
     name : str
-    uncertainty_type : str
-    distribution : str
+        Name of the input.
+    distribution_type : str
+        The type of probability distribution defining the possible
+        parameter values.
+        Valid distributions are:
+
+        - `beta`
+        - `normal`
+        - `lognormal`
+        - `uniform`
+        - `trunc_normal`
+        - `trunc_lognormal`
+
     parameters : dict
+        Key/value pairs specifying distribution parameters.
+        Different distributions require different keys as follows:
+
+        - `'beta'`: 'a', 'b'
+        - `'normal'`: 'mean', 'std_deviation'
+        - `'lognormal'`: 'mu', 'sigma'
+        - `'uniform'`: 'lower_bound', 'upper_bound'
+        - `'trunc_normal'`: 'mean', 'std_deviation',
+          'lower_bound', 'upper_bound'
+        - `'trunc_lognormal'`: 'mu', 'sigma',
+          'lower_bound', 'upper_bound'
     """
     def __init__(self,
                  name:str,
-                 uncertainty_type:str,
-                 distribution:str,
+                 distribution_type:str,
                  parameters:dict):
         self.name = name
-        self.uncertainty_type = uncertainty_type
-        self.distribution = distribution(**parameters)
+        self.distribution = self.define_distribution(
+            distribution_type, parameters)
+        self.distribution_type = distribution_type
         self.parameters = parameters
 
     def __str__(self):
-        return f'{self.name} is a probabilistic variable represented with a ' +\
-               f'{self.distribution.dist.name} distribution and parameters {str(self.parameters)}'
+        return (f'{self.name} is a probabilistic variable ' +
+                f'represented with a {self.distribution.dist.name} ' +
+                f'distribution and parameters {str(self.parameters)}')
 
     def __repr__(self):
         repr_part1 = (f'{self.name}, {self.distribution.dist.name}, ' +
                       f'mean = {self.distribution.mean()}, ' +
-                      f'{self.uncertainty_type} uncertainty, ' +
                       f'parameters: ')
-        repr_part2 = ', '.join("{}={}".format(*i) for i in self.parameters.items())
+        repr_part2 = ', '.join(
+            "{}={}".format(*i) for i in self.parameters.items())
         return repr_part1 + repr_part2
 
-    def generate_samples(self,
-                         sample_size:int,
-                         random_state=np.random.default_rng()):
-        """Function to sample from uncertainty distributions
+    def define_distribution(self, distribution_type, parameters):
+        """Generates the distribution object from `scipy.stats` based
+        on `distribution_type` and `parameters` inputs.
+        """
+        if distribution_type == 'beta':
+            if 'loc' not in parameters:
+                parameters['loc'] = 0
+            if 'scale' not in parameters:
+                parameters['scale'] = 1
+            return sps.beta(a=parameters['a'],
+                            b=parameters['b'],
+                            loc=parameters['loc'],
+                            scale=parameters['scale'])
+        elif distribution_type == 'normal':
+            return sps.norm(loc=parameters['mean'],
+                            scale=parameters['std_deviation'])
+        elif distribution_type == 'lognormal':
+            return sps.lognorm(scale=np.exp(parameters['mu']),
+                               s=parameters['sigma'])
+        elif distribution_type == 'uniform':
+            lb = parameters['lower_bound']
+            ub = parameters['upper_bound']
+            self._check_bounds(lb, ub)
+            return sps.uniform(loc=lb,
+                               scale=ub-lb)
+        elif distribution_type == 'trunc_normal':
+            mean = parameters['mean']
+            std = parameters['std_deviation']
+            lb = parameters['lower_bound']
+            ub = parameters['upper_bound']
+            self._check_bounds(lb, ub)
+            return sps.truncnorm(loc=mean,
+                                 scale=std,
+                                 a=(lb - mean)/std,
+                                 b=(ub - mean)/std)
+        elif distribution_type == 'trunc_lognormal':
+            mu = parameters['mu']
+            sigma = parameters['sigma']
+            lb = parameters['lower_bound']
+            ub = parameters['upper_bound']
+            self._check_bounds(lb, ub, require_positive=True)
+            return sps.truncnorm(loc=mu,
+                                 scale=sigma,
+                                 a=(np.log(lb) - mu)/sigma,
+                                 b=(np.log(ub) - mu)/sigma)
+        else:
+            raise ValueError(
+                f"Input '{self.name}': Distribution type " +
+                f"'{distribution_type}' not supported. " +
+                 "Supported distributions are: 'beta', 'normal', " +
+                 "'lognormal', 'uniform', 'trunc_normal', " +
+                 "'trunc_lognormal'.")
+
+    def _check_bounds(self, lower_bound, upper_bound, require_positive=False):
+        """Validates the bounds of a bounded distribution.
 
         Parameters
-        ------------
-            sample_size : int
-                number of samples
-            random_state : generator
-                np default_rng instance or will be used to create randomState instance
+        ----------
+        require_positive : bool, optional
+            True for distributions whose bounds are logged, so a non-positive bound
+            is a domain error. Without this the log yields a NaN shape parameter and
+            the distribution only fails later, when it is sampled.
         """
-        return self.distribution.rvs(size=sample_size,
-                                     random_state=random_state)
+        if lower_bound > upper_bound:
+            raise ValueError(
+                f"Input '{self.name}': lower bound ({lower_bound})"
+                f' is greater than the upper bound ({upper_bound}).')
+
+        if require_positive and lower_bound <= 0:
+            raise ValueError(
+                f"Input '{self.name}': lower bound ({lower_bound}) must be"
+                ' positive (> 0) for a truncated lognormal distribution.')
 
     def plot_distribution(self,
                           alternative_name=False,
@@ -216,11 +171,18 @@ class UncertaintyCharacterization:
         name = alternative_name if alternative_name else self.name
         _, ax = plt.subplots(figsize=(4, 4))
         if not plot_limits:
+            if self.distribution_type == 'trunc_lognormal':
+                plot_limits = (self.parameters['lower_bound']*0.9,
+                               self.parameters['upper_bound']*1.1)
             plot_spread = self.distribution.std()*3
             plot_limits = (self.distribution.mean() - plot_spread,
-                        self.distribution.mean() + plot_spread)
+                           self.distribution.mean() + plot_spread)
         x_points = np.linspace(plot_limits[0], plot_limits[1], 100)
-        y_points = self.distribution.pdf(x_points)
+        if self.distribution_type == 'trunc_lognormal':
+            y_points = self.distribution.pdf(
+                np.log(x_points))/(x_points)
+        else:
+            y_points = self.distribution.pdf(x_points)
 
         ax.plot(x_points, y_points)
         ax.grid()
@@ -228,204 +190,67 @@ class UncertaintyCharacterization:
         ax.set_ylabel('PDF')
 
 
-class BetaDistribution(UncertaintyCharacterization):
-    """Beta Distribution Uncertainty Class
+class UQMultiInput:
+    """
+    A container with multiple `ConstantInput` and/or `UncertainInput`
+    objects. This is used to contain several related
+    uncertainty quantification inputs that may use several
+    probability distributions to sample from.
+    If `quantity` is specified, these objects are sampled repeatedly.
 
     Parameters
     ----------
     name : str
-    uncertainty_type : str
-    a : float
-    b : float
-    loc : float
-    scale : float
+        Name of the UQ input type
+
+    inputs : list of ConstantInput and/or UncertainInput
+        ConstantInput and UncertainInput definitions for each input
+        within the container.
+
+    quantity : int, optional
+        Number of items of the specified inputs.
+        Default is 1.
     """
     def __init__(self,
                  name:str,
-                 uncertainty_type:str,
-                 a:float,
-                 b:float,
-                 loc:float=0,
-                 scale:float=1):
-        parameters = {'a': a,
-                      'b': b,
-                      'loc': loc,
-                      'scale': scale}
-        super().__init__(name=name,
-                         uncertainty_type=uncertainty_type,
-                         distribution=sps.beta,
-                         parameters=parameters)
+                 inputs:Sequence[
+                     Union[ConstantInput, UncertainInput]],
+                 quantity:int=1):
+        if any(not isinstance(input, (ConstantInput, UncertainInput))
+               for input in inputs):
+            raise TypeError(
+                "All inputs must be either a ConstantInput or " +
+                "UncertainInput object")
+        self.name = name.lower()
+        self.inputs = inputs
+        self.constant_inputs = [input for input in self.inputs
+                              if isinstance(input, ConstantInput)]
+        self.uncertain_inputs = [input for input in self.inputs
+                               if isinstance(input, UncertainInput)]
+        if not isinstance(quantity, int) or quantity < 0:
+            raise ValueError(f"Quantity ({quantity}) must be a " +
+                                "non-negative integer")
+        self.quantity = int(quantity)
+
+    def __str__(self):
+        str1 = f'{self.name} is a UQ variable '
+        if self.quantity > 1:
+            str2 = f'representing {self.quantity} objects '
+        else:
+            str2 = ''
+        str3 = f'with {len(self.constant_inputs)} constant inputs and '
+        str4 = f'{len(self.uncertain_inputs)} uncertain inputs'
+        return str1 + str2 + str3 + str4
+
+    def __repr__(self):
+        if self.quantity > 1:
+            str1 = f'UQMultiInput {self.name} ({self.quantity})'
+        else:
+            str1 = f'UQMultiInput {self.name}'
+        str2 = f'Constant inputs: {repr(self.constant_inputs)}'
+        str3 = f'Uncertain inputs: {repr(self.uncertain_inputs)}'
+        return f'{str1} | {str2} | {str3}'
 
 
-class NormalDistribution(UncertaintyCharacterization):
-    """Normal Distribution Uncertainty Class
-
-    Parameters
-    ----------
-    name:str
-    uncertainty_type:str
-    mean:float
-    std_deviation:float
-    """
-    def __init__(self,
-                 name:str,
-                 uncertainty_type:str,
-                 mean:float,
-                 std_deviation:float):
-        parameters = {'loc': mean,
-                      'scale': std_deviation}
-        super().__init__(name=name,
-                         uncertainty_type=uncertainty_type,
-                         distribution=sps.norm,
-                         parameters=parameters)
-
-
-class LognormalDistribution(UncertaintyCharacterization):
-    """Log-Normal Distribution Uncertainty Class
-
-    Parameters
-    -----------
-    name : str
-    uncertainty_type : str
-    mu : float
-    sigma : float
-    """
-    def __init__(self,
-                 name:str,
-                 uncertainty_type:str,
-                 mu:float,
-                 sigma:float):
-        parameters = {'scale': np.exp(mu),
-                      's': sigma}
-        super().__init__(name=name,
-                         uncertainty_type=uncertainty_type,
-                         distribution=sps.lognorm,
-                         parameters=parameters)
-
-
-class TruncatedNormalDistribution(UncertaintyCharacterization):
-    """Truncated Normal Distribution Uncertainty Class
-
-    Parameters
-    ------------
-    name : str
-    uncertainty_type : str
-    mean : float
-    std_deviation : float
-    lower_bound : float
-    upper_bound : float
-    """
-    def __init__(self,
-                 name:str,
-                 uncertainty_type:str,
-                 mean:float,
-                 std_deviation:float,
-                 lower_bound:float,
-                 upper_bound:float):
-        parameters = {'loc': mean,
-                      'scale': std_deviation,
-                      'a': (lower_bound - mean)/std_deviation,
-                      'b': (upper_bound - mean)/std_deviation}
-        super().__init__(name=name,
-                         uncertainty_type=uncertainty_type,
-                         distribution=sps.truncnorm,
-                         parameters=parameters)
-
-
-class TruncatedLognormalDistribution(UncertaintyCharacterization):
-    """
-    Truncated Lognormal Distribution Uncertainty Class
-
-    Parameters
-    ------------
-    name : str
-    uncertainty_type : str
-    mu : float
-    sigma : float
-    lower_bound : float
-    upper_bound : float
-    """
-    def __init__(self,
-                 name:str,
-                 uncertainty_type:str,
-                 mu:float,
-                 sigma:float,
-                 lower_bound:float,
-                 upper_bound:float):
-        self.upper_bound = upper_bound
-        self.lower_bound = lower_bound
-        parameters = {'loc': mu,
-                      'scale': sigma,
-                      'a': (np.log(lower_bound) - mu)/sigma,
-                      'b': (np.log(upper_bound) - mu)/sigma}
-        super().__init__(name=name,
-                         uncertainty_type=uncertainty_type,
-                         distribution=sps.truncnorm,
-                         parameters=parameters)
-
-    def generate_samples(self,
-                         sample_size:int,
-                         random_state=np.random.default_rng()):
-        """
-        Function to sample from a lognormal uncertainty distribution.
-        Scipy Stats library does not contain a truncated lognormal distribution,
-        so this sampling function corrects for the use of the truncated normal distribution.
-
-        Parameters
-        ------------
-            sample_size: int
-                number of samples
-            random_state: generator
-                np default_rng instance or will be used to create randomState instance
-        """
-        normal_samples =  self.distribution.rvs(size=sample_size,
-                                                random_state=random_state)
-        return np.exp(normal_samples)
-
-    def plot_distribution(self,
-                          alternative_name=False,
-                          plot_limits=False):
-        """
-        Function to create plot of a lognormal uncertainty distribution.
-        Scipy Stats library does not contain a truncated lognormal
-        distribution, so this plotting function corrects for the use of the
-        truncated normal distribution.
-        """
-        name = alternative_name if alternative_name else self.name
-        _, ax = plt.subplots(figsize=(4, 4))
-        if not plot_limits:
-            plot_limits = (self.lower_bound*.9, self.upper_bound*1.1)
-        x_points = np.linspace(plot_limits[0], plot_limits[1], 100)
-        y_points = self.distribution.pdf(np.log(x_points))/(x_points)
-
-        ax.plot(x_points, y_points)
-        ax.grid()
-        ax.set_xlabel(name)
-        ax.set_ylabel('PDF')
-
-
-class UniformDistribution(UncertaintyCharacterization):
-    """Uniform Distribution Uncertainty Class
-
-    Parameters
-    ------------
-    name : str
-    uncertainty_type : str
-    lower_bound : float
-    upper_bound : float
-    """
-    def __init__(self,
-                 name:str,
-                 uncertainty_type:str,
-                 lower_bound:float,
-                 upper_bound:float):
-        if lower_bound > upper_bound:
-            raise ValueError(f'parameter {name} lower bound {lower_bound}'
-                             f' is greater the upper bound {upper_bound}')
-
-        parameters = {'loc': lower_bound,
-                      'scale': upper_bound - lower_bound}
-        super().__init__(name=name,
-                         uncertainty_type=uncertainty_type,
-                         distribution=sps.uniform,
-                         parameters=parameters)
+# Set up global to contain valid parameter names
+UQInput = Union[ConstantInput, UncertainInput, UQMultiInput]

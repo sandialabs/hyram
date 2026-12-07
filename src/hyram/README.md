@@ -30,23 +30,24 @@ import hyram
 ```
 
 Specific models can be accessed within the HyRAM+ package.
-The main calculations for the physics models can be accessed using `hyram.phys.api`.
-This includes models such as:
-* `create_fluid`
-* `compute_mass_flow`
-* `compute_tank_mass_param`
-* `compute_thermo_param`
-* `compute_equivalent_tnt_mass`
-* `analyze_jet_plume`
-* `analyze_accumulation`
-* `jet_flame_analysis`
-* `compute_overpressure`
+
+The convenience wrappers that were previously exposed as `hyram.phys.api`
+(`create_fluid`, `compute_mass_flow`, `analyze_jet_plume`, `jet_flame_analysis`,
+`compute_overpressure`, and similar) are no longer part of this package; they now
+live with the HyRAM+ GUI. The underlying model objects they wrapped remain here
+and can be used directly.
+
+The main risk calculation can be performed using `hyram.qra.analysis.conduct_analysis`.
 
 The following are the main model objects that can be accessed using `hyram.phys`:
 * `Fluid`
 * `Orifice`
 * `Jet`
 * `Flame`
+* `Wind`
+* `Cryogen`
+* `Surface`
+* `Pool`
 * `Source`
 * `Enclosure`
 * `Vent`
@@ -54,16 +55,16 @@ The following are the main model objects that can be accessed using `hyram.phys`
 * `BST_method`
 * `TNT_method`
 * `Bauwens_method`
+* `DevelopingFlow`
+* `Combustion`
 * `FuelProperties`
+* `NozzleFlow`
 
-The main risk calculations are located in `hyram.qra.analysis.conduct_analysis`.
-
-More information about the specific models and the inputs/outputs for each one can be found in the specific modules themselves.
-
+More information about the specific models and the inputs/outputs for each one can be found in the specific modules and in the [Python Package documentation](https://sandialabs.github.io/hyram/py/hyram.html).
 
 ## Documentation
 
-The models and equations used in the HyRAM+ Python package are described in the Technical Reference Manual, located on the [HyRAM+ website](https://hyram.sandia.gov).
+The models and equations used in the HyRAM+ Python package are described in the Technical Reference Manual, located on the [HyRAM+ documentation](https://sandialabs.github.io/hyram/).
 
 
 ## Development/Modifications

@@ -4,6 +4,74 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.0] - 2026-10-30
+
+### Added
+
+- GUI: Added interactive results charts for exploring risk, physical effects, and pooling analyses.
+- GUI: Added uncertainty quantification (UQ) for QRA, with configurable sampling, risk summaries, sample results, and CSV export.
+- Added handling in `hyram.qra.uncertainty` for any QRA input to be defined as an uncertain parameter for UQ assessment
+- Added `Pool` model that works with new `Cryogen` and `Surface` objects to calculate the size of a pool from a cryogenic fluid spill 
+- Added `Wind` object that describes the magnitude and direction of a wind
+- Added ability to have `Jet` object to have its momentum and entranment affected by wind
+- Added tests for `Pool` model and `Jet` with wind effects
+- Added `Entrainment` object in `hyram.phys` that contains all entrainment models (momentum, buoyancy, and wind driven entrainment)
+- Added liquid hydrogen pooling model consequence to QRA analysis
+- Added tests for the `FuelProperties' and 'FluidSpecParser` objects
+- Added Technical Reference Manual and python package documentaiton to `docs` folder to generate online (html) documentaiton using Sphinx
+
+### Changed
+- Re-organized fault tree code into `fault_tree` sub-directory within `hyram.qra`
+- Renamed `ComponentFailureSet` to `DispenserFailureSet` and `component_failure.py` to `dispenser_failure.py` to clarify which components were failing
+- Renamed `hyram.qra.risk` module to `hyram.qra.risk_metrics`
+- Removed thermal, overpressure, and impulse effects position plots as an output from `conduct_analysis` function; these plots can be made seperately using the effects outputs using `hyram.qra.effects.plot_effect_positions`
+- Streamlined `hyram.qra.analysis.conduct_analysis` function by changing consequence calculations to be done for each leak size, rather than having multiple redundent `for`-loops
+- Simplified QRA physical effects functions to only accept a `developing_flow` object rather than having an unused option to create this from scratch
+- Moved many physics-specific functions out of `hyram.utilities` and into relevant modules within `hyram.phys`
+- Added `num_cpus` argument to UQ framework to allow users to set the number of CPUs to use in parallelized UQ analyses
+- Simplified the for-loop in `conduct_analysis` so that physical effects and consequences are treated more consistently
+- Renamed `DeterministicCharacterization` and `UncertaintyCharacterization` to `ConstantInput` and `UncertainInput`, respectively
+- Changed the QRA output "leak_results" to be a nested dictionary with leak sizes for keys, rather than a list of dictionaries
+- Reworked `hyram.qra.uncertainty` to allow for singular QRA inputs to be defined as either constant or uncertain
+- Simplified and generalized `hyram.qra.uncertainty` to allow for a standardized workflow for future integration of new QRA inputs into the UQ capabilities
+- Simplified `hyram.qra.uq.sampling` by sampling `UncertainInput`s directly instead of creating a sample sheet
+- Renamed  keyword argument `addColorBar` to `add_colorbar` for consistancy in `Jet.plot_massFrac_contour`, `Jet.plot_velocity_contour`, and `Flame.plot_temps`
+- Moved location of `DevelopingFlow` and common `*Node` objects that are used in both `Jet` and `Flame` models to `_jet_base.py`
+- Updated `Flame` model to use `FlameNode` object in the governing equations, which is more similar to the `Jet` model and reduces complexity in the governing equations
+- Updated `Flame` model to use `Wind` object, which allows for wind in both `x` and `y`-directions, and `Wind` is common to both `Jet` and `Flame`
+- Limited imports in `phys.api` and `qra` to the namespace of `hyram.phys` instead of from internal use namespace
+- Moved some helper functions from `phys._notional_nozzle` to the `NotionalNozzle` class and enabled the `NotionalNozzle` class to accept either a string (related to author) or dictionary of temperature and momentum conservation specificaitons
+- Updated notional nozzle model specifications in `DevelopingFlow` (also `Jet` and `Flame`) from two key specificaiton to either string (related to author) or dictionary of temperature and momentum conservation specificaitons
+- Allowed `FuelProperties` object to accept a dictionary of fuel components in addition to a string, making it more similar to `Fluid` objects
+- Moved standalone functions from `_therm` and `_fuel_props` and other CoolProp string/dictionary handling to a  `phys._therm.FluidSpecParser` class
+- Updated and streamlined (previous standalone) functions within `FluidSpecParser`
+- Updated handling of fluid aliases to use `CoolProp` aliases 
+	- note that this requires species notations for fluids to be uppercase, e.g., `"H2"` rather than `"h2"`
+- Moved `FuelProperties` from `phys._fuel_props.py` to `phys._therm.py` and removed `phys._fuel_props.py`
+- Fixed bug in `Flame.plot_temps` so it returns the figure or filepath
+- Moved calculation of LFL and UFL and limit checks on mole fraction contour plot from `phys._plots.plot_contour` to `Jet.plot_moleFracContour`
+- Moved test for limt checks on mole fraction contour plot from `test_plots.py` to `test_jets.py`
+- Fixed bug in unconfined overpressure models so that if overpressure origin is at the orifice, it will actually be at the orifice location rather than (0, 0, 0)
+- Fixed bug in Jallais unconfined overpressure model to make flame speed bins inclusive of mass flow rate cutoff values
+- Updated `setUp` method of tests to use `setUpClass` `classmethod` or directly assign attributes to improve execution speed of tests
+- Changed `hyram.validation.test_heatflux` methods to improve speed and correct the setup for the `Mogi_2005` validation comparison
+- Moved input checks for QRA UQ from `hyram.qra.uncertainty` to new `hyram.qra.uq.input_checks` module
+- Moved QRA UQ code from `hyram.qra.uncertainty` to new `hyram.qra.uq` module
+- Moved `default_leak_sizes` from `hyram.qra.fault_tree.component` to `hyram.qra.defaults`
+- Moved default component leak frequency distributions (with parameters mu and sigma) to `hyram.qra.uq.defaults` and added associated scalar default component leak frequencies in `hyram.qra.defaults.component_leak_frequencies`
+- Moved Physics API module (`hyram.phys.api`) to the GUI
+- Default integration of `hyram.phys.Flame` now extends to twice the visible flame length instead of stopping at the visible flame length
+- Updated `hyram.phys.Flame.plot_temps` to have smarter default zoom limits and include a line representing the flame centerline out to the visible flame length
+
+### Removed
+- Removed `'positions'` as an output from `hyram.qra.analysis.conduct_analysis` as this was just a transposed copy of the input `locations`
+- Removed end-state "keys" as an output from `hyram.qra.analysis.conduct_analysis` as this is no longer used by the GUI
+- Removed `'position_qrads'`, `'position_overps'`, and `'position_impulses'` QRA `results` outputs, and instead outputs these as part of the `result['leak_results']` dictionaries as these outputs are specific to leak size and outcome type
+- Removed subclasses for `UncertaintyCharacterization` from `hyram.qra.uq.distributions` to simplify the module
+- Removed unused class methods for `DeterministicCharacterization` and converted the class to a dataclass
+- Removed "TOTAL" end state result dictionary from `hyram.qra.consequence.generate_event_results`
+
+
 ## [6.1] - 2025-09-11
 
 ### Changed
@@ -16,6 +84,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Undo/redo and data importing no longer overwrite custom QRA component counts
 - The release pressure type (gauge or absolute) is now correctly used in analysis calls
 - Updated python version requirements to allow 3.13
+- Extended visualization of contour plots (mole fraction, mass fraction, and velocity) within `Jet` so that they extend all the way to the release point instead of skipping the engineering zones as they previously did
 
 
 ## [6.0] - 2025-04-29
@@ -51,6 +120,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated default overpressure contour levels to match SAND2023-12548
 - Updated integrator for blowdown function from scipy.integrate.ode to scipy.integrate.solve_ivp to improve time-step handling and improve calculation speed
 - Updated blowdown validation test limits for new integrator; some error metric worsened slightly due to different time-steps, but overall fit metrics generally improved
+- Updated integrator for layer model from scipy.integrate.ode to scipy.integrate.solve_ivp
+- Updated accumulation overpressure validation test limits for new integrator; some error metric worsened slightly
 - Changed fluid phase (`rel_phase`) input to QRA `conduct_analysis` function to be optional; by default, the value is `None` and a user must specify the fluid temperature and pressure
 - Added default values of 0.03 (3%) for the TNT equivalence factor and 0.35 for the BST Mach flame speed for the QRA `conduct_analysis` function to better align with the GUI and physics mode
 - Updated calculation of x, y distance to mole fraction contour to use contourpy instead of generating a contour plot

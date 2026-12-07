@@ -1,5 +1,5 @@
 /*
- * Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+ * Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
  * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
  * You should have received a copy of the GNU General Public License along with HyRAM+.
@@ -13,108 +13,75 @@ import QtQuick.Window
 import QtQuick.Controls.Material 2.12
 
 import "../hygu/ui/utils.js" as Utils
-import "../hygu/ui/components"
-import "../hygu/ui/components/buttons"
-import "../hygu/ui/parameters"
-import "../hygu/ui/pages"
+import hygu.ui
+import hygu.ui.components
+import hygu.ui.components.buttons
+import hygu.ui.parameters
+import hygu.ui.pages
 import "components"
 import "physics"
 
 
 ApplicationWindow {
     id: main
-    width: 1366
-    height: 768
+    // Cap the virtual-desktop dimensions to keep the window on one typical monitor.
+    width: Math.min(1800, Screen.desktopAvailableWidth * 0.9)
+    height: Math.min(1150, Screen.desktopAvailableHeight * 0.9)
 
-    minimumWidth: 1024
-    minimumHeight: 700
+    // Result pages need 1130 px sections without horizontal scrolling.
+    minimumWidth: 1200
+    minimumHeight: 800
 
     visible: true
     title: "Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+)"
 
     // ===========================
     // ==== Global Properties ====
-    property bool isWindows: Qt.platform.os === "windows";
+    // Both hygu and HyRAM's own QML read the Globals.qml token singleton directly.
+    // HyRAM-wide token overrides are applied in Component.onCompleted below.
+    property bool isWindows: Globals.isWindows;
     property bool isDebug: app_form.is_debug_mode;
 
     property string appDir: Qt.resolvedUrl("../");
 
     Material.theme: Material.Light
+    // The window's own ground. Without this it stays Material's surface color, and the
+    // section wrappers -- which paint themselves formBgColor to disappear into the page --
+    // would show as faint boxes against it.
+    Material.background: Globals.formBgColor
+    // Text that Qt's own controls paint -- a checkbox label, a menu entry -- comes from
+    // Material.foreground, which is black. Point it at the body ink like everything else.
+    Material.foreground: Globals.color_primary
     Material.primary: Material.Teal
-    Material.accent: Material.Blue
+    Material.accent: Globals.color_accent
 
-    property string color_primary: "#020202"
-    property string color_success: Material.color(Material.Green)
-    property string color_info: Material.color(Material.Blue)
-    property string color_progress: Material.color(Material.Orange)
-    property string color_danger: Material.color(Material.Red)
-    property string color_danger_bg: Material.color(Material.Red, Material.Shade100)
-    property string color_warning: "lightyellow"
-    property string color_disabled: Material.color(Material.Grey, Material.Shade700)
+    // HyRAM-only state and tokens
     property string oldSampleType: ""
     property int oldNumEpi: -1
     property int oldNumAle: -1
-
-    // Panel colors
-    property color formBgColor: "#FFFBFE";
-    property color btnColorDefault: Material.color(Material.Grey, Material.Shade200);
-    property color sideMenuColor: "#EBF4F4";
-
-    property string color_text_info: "black"
-    property string color_text_warning: "darkgoldenrod"
-    property string color_text_danger: "white"
-
-    property var color_levels: [color_danger, color_primary, color_info, color_warning]
-    property var color_text_levels: [color_text_danger, color_text_info, color_text_info, color_text_warning]
-
-    property int scrollBtnHeight: 40
-
-    // Platform-specific properties adjusted via onComplete below
-    // default windows font point size is 9; mac is 13
-    property int labelFontSize: 13;
-    property int inputTopLabelFontSize: 11;
-    property int contentFontSize: 13;
-    property int header1FontSize: 16;
-    property int lgBtnBottomPadding: 4;
-    // property int btnBottomPadding: 0;
-    property int headerTopPadding: 12;
-    property int paramLabelWidth: 145;
-    property int defaultInputW: 120;
-    property int defaultSelectorW: 130;
-
+    property int qraFormImageH: 170
     property double fadeVal: 0.3;
-
-    property color headerColor: "#919191"
 
     property string activeFormId: "state";
     property string stateFormId: "state";
-    property string qraFormId: "qra";
     property string plumeFormId: "plume";
     property string flameFormId: "flame";
     property string accumFormId: "accum";
     property string uoFormId: "uo";
+    property string poolingFormId: "pooling";
+
+    property string qraFormId: "qra";
+    property string qraUqFormId: "qraUq";
 
     property string densityFormId: "density";
     property string tankMassFormId: "tank";
     property string massFlowFormId: "mass";
 
-    property font paramFont: Qt.font({
-        bold: false,
-        italic: false,
-        pixelSize: 14,
-    });
-    property font paramFontBold: Qt.font({
-        bold: true,
-        italic: false,
-        pixelSize: 14,
-    });
-
-
     property FormPage activeForm;
 
     function refreshAlerts(msg, level)
     {
-        let excluded = [qraFormId, accumFormId, densityFormId, tankMassFormId, massFlowFormId];
+        let excluded = [qraFormId, qraUqFormId, accumFormId, densityFormId, tankMassFormId, massFlowFormId, poolingFormId];
         // skip forms that handle their own alerts
         if (excluded.includes(activeFormId))
         {
@@ -141,32 +108,24 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        // HyRAM-wide overrides of hygu tokens (the supported mechanism; see Globals.qml):
+        // HyRAM's param labels and distribution selector names run longer than HELPR's.
+        // Control heights are deliberately NOT overridden — hygu's controlHeight keeps
+        // inputs, selectors and buttons the same height.
+        Globals.paramLabelWidth = 145;
+        Globals.distributionInputW = 135;
+
+        // HyRAM's accent, sampled from the deepest blue of the banner logo and darkened
+        // until white text sits on it legibly (4.97:1). See the Theme notes in Globals.
+        Globals.color_accent = "#00799e";
+        Globals.color_accent_hover = "#005e7a";
+        Globals.color_accent_tint = "#d1f0fa";
+
         refreshForm();
 
-        // make platform-specific adjustments
-        if (isWindows)
+        if (Globals.isMac)
         {
-            labelFontSize = 10;
-            inputTopLabelFontSize = 9;
-            contentFontSize = 10;
-        }
-        else
-        {
-            labelFontSize = 13;
-            inputTopLabelFontSize = 11;
-            contentFontSize = 12;
-            lgBtnBottomPadding = 2;
-            header1FontSize = 20;
-            headerTopPadding = 16;
-        }
-
-        if (isDebug)
-        {
-            ;
-        }
-        else
-        {
-            mainMenu.removeMenu(devMenu);
+            macMenuLoader.setSource("MacMenuBar.qml", {"appWindow": main});
         }
 
         changeForm(activeFormId);
@@ -178,9 +137,41 @@ ApplicationWindow {
         shutdownPopup.open();
     }
 
+    function openAbout()
+    {
+        aboutPopup.open();
+    }
+
+    function openFileDialog()
+    {
+        loadFileDialog.open();
+    }
+
+    function saveFile()
+    {
+        if (app_form.save_file_exists)
+        {
+            app_form.save_file();
+        }
+        else
+        {
+            saveFileDialog.open();
+        }
+    }
+
+    function openSaveFileDialog()
+    {
+        saveFileDialog.open();
+    }
+
+    function openSettings()
+    {
+        settingsPage.open();
+    }
+
     function refreshForm()
     {
-        if (formLoader.status === Loader.Ready)
+        if (formLoader.item)
         {
             formLoader.item.refreshForm();
         }
@@ -196,7 +187,7 @@ ApplicationWindow {
         if (fuel_mix_c.value === 'h2')
         {
             fuelDisp.text = showPhase ? "Hydrogen (" + phaseDisp + ")" : "Hydrogen";
-            fuelDisp.color = Material.color(Material.Blue, Material.Shade400);
+            fuelDisp.color = Globals.color_accent;
         }
         else if (fuel_mix_c.value === 'ch4')
         {
@@ -206,7 +197,7 @@ ApplicationWindow {
         else if (fuel_mix_c.value === 'c3h8')
         {
             fuelDisp.text = showPhase ? "Propane (" + phaseDisp + ")" : "Propane";
-            fuelDisp.color = Material.color(Material.Green, Material.Shade400);
+            fuelDisp.color = Globals.color_success;
         }
         else if (['nist1', 'nist2', 'rg2', 'gu1', 'gu2'].indexOf(fuel_mix_c.value) >= 0)
         {
@@ -229,73 +220,66 @@ ApplicationWindow {
 
     function changeForm(formId, subFormId)
     {
-        const formBtns = [stateFormBtn, qraFormBtn, plumeFormBtn, accumFormBtn, flameFormBtn, uoFormBtn, densityFormBtn,
-                            tankMassFormBtn, massFlowFormBtn];
-
         activeFormId = formId;
-
-        qraFormBtn.implicitHeight = 70;
-        qraSubFormBtn1.implicitHeight = 0;
-        qraSubFormBtn2.implicitHeight = 0;
-        qraSubFormBtn3.implicitHeight = 0;
-
-        formBtns.forEach((btn) => {btn.bgColor = sideMenuColor; });
 
         if (formId === plumeFormId)
         {
-            plumeFormBtn.bgColor = formBgColor;
             formLoader.source = "physics/PlumeForm.qml";
         }
         else if (formId === flameFormId)
         {
-            flameFormBtn.bgColor = formBgColor;
             formLoader.source = "physics/FlameForm.qml";
         }
         else if (formId === accumFormId)
         {
-            accumFormBtn.bgColor = formBgColor;
             formLoader.source = "physics/AccumForm.qml";
         }
         else if (formId === uoFormId)
         {
-            uoFormBtn.bgColor = formBgColor;
             formLoader.source = "physics/UnconfOverpForm.qml";
+        }
+        else if (formId === poolingFormId)
+        {
+            formLoader.source = "physics/PoolingForm.qml";
         }
         else if (formId === densityFormId)
         {
-            densityFormBtn.bgColor = formBgColor;
             formLoader.source = "physics/DensityForm.qml";
         }
         else if (formId === tankMassFormId)
         {
-            tankMassFormBtn.bgColor = formBgColor;
             formLoader.source = "physics/TankMassForm.qml";
         }
         else if (formId === massFlowFormId)
         {
-            massFlowFormBtn.bgColor = formBgColor;
             formLoader.source = "physics/MassFlowForm.qml";
         }
 
         else if (formId === qraFormId)
         {
-            qraSubFormBtn1.implicitHeight = 24;
-            qraSubFormBtn2.implicitHeight = 24;
-            qraSubFormBtn3.implicitHeight = 24;
-            qraFormBtn.implicitHeight = 50;
-            qraFormBtn.bgColor = formBgColor;
             formLoader.source = "QraForm.qml";
 
-            if (formLoader.status === Loader.Ready)
+            if (formLoader.item)
             {
                 if (subFormId === 2) formLoader.item.scrollToSection2();
                 else if (subFormId === 3) formLoader.item.scrollToSection3();
                 else formLoader.item.scrollToSection1();
             }
         }
+        else if (formId === qraUqFormId)
+        {
+            formLoader.source = "QraUqForm.qml";
+
+            if (formLoader.item)
+            {
+                if (subFormId === 0) formLoader.item.scrollToSampling();
+                else if (subFormId === 2) formLoader.item.scrollToSection2();
+                else if (subFormId === 3) formLoader.item.scrollToSection3();
+                else formLoader.item.scrollToSection1();
+            }
+        }
         else
         {
-            stateFormBtn.bgColor = formBgColor;
             formLoader.source = "StateForm.qml";
         }
         activeForm = formLoader.item;
@@ -325,11 +309,11 @@ ApplicationWindow {
     }
 
     function expo(x, f) {
-        return Number.parseFloat(x).toExponential(f);
+        return Utils.localize(Number.parseFloat(x).toExponential(f));
     }
 
 
-    MessagePopupSmall {
+    MessageDialog {
         id: shutdownPopup
         allowClose: false
         isCentered: true
@@ -337,53 +321,6 @@ ApplicationWindow {
         content: "Please wait while HyRAM+ shuts down..."
         onOpened: app_form.shutdown()
     }
-
-    Popup {
-        id: alertPopup
-        x: 80
-        y: parent.height - 50 - 10
-//        width: alertText.width + alertIcon.width
-        width: alertContents.width
-        height: 50
-        modal: false
-        dim: false
-        closePolicy: Popup.NoAutoClose
-        padding: 0
-
-        Rectangle {
-            id: alertRect
-            anchors.fill: parent
-            color: color_warning
-            radius: 5
-
-            Row {
-                id: alertContents
-                spacing: 5
-                anchors.verticalCenter: parent.verticalCenter
-                leftPadding: 8
-
-                AppIcon {
-                    id: alertIcon
-                    source: 'circle-exclamation-solid'
-                    iconColor: color_text_warning
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-                TextEdit {
-                    id: alertText
-                    text: "Test alert NOTIFICATION lorem ipsum"
-                    rightPadding: 10
-                    color: color_text_warning
-                    readOnly: true
-                    selectByMouse: true
-                    font.pointSize: 12
-                    font.bold: true
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-            }
-        }
-    }
-
-
 
     // ======================
     // ==== File Dialogs ====
@@ -415,29 +352,45 @@ ApplicationWindow {
 
     // =======================
     // ==== RESULTS Popup ====
-    Popup {
+    AnalysisStatusPopup {
+        id: analysisStatusPopup
+        objectName: "analysisStatusPopup"
+    }
+
+    ModalCard {
         id: resultContainer
-        x: parent.width * 0.02
-        y: parent.height * 0.02
-        width: parent.width * 0.92
+        objectName: "resultContainer"
+        showClose: false  // the result page carries its own close button
+        width: parent.width * 0.94
         height: parent.height * 0.96
-        modal: true
-        focus: true
 
         Loader {
             id: resultPageLoader
             anchors.fill: parent
 
-           onStatusChanged: {
-               // if (resultPageLoader.status === Loader.Ready)
-               // {
-               //     resultPageLoader.item.updateContent();
-               //     resultContainer.open();
-               // }
-           }
+            // Open the card only after its asynchronously loaded page exists.
+            asynchronous: true
+
+            onStatusChanged: {
+                if (resultPageLoader.status === Loader.Ready)
+                {
+                    resultPageLoader.item.updateContent();
+                    resultContainer.open();
+                }
+                else if (resultPageLoader.status === Loader.Error)
+                {
+                    app_form.do_log("Failed to load result page: " + resultPageLoader.source);
+                }
+            }
         }
 
         function show(resultForm, qIndex) {
+            if (!resultForm.finished || resultForm.has_error || resultForm.canceled)
+            {
+                analysisStatusPopup.show(resultForm, qIndex);
+                return;
+            }
+
             let analysisType = resultForm.analysis_type;
 
             if (analysisType === 'plume')
@@ -456,33 +409,32 @@ ApplicationWindow {
             {
                 resultPageLoader.setSource("physics/UnconfOverpResultPage.qml", {"qIndex": qIndex, "pyform": resultForm});
             }
+            else if (analysisType === 'pooling')
+            {
+                resultPageLoader.setSource("physics/PoolingResultPage.qml", {"qIndex": qIndex, "pyform": resultForm});
+            }
             else if (analysisType === 'qra')
             {
                 resultPageLoader.setSource("QraResultPage.qml", {"qIndex": qIndex, "pyform": resultForm});
             }
-
-            if (resultPageLoader.status === Loader.Ready)
+            else if (analysisType === 'uq_qra')
             {
-                resultPageLoader.item.updateContent();
-                resultContainer.open();
+                resultPageLoader.setSource("QraUqResultPage.qml", {"qIndex": qIndex, "pyform": resultForm});
             }
-            else if (resultPageLoader.status === Loader.Error)
+            else
             {
-                app_form.do_log("Loader error:");
-                var msg = resultPageLoader.sourceComponent.errorString();
-                app_form.do_log(msg);
-
+                // Fall back for analysis types without a dedicated result page.
+                resultPageLoader.setSource("AnalysisStatusPage.qml", {"qIndex": qIndex, "pyform": resultForm});
             }
 
-            // resultPageLoader.item.updateContent();
-            // resultContainer.open();
         }
     }
 
     AboutPage {
         id: aboutPopup
+        objectName: "aboutHyRAMDialog"
         logoSrc: "assets/logo/banner_slim_lg.jpg"
-        title: "About HyRAM+"
+        heading: "About HyRAM+"
         urlDescrip: '<html><style type="text/css"></style><a href="https://hyram.sandia.gov">HyRAM+ Website</a></html>'
         url: "https://hyram.sandia.gov"
         height: parent.height * 0.9
@@ -509,117 +461,120 @@ ApplicationWindow {
                 anchors.fill: parent
                 spacing: 0
 
-                // Main menu
-                MenuBar {
-                    id: mainMenu
+                // Keep the toolbar outside MenuBar because macOS promotes menus to the
+                // native system bar.
+                Item {
+                    id: headerStrip
                     Layout.fillWidth: true
+                    Layout.preferredHeight: Globals.headerBarHeight
 
-                    background: Rectangle {
-                        anchors.fill: parent
-                        color: "white"
-                    }
+                    HeaderBar { anchors.fill: parent }
 
-                     Connections {}
+                    Loader { id: macMenuLoader }
 
-                     Menu {
-                         title: "File"
-                         Action {
-                             text: "New..."
-                             onTriggered: app_form.load_new_form()
-                         }
-                         Action {
-                             text: "Open..."
-                             onTriggered: loadFileDialog.open()
-                         }
-                         Action {
-                             text: "Save"
-                             onTriggered: {
-                                 if (app_form.save_file_exists)
-                                 {
-                                     app_form.save_file();
+                    Loader {
+                        id: windowMenuLoader
+                        active: !Globals.isMac
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: item ? item.implicitWidth : 0
+
+                        sourceComponent: MenuBar {
+                            id: mainMenu
+                            objectName: "mainMenu"
+                            anchors.fill: parent
+                            background: null
+
+                            Component.onCompleted: {
+                                if (!isDebug) removeMenu(devMenu);
+                            }
+
+                             Menu {
+                                 id: fileMenu
+                                 objectName: "fileMenu"
+                                 title: "File"
+                                 Action {
+                                     text: "New..."
+                                     onTriggered: app_form.load_new_form()
                                  }
-                                 else
-                                 {
-                                     saveFileDialog.open();  // no existing save-file
+                                 Action {
+                                     text: "Open..."
+                                     onTriggered: main.openFileDialog()
+                                 }
+                                 Action {
+                                     text: "Save"
+                                     onTriggered: main.saveFile()
+                                 }
+
+                                 Action {
+                                     text: "Save As..."
+                                     onTriggered: main.openSaveFileDialog()
+                                 }
+                                 MenuSeparator { }
+
+                                 Action {
+                                     text: "Open Settings"
+                                     icon.source: '../hygu/resources/icons/gear-solid.svg'
+                                     onTriggered: main.openSettings()
+                                 }
+                                 Action {
+                                     text: "Open Data Directory"
+                                     icon.source: '../hygu/resources/icons/folder-open-solid.svg'
+                                     onTriggered: app_form.open_data_directory()
+                                 }
+
+                                 MenuSeparator { }
+                                 Action {
+                                     text: "Quit"
+                                     onTriggered: doShutdown()
                                  }
                              }
-                         }
-
-                         Action {
-                             text: "Save As..."
-                             onTriggered: saveFileDialog.open()
-                         }
-                         MenuSeparator { }
-
-                         Action {
-                             text: "Open Settings"
-                             icon.source: '../hygu/resources/icons/gear-solid.svg'
-                             onTriggered:  settingsPage.open();
-                         }
-                         Action {
-                             text: "Open Data Directory"
-                             icon.source: '../hygu/resources/icons/folder-open-solid.svg'
-                             onTriggered: app_form.open_data_directory()
-                         }
-
-                         MenuSeparator { }
-                         Action {
-                             text: "Quit"
-                             onTriggered: doShutdown()
-                         }
-                     }
-                     // Menu {
-                     //     title: "Demo"
-                     //     Action {
-                     //         text: "Load Demo 1"
-                     //         onTriggered: app_form.load_demo1()
-                     //     }
-                     //     Action {
-                     //         text: "Load Demo 2"
-                     //         onTriggered: app_form.load_demo2()
-                     //     }
-                     // }
-                    Menu {
-                        title: "Help"
-                        Action {
-                            text: "&About"
-                            onTriggered: aboutPopup.open()
+                            Menu {
+                                id: helpMenu
+                                objectName: "helpMenu"
+                                title: "Help"
+                                Action {
+                                    objectName: "documentationAction"
+                                    text: "Documentation ↗"
+                                    onTriggered: Qt.openUrlExternally(app_form.documentation_url)
+                                }
+                                Action {
+                                    objectName: "aboutHyRAMAction"
+                                    text: "About HyRAM+"
+                                    onTriggered: main.openAbout()
+                                }
+                            }
+                             Menu {
+                                 id: devMenu
+                                 title: "Dev"
+                                 Action {
+                                     text: "Print state"
+                                     onTriggered: app_form.print_state()
+                                 }
+                                 Action {
+                                     text: "Print history"
+                                     onTriggered: app_form.print_history()
+                                 }
+                             }
                         }
                     }
-                     Menu {
-                         id: devMenu
-                         title: "Dev"
-                         Action {
-                             text: "Print state"
-                             onTriggered: app_form.print_state()
-                         }
-                         Action {
-                             text: "Print history"
-                             onTriggered: app_form.print_history()
-                         }
-                     }
-
 
                     RowLayout {
                         id: buttonBar
-                        parent: mainMenu
-                        height: 40
+                        height: Globals.headerBarHeight
                         anchors.top: parent.top
-                        anchors.left: parent.left
+                        // Windows menu titles take space in the toolbar; macOS titles
+                        // live in the system bar and the loader has zero width.
+                        anchors.left: windowMenuLoader.right
                         anchors.right: parent.right
-                        anchors.leftMargin: 156
-                        // anchors.fill: parent
+                        anchors.leftMargin: Globals.headerBarGap
+                        anchors.rightMargin: Globals.headerBarPadding
                         spacing: 4
-
-                        Item {
-                            height: 32
-                            Layout.preferredWidth: 42
-                        }
 
                         IconButton {
                             id: openSettingsBtn
-                            Layout.preferredWidth: 40
-                            Layout.preferredHeight: 36
+                            tabStop: false  // toolbar chrome
                             img: 'gear-solid'
                             tooltip: "View HyRAM+ settings"
                             onClicked: {
@@ -628,10 +583,9 @@ ApplicationWindow {
                         }
 
                          IconButton {
-                             Layout.preferredWidth: 40
-                             Layout.preferredHeight: 36
                              id: topSaveBtn
-                             img: 'save-solid'
+                             tabStop: false  // toolbar chrome
+                             img: 'floppy-disk-solid'
                              tooltip: "Save changes"
                              onClicked: {
                                  if (app_form.save_file_exists)
@@ -647,9 +601,8 @@ ApplicationWindow {
                          }
 
                          IconButton {
-                             Layout.preferredWidth: 40
-                             Layout.preferredHeight: 36
                              id: undoBtn
+                             tabStop: false  // toolbar chrome
                              img: 'rotate-left-solid'
                              tooltip: "Undo last change"
                              onClicked: app_form.undo()
@@ -657,9 +610,8 @@ ApplicationWindow {
                          }
 
                          IconButton {
-                             Layout.preferredWidth: 40
-                             Layout.preferredHeight: 36
                              id: redoBtn
+                             tabStop: false  // toolbar chrome
                              img: 'rotate-right-solid'
                              tooltip: "Revert last undo"
                              onClicked: app_form.redo()
@@ -672,8 +624,9 @@ ApplicationWindow {
                         }
 
                         Text {
+                            color: Globals.color_primary
                             height: 32
-                            font.pointSize: 13
+                            font.pixelSize: Globals.labelFontSize
                             font.bold: true
                             text: "Active fuel: "
                             horizontalAlignment: Text.AlignRight
@@ -681,10 +634,10 @@ ApplicationWindow {
 
                         Text {
                             id: fuelDisp
+                            color: Globals.color_primary
                             height: 32
-                            Layout.rightMargin: 20
                             // Layout.preferredWidth:
-                            font.pointSize: 13
+                            font.pixelSize: Globals.labelFontSize
                             font.bold: true
                             horizontalAlignment: Text.AlignRight
                         }
@@ -699,106 +652,191 @@ ApplicationWindow {
                     // Side menu
                     Rectangle {
                         id: sideMenuRect
-                        color: sideMenuColor
+                        color: Globals.sideMenuColor
                         Layout.preferredWidth: 170
                         Layout.fillHeight: true
+
+                        // The nav is taller than the window at small sizes, so it scrolls
+                        // rather than clipping its last item.
+                        Flickable {
+                        id: sideMenuFlick
+                        anchors.fill: parent
+                        clip: true
+                        contentWidth: width
+                        contentHeight: sideMenuLayout.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
                         ColumnLayout {
                             id: sideMenuLayout
                             spacing: 0
-                            anchors.fill: sideMenuRect
+                            width: sideMenuFlick.width
 
-                            SideMenuTextButton {
+                            SideMenuButton {
                                 id: stateFormBtn
+                                tooltip: "Fuel, ambient and release conditions shared by every analysis"
+                                active: activeFormId === stateFormId
                                 btnText: "Shared State"
                                 img: "gauge-solid"
                                 onClicked: { changeForm(stateFormId); }
                             }
 
-                            SideMenuTextButton {
+                            // QRA FORM LINKS
+                            SideMenuButton {
                                 id: qraFormBtn
+                                tooltip: "Quantitative risk assessment of a hydrogen fueling system"
+                                active: activeFormId === qraFormId
                                 btnText: "QRA"
                                 Layout.topMargin: 0
                                 Layout.bottomMargin: 0
                                 img: "person-solid"
                                 onClicked: { changeForm(qraFormId, 1); }
-                                Behavior on implicitHeight { NumberAnimation { duration: 200; }}
                             }
-                            SideMenuSmallTextButton {
+                            SideMenuButton {
                                 id: qraSubFormBtn1
+                                tooltip: "System components, piping, occupants and refueling demands"
+                                expanded: activeFormId === qraFormId
+                                compact: true
                                 btnText: "System Description"
                                 // img: "circle-regular"
                                 img: "building-user-solid"
-                                implicitHeight: 0
                                 onClicked: { changeForm(qraFormId, 1); }
-                                Behavior on implicitHeight { NumberAnimation { duration: 200; }}
-                                visible: implicitHeight > 1;
                             }
-                            SideMenuSmallTextButton {
+                            SideMenuButton {
                                 id: qraSubFormBtn2
-                                btnText: "Frequencies / Prob..."
+                                tooltip: "Leak frequencies, fault trees and outcome probabilities"
+                                expanded: activeFormId === qraFormId
+                                compact: true
+                                btnText: "Frequencies / Probabilities"
                                 img: "scroll-solid"
-                                implicitHeight: 0
                                 onClicked: { changeForm(qraFormId, 2); }
-                                Behavior on implicitHeight { NumberAnimation { duration: 200; }}
-                                visible: implicitHeight > 1;
                             }
-                            SideMenuSmallTextButton {
+                            SideMenuButton {
                                 id: qraSubFormBtn3
+                                tooltip: "Physical consequence and harm model options"
+                                expanded: activeFormId === qraFormId
+                                compact: true
                                 btnText: "Consequence Models"
                                 img: "fire-solid"
-                                implicitHeight: 0
                                 onClicked: { changeForm(qraFormId, 3); }
-                                Behavior on implicitHeight { NumberAnimation { duration: 200; }}
-                                visible: implicitHeight > 1;
-                                bottomInset: -10
                             }
 
-                            SideMenuTextButton {
+                            // UQ QRA FORM LINKS
+                            SideMenuButton {
+                                id: qraUqFormBtn
+                                tooltip: "Quantitative risk assessment with uncertainty quantification"
+                                active: activeFormId === qraUqFormId
+                                btnText: "QRA (UQ)"
+                                Layout.topMargin: 0
+                                Layout.bottomMargin: 0
+                                img: "chart-simple-solid"
+                                onClicked: { changeForm(qraUqFormId, 0); }
+                            }
+                            SideMenuButton {
+                                objectName: "uqSamplingNavigation"
+                                tooltip: "Sampling method, sample count, and random seed"
+                                expanded: activeFormId === qraUqFormId
+                                compact: true
+                                btnText: "Sampling"
+                                img: "dice-solid"
+                                onClicked: { changeForm(qraUqFormId, 0); }
+                            }
+                            SideMenuButton {
+                                id: qraUqSubFormBtn1
+                                tooltip: "System components, piping, occupants and refueling demands"
+                                expanded: activeFormId === qraUqFormId
+                                compact: true
+                                btnText: "System Description"
+                                // img: "circle-regular"
+                                img: "building-user-solid"
+                                onClicked: { changeForm(qraUqFormId, 1); }
+                            }
+                            SideMenuButton {
+                                id: qraUqSubFormBtn2
+                                tooltip: "Leak frequencies, fault trees and outcome probabilities"
+                                expanded: activeFormId === qraUqFormId
+                                compact: true
+                                btnText: "Frequencies / Probabilities"
+                                img: "scroll-solid"
+                                onClicked: { changeForm(qraUqFormId, 2); }
+                            }
+                            SideMenuButton {
+                                id: qraUqSubFormBtn3
+                                tooltip: "Physical consequence and harm model options"
+                                expanded: activeFormId === qraUqFormId
+                                compact: true
+                                btnText: "Consequence Models"
+                                img: "fire-solid"
+                                onClicked: { changeForm(qraUqFormId, 3); }
+                            }
+
+                            SideMenuButton {
                                 id: plumeFormBtn
+                                tooltip: "Concentration field of an unignited jet release"
+                                active: activeFormId === plumeFormId
                                 btnText: "Plume Dispersion"
                                 img: "wind-solid"
                                 onClicked: { changeForm(plumeFormId); }
                             }
-                            SideMenuTextButton {
+                            SideMenuButton {
                                 id: accumFormBtn
+                                tooltip: "Fuel accumulation and overpressure in an enclosure"
+                                active: activeFormId === accumFormId
                                 btnText: "Accumulation"
                                 img: "warehouse-solid"
                                 onClicked: { changeForm(accumFormId); }
                             }
-                            SideMenuTextButton {
+                            SideMenuButton {
                                 id: flameFormBtn
+                                tooltip: "Temperature and radiative heat flux of an ignited jet"
+                                active: activeFormId === flameFormId
                                 btnText: "Jet Flame"
                                 img: "fire-solid"
                                 onClicked: { changeForm(flameFormId); }
                             }
-                            SideMenuTextButton {
+                            SideMenuButton {
                                 id: uoFormBtn
+                                tooltip: "Overpressure and impulse from an unconfined deflagration"
+                                active: activeFormId === uoFormId
                                 btnText: "Unconfined Overpressure"
                                 img: "explosion-solid"
                                 onClicked: { changeForm(uoFormId); }
                             }
+                            SideMenuButton {
+                                id: poolingFormBtn
+                                tooltip: "Pool size from a cryogenic liquid spill"
+                                active: activeFormId === poolingFormId
+                                btnText: "Cryogenic Pooling"
+                                img: "droplet-solid"
+                                onClicked: { changeForm(poolingFormId); }
+                            }
 
-                            SideMenuTextButton {
+                            SideMenuButton {
                                 id: densityFormBtn
+                                tooltip: "Convert between density, temperature and pressure"
+                                active: activeFormId === densityFormId
                                 btnText: "Density Calculations"
                                 img: "gauge-high-solid"
                                 onClicked: { changeForm(densityFormId); }
                             }
-                            SideMenuTextButton {
+                            SideMenuButton {
                                 id: tankMassFormBtn
+                                tooltip: "Fuel mass in a tank at given conditions"
+                                active: activeFormId === tankMassFormId
                                 btnText: "Tank Mass Calculations"
                                 img: "fill-solid"
                                 onClicked: { changeForm(tankMassFormId); }
                             }
-                            SideMenuTextButton {
+                            SideMenuButton {
                                 id: massFlowFormBtn
+                                tooltip: "Mass flow rate (and blowdown time) through an orifice"
+                                active: activeFormId === massFlowFormId
                                 btnText: "Mass Flow Rate"
                                 img: "arrow-up-from-ground-water-solid"
                                 onClicked: { changeForm(massFlowFormId); }
                             }
-                            Item { height: 100 }
-                            Item { Layout.fillHeight: true}
+                            Item { Layout.preferredHeight: 12 }
+                        }
 
 //                            Rectangle {
 //                                color: "blue"
@@ -826,24 +864,23 @@ ApplicationWindow {
 
         // ========================================
         // ==== RIGHT SECTION (ANALYSIS QUEUE) ====
-        Pane {
+        CollapsiblePanel {
             id: resultQueuePane
-            Layout.preferredWidth: 320
-            Layout.fillHeight: true
-            spacing: 2
-            topPadding: 2
-            leftPadding: 0
-            bottomPadding: 0
-            rightPadding: 4
+            expanded: true
+            expandedWidth: 320
+            title: "Analyses"
+            collapseTip: "Hide the analysis queue"
+            expandTip: "Show the analysis queue"
 
             Image {
                 id: queueHeaderImage
                 source: "../assets/logo/icon_banner.jpg"
-                width: 320
+                width: parent.width
                 fillMode: Image.PreserveAspectFit
             }
 
-            FormSectionHeader {
+            SectionHeader {
+                level: 1
                 id: queueHeaderId
                 title: "Analyses"
                 anchors.top: queueHeaderImage.bottom
@@ -851,20 +888,22 @@ ApplicationWindow {
                 bottomPadding: 2
                 titleRef.bottomPadding: 2
                 titleRef.font.italic: true
-                rectRef.color: Material.color(Material.Grey)
+                rectRef.color: Globals.color_border
                 rectRef.height: 1
                 titleRef.horizontalAlignment: Text.AlignHCenter
                 titleRef.width: parent.width
-                fontSize: 17
             }
 
             ListView {
                 id: queueListView
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 320
+                width: parent.width
                 anchors.top: queueHeaderId.bottom
                 anchors.topMargin: 2
                 height: parent.height - queueHeaderImage.height - queueHeaderId.height - 4
+
+                // Reveal the queue when an analysis is added so results are not hidden.
+                onCountChanged: if (count > 0) resultQueuePane.expanded = true
                 ScrollBar.vertical: ScrollBar { id: vbar; }
 
                 boundsBehavior: Flickable.StopAtBounds
@@ -970,7 +1009,7 @@ ApplicationWindow {
         }
 
         delegate:  Rectangle {
-            color: Material.color(Material.Blue, Material.Shade100)
+            color: Globals.color_accent_tint
             // width: messagesView.width
             width: msgLabel.width
             anchors.right: parent?.right
@@ -989,11 +1028,11 @@ ApplicationWindow {
                 leftPadding: 5
                 rightPadding: 5
                 horizontalAlignment: Text.AlignRight
-                font.pointSize: contentFontSize
+                font.pixelSize: Globals.contentFontSize
                 font.weight: 500
                 font.italic: true
                 text: msg
-                color: "#333333"
+                color: Globals.color_text_secondary
             }
 
             MouseArea {

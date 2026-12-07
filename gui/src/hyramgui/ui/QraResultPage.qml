@@ -1,4 +1,4 @@
-/* Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+/* Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
  * Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
  * You should have received a copy of the GNU General Public License along with HyRAM+.
@@ -14,36 +14,58 @@ import QtQuick.Controls.Material
 import Qt.labs.qmlmodels
 
 import "../hygu/ui/utils.js" as Utils
-import "../hygu/ui/components"
-import "../hygu/ui/components/buttons"
-import "../hygu/ui/pages"
-// import "components"
+import hygu.ui
+import hygu.ui.components
+import hygu.ui.components.buttons
+import hygu.ui.pages
+import "components"
+import "charts"
 import hygu.classes
-
 
 ResultPage
 {
+    id: resultPage
+
     property ResultsForm pyform
     property int sectionWCalc: resultContainer.width * 0.94;
     property int sectionW: 1130 > sectionWCalc ? 1130 : sectionWCalc;
     property int datatableW: 1120;
+
+    // Interactive Chart.js plots (see ui/charts).
+    property int plotW: 760;
+    property int plotH: 360;
+    // Avoid redrawing every chart while the modal opens.
+    property int plotAnimDuration: 0;
+    property var scenarioRankingData;
+    property var leakFrequencyData;
+    property var outcomeProbabilityData;
+    property var componentLeakData;
+
+    function parsePlotData(data) {
+        return (!data) ? null : JSON.parse(data);
+    }
+
+    /**
+     * Primes the Effects tab, which is built on first view rather than on open (see
+     * effectsLoader). Called both from updateContent, for a tab that is already there,
+     * and by the loader itself when the tab is opened for the first time afterwards.
+     */
+    function refreshEffects() {
+        if (!effectsLoader.item) return;
+        effectsLoader.item.clearEffectPlots();
+        if (pyform && pyform.finished && !pyform.has_error && !pyform.was_canceled) {
+            effectsLoader.item.updateEffectPlots();
+        }
+    }
 
     /**
      * Updates result data conditionally, based on analysis type. Also displays error/warning if found.
      */
     function updateContent()
     {
-        // reset all sections
-        let thermalPlots = [thermalPlot1, thermalPlot2, thermalPlot3, thermalPlot4, thermalPlot5];
-        thermalPlots.forEach((img, i) => clearImage(img));
+        // Effects are populated only after their lazy-loaded tab exists.
+        refreshEffects();
 
-        let impulsePlots = [impulsePlot1, impulsePlot2, impulsePlot3, impulsePlot4, impulsePlot5];
-        impulsePlots.forEach((img, i) => clearImage(img));
-
-        let overpPlots = [overpPlot1, overpPlot2, overpPlot3, overpPlot4, overpPlot5];
-        overpPlots.forEach((img, i) => clearImage(img));
-
-        paramSection.visible = false;
         errorSection.visible = false;
         cancellationSection.visible = false;
 
@@ -59,7 +81,7 @@ ResultPage
         if (!pyform.finished)
         {
             status.text = "in-progress";
-            status.color = color_progress;
+            status.color = Globals.color_progress;
             return;
         }
 
@@ -99,10 +121,8 @@ ResultPage
 
         Utils.showParam(discharge, pyform.discharge);
         Utils.showParam(detection, pyform.detection);
-        Utils.showParam(exclusion, pyform.exclusion);
         Utils.showChoiceParam(mass_flow_leak, pyform.mass_flow_leak);
         Utils.showParam(mass_flow, pyform.mass_flow);
-        Utils.showBasicParam(seed, pyform.seed);
 
         Utils.showBasicParam(n_vehicles, pyform.n_vehicles);
         Utils.showParam(n_fuelings, pyform.n_fuelings);
@@ -128,55 +148,53 @@ ResultPage
         mass_flow.visible = pyform.is_unchoked;
         mass_flow_leak.visible = pyform.is_unchoked;
 
-        Utils.showStrValue(air, "Average individual risk (AIR)", pyform.qra_air, "fatalities / exposure-year");
+        Utils.showStrValue(air, "Individual risk (AIR)", pyform.qra_air, "fatalities / exposure-year");
         Utils.showStrValue(pll, "Potential loss of life (PLL)", pyform.qra_pll, "fatalities / year");
         Utils.showStrValue(far, "Fatal accident rate (FAR)", pyform.qra_far, "fatalities in 10<sup>8</sup> person-hours");
 
-        paramSection.visible = true;
+        // Read once; bindings to analysis-thread properties are unsafe.
+        Utils.showChoiceParam(sum_fuel, pyform.fuel_mix);
+        Utils.showChoiceParam(sum_phase, pyform.rel_phase);
+        Utils.showParam(sum_leak_d, pyform.leak_d);
+        Utils.showParam(sum_rel_angle, pyform.rel_angle);
+        Utils.showReleasePressureParam(sum_rel_p, pyform.rel_p, pyform.rel_p_abs);
+        Utils.showParam(sum_rel_t, pyform.rel_t);
+        Utils.showParam(sum_detection, pyform.detection);
+        Utils.showParam(sum_exposure, pyform.exposure_t);
+        Utils.showChoiceParam(sum_overp_method, pyform.overp_method);
+        Utils.showChoiceParam(sum_thermal_probit, pyform.thermal_probit);
+        Utils.showChoiceParam(sum_overp_probit, pyform.overp_probit);
+
+        Utils.showParam(qra_pool_conductivity, pyform.qra_pool_conductivity);
+        Utils.showParam(qra_pool_diffusivity, pyform.qra_pool_diffusivity);
+        Utils.showParam(qra_pool_t_init, pyform.qra_pool_t_init);
+
+        // The tabbed results area binds its own visibility to finished/!error/!canceled.
 
         if (pyform.has_error)
         {
             status.text = "error";
-            status.color = color_danger;
+            status.color = Globals.color_danger;
             errorMessage.text = pyform.error_message;
             errorSection.visible = true;
-            resultSection.visible = false;
-            // scrollContainer.contentHeight = paramSection.height + resultSection.height;
             return;
         }
 
         if (pyform.was_canceled)
         {
             cancellationSection.visible = true;
-            resultSection.visible = false;
-            // scrollContainer.contentHeight = paramSection.height + resultSection.height;
             return;
         }
 
-        resultSection.visible = true;
         status.text = "complete";
-        status.color = color_success;
+        status.color = Globals.color_success;
 
-        var thermalPlotPaths = JSON.parse(pyform.qra_thermal_plots);
-        thermalPlots.forEach((elem, i) => updateImage(elem, thermalPlotPaths[i]));
+        scenarioRankingData = parsePlotData(pyform.qra_scenario_ranking_chart_data);
+        leakFrequencyData = parsePlotData(pyform.qra_leak_frequency_chart_data);
+        outcomeProbabilityData = parsePlotData(pyform.qra_scenario_outcome_chart_data);
+        componentLeakData = parsePlotData(pyform.qra_component_leak_chart_data);
 
-        var overpPlotPaths = JSON.parse(pyform.qra_overp_plots);
-        overpPlots.forEach((elem, i) => updateImage(elem, overpPlotPaths[i]));
-
-        var impulsePlotPaths = JSON.parse(pyform.qra_impulse_plots);
-        impulsePlots.forEach((elem, i) => updateImage(elem, impulsePlotPaths[i]));
-
-        // updateHeight();
     }
-
-    /**
-     * Updates content height of scroll section based on contents.
-     * Do this separately from above so it can be tied to heightChanged event of Flickable.
-     */
-    // function updateHeight()
-    // {
-    //     if (pyform === null) return;
-    // }
 
     Pane {
         anchors.fill: parent
@@ -192,13 +210,15 @@ ResultPage
 
                 Text {
                     id: title
-                    font.pointSize: 20
+                    color: Globals.color_primary
+                    font.pixelSize: Globals.fontDisplay
                     text: ""
                     elide: Text.ElideRight
                 }
                 Text {
                     id: status
-                    font.pointSize: 13
+                    color: Globals.color_primary
+                    font.pixelSize: Globals.labelFontSize
                     font.italic: true
                     text: ""
                     anchors.left: title.right
@@ -232,14 +252,13 @@ ResultPage
                         id: deleteBtn
                         img: 'trash-solid'
                         tooltip: ("Delete analysis results")
-                        bgColor: Material.color(Material.Red, Material.Shade300)
+                        bgColor: Globals.color_danger_soft
                         onClicked: function() {
                             queueListView.removeItem(qIndex);
                             resultContainer.close();
                         }
                     }
                 }
-
 
                 AppIcon {
                     source: 'xmark-solid'
@@ -255,14 +274,16 @@ ResultPage
 
             Text {
                 id: descrip
-                font.pointSize: 16
+                color: Globals.color_primary
+                font.pixelSize: Globals.fontH1
                 font.italic: true
                 text: ""
             }
             Text {
                 id: inProgressMessage
+                color: Globals.color_primary
                 visible: pyform && !pyform.finished
-                font.pointSize: 16
+                font.pixelSize: Globals.fontH1
                 font.italic: true
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
@@ -276,15 +297,14 @@ ResultPage
 
                 Text {
                     id: errorHeader
-                    font.pointSize: 16
+                    font.pixelSize: Globals.fontH1
                     font.italic: true
-                    color: Material.color(Material.Red)
+                    color: Globals.color_danger
                     text: "Error during analysis"
                 }
-                Text {
+                SelectableText {
                     id: errorMessage
-                    font.pointSize: 13
-                    color: Material.color(Material.Red)
+                    color: Globals.color_danger
                     text: ""
                 }
                 VSpacer { height: 10 }
@@ -300,596 +320,527 @@ ResultPage
                     AppIcon {
                         anchors.verticalCenter: parent.verticalCenter
                         source: 'circle-exclamation-solid'
-                        iconColor: color_text_warning
+                        iconColor: Globals.color_text_warning
                     }
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         id: cancellationHeader
-                        font.pointSize: 16
+                        font.pixelSize: Globals.fontH1
                         font.italic: true
-                        color: color_text_warning
+                        color: Globals.color_text_warning
                         text: " Analysis canceled"
                     }
                 }
 
                 Text {
                     id: cancelMessage
-                    font.pointSize: 13
-                    color: color_text_warning
+                    font.pixelSize: Globals.labelFontSize
+                    color: Globals.color_text_warning
                     text: "Analysis successfully canceled"
                 }
                 VSpacer { height: 10 }
             }
 
-            // Scrollable results display
-            Flickable
-            {
-                id: scrollContainer
-                clip: true
-                height: parent.height - y
+            // Tabbed results display
+            ColumnLayout {
+                id: resultTabsContainer
                 width: parent.width
-                contentHeight: paramSection.height + resultSection.childrenRect.height + 15  // allows for expanding
-                contentWidth: parent.width
-                visible: pyform && pyform.finished
+                height: parent.height - y
+                visible: pyform && pyform.finished && !pyform.has_error && !pyform.was_canceled
+                spacing: 8
 
-                // onHeightChanged: { updateHeight(); }
-
-                Layout.fillHeight: true
-                Layout.fillWidth: true
-
-                boundsBehavior: Flickable.StopAtBounds
-                boundsMovement: Flickable.FollowBoundsBehavior
-
-                // increase scroll speed
-                flickDeceleration: 15000
-                ScrollMouseArea {container: scrollContainer}
-
-                ScrollBar.vertical: ScrollBar {policy: ScrollBar.AlwaysOn; }
-
-                Column {
-                    id: paramSection
-
-                    FormSectionHeader {
-                        iconSrc: "list-solid"
-                        title: "Analysis Parameters"
-                        rWidth: barWidth
-                        bottomPad: 8
-                    }
-                    VSpacer {
-                        height: 5
-                    }
-
-                    FormSectionHeader2 {
-                        title: "System Description"
-                        rWidth: barWidth
-                        fontSize: 12
-                        topPad: 10
-                        bottomPad: 5
-                    }
-
-                    Row {
-                        spacing: 35
-                        Column {
-                            width: 250
-                            ResultParamText { id: fuel_mix; }
-                            ResultParamText { id: rel_phase; }
-                            ResultParamText { id: amb_t; }
-                            ResultParamText { id: amb_p; }
-                            ResultParamText { id: rel_t; }
-                            ResultParamText { id: rel_p; }
-                            ResultParamText { id: nozzle; }
-                            ResultParamText { id: leak_d; }
-                            ResultParamText { id: rel_angle; }
-                            ResultParamText { id: seed; }
-                        }
-                        Column {
-                            width: 250
-                            ResultParamText { id: discharge; }
-                            ResultParamText { id: humid; }
-                            ResultParamText { id: exclusion; }
-                            ResultParamText { id: n_vehicles; }
-                            ResultParamText { id: n_fuelings; }
-                            ResultParamText { id: n_vehicle_days; }
-                            ResultParamText { id: mass_flow_leak; }
-                            ResultParamText { id: mass_flow; }
-                            ResultParamText { id: detection; }
-                        }
-                        Column {
-                            width: 250
-
-                            ResultParamText { id: n_compressors; }
-                            ResultParamText { id: n_vessels; }
-                            ResultParamText { id: n_valves; }
-                            ResultParamText { id: n_instruments; }
-                            ResultParamText { id: n_joints; }
-                            ResultParamText { id: pipe_l; }
-                            ResultParamText { id: pipe_d; }
-                            ResultParamText { id: pipe_od; }
-                            ResultParamText { id: pipe_thick; }
-                        }
-                        Column {
-                            width: 250
-                            ResultParamText { id: n_hoses; }
-                            ResultParamText { id: n_filters; }
-                            ResultParamText { id: n_flanges; }
-                            ResultParamText { id: n_exchangers; }
-                            ResultParamText { id: n_vaporizers; }
-                            ResultParamText { id: n_arms; }
-                            ResultParamText { id: n_extra1; }
-                            ResultParamText { id: n_extra2; }
-                        }
-                    }
-                    VSpacer {
-                        height: 5
-                    }
-                    // Row {
-                    //     spacing: 35
-                    //     Column {
-                    //         width: 250
-                    //     }
-                    //     Column {
-                    //         width: 250
-                    //     }
-                    //     Column {
-                    //         width: 250
-                    //
-                    //     }
-                    // }
-                    //
-                    // VSpacer {height: 15}
-                    // FormSectionHeader2 {
-                    //     title: "Frequencies / Probabilities"
-                    //     rWidth: barWidth
-                    //     fontSize: 12
-                    //     topPad: 10
-                    //     bottomPad: 5
-                    // }
-                    // Row {
-                    //     spacing: 35
-                    //     Column {
-                    //         width: 250
-                    //     }
-                    //     Column {
-                    //         width: 250
-                    //     }
-                    //     Column {
-                    //         width: 250
-                    //     }
-                    // }
-
-
-                    VSpacer {height: 15}
-                    FormSectionHeader2 {
-                        title: "Consequence Models"
-                        rWidth: barWidth
-                        fontSize: 12
-                        topPad: 10
-                        bottomPad: 5
-                    }
-                    Row {
-                        spacing: 35
-                        Column {
-                            width: 250
-                            ResultParamText { id: overp_method; }
-                            ResultParamText { id: tnt_factor; }
-                            ResultParamText { id: mach_speed; }
-                        }
-                        Column {
-                            width: 250
-                            ResultParamText { id: thermal_probit; }
-                            ResultParamText { id: exposure_t; }
-                        }
-                        Column {
-                            width: 250
-                            ResultParamText { id: overp_probit; }
-                        }
-                    }
-
-                    VSpacer {
-                        height: 15
-                    }
-                    // Row {
-                    //     spacing: 35
-                    //     Column {
-                    //         width: 250
-                    //     }
-                    //     Column {
-                    //         width: 250
-                    //     }
-                    //     Column {
-                    //         width: 250
-                    //     }
-                    //     Column {
-                    //         width: 250
-                    //     }
-                    // }
+                TabBar {
+                    id: resultTabs
+                    objectName: "resultTabs"
+                    currentIndex: 1
+                    Layout.fillWidth: false
+                    TabButton { text: "Inputs"; width: 160 }
+                    TabButton { text: "Risk"; width: 160 }
+                    TabButton { text: "Effects"; width: 160 }
                 }
 
-                ColumnLayout {
-                    id: resultSection
-                    anchors.top: paramSection.bottom
-                    anchors.topMargin: 30
+                StackLayout {
+                    id: resultStack
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    currentIndex: resultTabs.currentIndex
 
-                    FormSectionHeader {
-                        title: "Analysis Results"
-                        iconSrc: "chart-line-solid"
-                        rWidth: barWidth
-                        topPad: 10
-                        bottomPad: 8
-                    }
+                    // ===== Tab 0: Inputs =====
+                    Flickable {
+                        id: inputsScroll
+                        clip: true
+                        contentHeight: inputsCol.height + 15
+                        contentWidth: width
+                        boundsBehavior: Flickable.StopAtBounds
+                        boundsMovement: Flickable.FollowBoundsBehavior
+                        flickDeceleration: 15000
+                        ScrollMouseArea { container: inputsScroll }
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-                    ResultParamText { id: pll;}
-                    ResultParamText { id: far;}
-                    ResultParamText { id: air;}
+                        Column {
+                            id: inputsCol
+                            width: inputsScroll.width
+                            spacing: 10
 
-                    Item {
-                        Layout.preferredHeight: 20
-                    }
+                            Section {
+                                id: paramSection
+                                title: "Analysis Parameters"
+                                iconSrc: "list-solid"
+                                bottomPad: 8
+                                w: barWidth
 
-                    CollapsibleSection {
-                        id: scenarioSection
-                        w: sectionW
-                        title: "Scenario Ranking"
-                        titleFontSize: labelFontSize + 2;
-                        asHeader: true
-                        startOpen: true
+                                VSpacer {
+                                    height: 5
+                                }
 
-                        ColumnLayout {
-                            parent: scenarioSection.containerRef
-                            Layout.leftMargin: 5
+                                SectionHeader {
+                                    level: 2
+                                    title: "Summary"
+                                    rWidth: barWidth
+                                    bottomPad: 5
+                                }
+                            Row {
+                                spacing: 40
+                                Column {
+                                    width: 300
+                                    spacing: 2
+                                    ResultParamText { id: sum_fuel; width: parent.width }
+                                    ResultParamText { id: sum_phase; width: parent.width }
+                                    ResultParamText { id: sum_leak_d; width: parent.width }
+                                    ResultParamText { id: sum_rel_angle; width: parent.width }
+                                }
+                                Column {
+                                    width: 300
+                                    spacing: 2
+                                    ResultParamText { id: sum_rel_p; width: parent.width }
+                                    ResultParamText { id: sum_rel_t; width: parent.width }
+                                    ResultParamText { id: sum_detection; width: parent.width }
+                                    ResultParamText { id: sum_exposure; width: parent.width }
+                                }
+                                Column {
+                                    width: 300
+                                    spacing: 2
+                                    ResultParamText { id: sum_overp_method; width: parent.width }
+                                    ResultParamText { id: sum_thermal_probit; width: parent.width }
+                                    ResultParamText { id: sum_overp_probit; width: parent.width }
+                                }
+                            }
+                                VSpacer { height: 15 }
 
-                            DataTable {
-                                tableW: 710;
-                                maxH: 800;
-                                tableH: 800;
-                                headerH: 40
-                                nCols: 4;
-                                colW: 160;
-                                tableModelRef: rankingTableModel
-                                headers: [ "Scenario", "Scenario Outcome", "Average Events / Year", "Risk (PLL) Contribution"]
-                                keys: ['scenario', 'outcome', 'events', 'pll']
-                                dataSourceCallback: function() { return pyform.qra_scenario_ranking_data; };
+                                SectionHeader {
+                                    level: 2
+                                    title: "System Description"
+                                    rWidth: barWidth
+                                    bottomPad: 5
+                                }
 
-                                tableViewRef.model: TableModel {
-                                    id: rankingTableModel
-                                    TableModelColumn { display: "scenario" }
-                                    TableModelColumn { display: "outcome" }
-                                    TableModelColumn { display: "events" }
-                                    TableModelColumn { display: "pll" }
+                                Row {
+                                    spacing: 20
+                                    Column {
+                                        width: 275
+                                        ResultParamText { id: fuel_mix; width: parent.width }
+                                        ResultParamText { id: rel_phase; width: parent.width }
+                                        ResultParamText { id: amb_t; width: parent.width }
+                                        ResultParamText { id: amb_p; width: parent.width }
+                                        ResultParamText { id: rel_t; width: parent.width }
+                                        ResultParamText { id: rel_p; width: parent.width }
+                                        ResultParamText { id: nozzle; width: parent.width }
+                                        ResultParamText { id: leak_d; width: parent.width }
+                                        ResultParamText { id: rel_angle; width: parent.width }
+                                    }
+                                    Column {
+                                        width: 275
+                                        ResultParamText { id: discharge; width: parent.width }
+                                        ResultParamText { id: humid; width: parent.width }
+                                        ResultParamText { id: n_vehicles; width: parent.width }
+                                        ResultParamText { id: n_fuelings; width: parent.width }
+                                        ResultParamText { id: n_vehicle_days; width: parent.width }
+                                        ResultParamText { id: mass_flow_leak; width: parent.width }
+                                        ResultParamText { id: mass_flow; width: parent.width }
+                                        ResultParamText { id: detection; width: parent.width }
+                                    }
+                                    Column {
+                                        width: 275
+
+                                        ResultParamText { id: n_compressors; width: parent.width }
+                                        ResultParamText { id: n_vessels; width: parent.width }
+                                        ResultParamText { id: n_valves; width: parent.width }
+                                        ResultParamText { id: n_instruments; width: parent.width }
+                                        ResultParamText { id: n_joints; width: parent.width }
+                                        ResultParamText { id: pipe_l; width: parent.width }
+                                        ResultParamText { id: pipe_d; width: parent.width }
+                                        ResultParamText { id: pipe_od; width: parent.width }
+                                        ResultParamText { id: pipe_thick; width: parent.width }
+                                    }
+                                    Column {
+                                        width: 275
+                                        ResultParamText { id: n_hoses; width: parent.width }
+                                        ResultParamText { id: n_filters; width: parent.width }
+                                        ResultParamText { id: n_flanges; width: parent.width }
+                                        ResultParamText { id: n_exchangers; width: parent.width }
+                                        ResultParamText { id: n_vaporizers; width: parent.width }
+                                        ResultParamText { id: n_arms; width: parent.width }
+                                        ResultParamText { id: n_extra1; width: parent.width }
+                                        ResultParamText { id: n_extra2; width: parent.width }
+                                    }
+                                }
+                                VSpacer {
+                                    height: 5
+                                }
+
+                                // A blend is described by its species, and naming only the
+                                // mixture would leave the reader unable to tell one blend
+                                // run from another. A pure fuel is already named above.
+                                SectionHeader {
+                                    level: 2
+                                    title: "Fuel Composition"
+                                    rWidth: barWidth
+                                    bottomPad: 5
+                                    visible: fuelCompositionTable.visible
+                                }
+                                DataTable {
+                                    id: fuelCompositionTable
+                                    visible: rowCount > 0
+                                    property int rowCount: pyform ? JSON.parse(pyform.qra_fuel_composition).length : 0
+                                    tableW: 380
+                                    tableH: 40 + Math.max(rowCount, 1) * 25
+                                    nCols: 2
+                                    allowSort: false
+                                    tableViewRef.columnWidthProvider: function (column) { return column === 0 ? 220 : 160; }
+                                    headers: ["Species", "Concentration (%)"]
+                                    keys: ['species', 'percent']
+                                    dataSourceCallback: function() { return pyform.qra_fuel_composition; }
+                                    tableModelRef: fuelCompositionModel
+                                    tableViewRef.model: TableModel {
+                                        id: fuelCompositionModel
+                                        TableModelColumn { display: "species" }
+                                        TableModelColumn { display: "percent" }
+                                    }
+                                }
+                                VSpacer { height: fuelCompositionTable.visible ? 15 : 0 }
+
+                                SectionHeader {
+                                    level: 2
+                                    title: "Occupants"
+                                    rWidth: barWidth
+                                    bottomPad: 5
+                                }
+                                BodyText {
+                                    text: {
+                                        var n = pyform ? pyform.qra_occupant_count : 0;
+                                        return n + (n === 1 ? " occupant, positioned as follows."
+                                                            : " occupants, positioned as follows.");
+                                    }
+                                    italic: true
+                                    color: Globals.color_text_secondary
+                                    bottomPadding: 6
+                                }
+                                DataTable {
+                                    id: occupantTable
+                                    property int rowCount: pyform ? pyform.qra_occupant_count : 0
+                                    tableW: 620
+                                    tableH: 40 + Math.min(Math.max(rowCount, 1), 12) * 25
+                                    nCols: 5
+                                    allowSort: true
+                                    tableViewRef.columnWidthProvider: function (column) {
+                                        if (column === 0) return 200;
+                                        if (column === 4) return 120;
+                                        return 100;
+                                    }
+                                    headers: ["Group", "X (m)", "Y (m)", "Z (m)", "Hours / yr"]
+                                    keys: ['descrip', 'x', 'y', 'z', 'hours']
+                                    dataSourceCallback: function() { return pyform.qra_occupant_data; }
+                                    tableModelRef: occupantModel
+                                    tableViewRef.model: TableModel {
+                                        id: occupantModel
+                                        TableModelColumn { display: "descrip" }
+                                        TableModelColumn { display: "x" }
+                                        TableModelColumn { display: "y" }
+                                        TableModelColumn { display: "z" }
+                                        TableModelColumn { display: "hours" }
+                                    }
+                                }
+
+                                VSpacer {height: 15}
+                                SectionHeader {
+                                    level: 2
+                                    title: "Annual Leak Frequencies"
+                                    rWidth: barWidth
+                                    bottomPad: 5
+                                }
+                                DataTable {
+                                    id: componentLeakTable
+                                    tableW: 800
+                                    tableH: 40 + 14 * 25
+                                    nCols: 7
+                                    allowSort: true
+                                    tableViewRef.columnWidthProvider: function (column) {
+                                        if (column === 0) return 180;
+                                        if (column === 1) return 80;
+                                        return 108;
+                                    }
+                                    headers: ["Component", "Quantity", "0.01%", "0.1%", "1%", "10%", "100%"]
+                                    keys: ['name', 'quantity', 'd01', 'd1', '1', '10', '100']
+                                    dataSourceCallback: function() { return pyform.qra_component_leak_data; }
+                                    tableModelRef: componentLeakModel
+                                    tableViewRef.model: TableModel {
+                                        id: componentLeakModel
+                                        TableModelColumn { display: "name" }
+                                        TableModelColumn { display: "quantity" }
+                                        TableModelColumn { display: "d01" }
+                                        TableModelColumn { display: "d1" }
+                                        TableModelColumn { display: "1" }
+                                        TableModelColumn { display: "10" }
+                                        TableModelColumn { display: "100" }
+                                    }
+                                }
+
+                                // Only shown when a release frequency was entered directly.
+                                // Left out entirely otherwise, rather than printing five
+                                // rows that all say the fault tree supplied the number.
+                                VSpacer { height: leakOverrideTable.visible ? 15 : 0 }
+                                SectionHeader {
+                                    level: 2
+                                    title: "Release Frequency Overrides"
+                                    rWidth: barWidth
+                                    bottomPad: 5
+                                    visible: leakOverrideTable.visible
+                                }
+                                DataTable {
+                                    id: leakOverrideTable
+                                    visible: rowCount > 0
+                                    property int rowCount: pyform ? JSON.parse(pyform.qra_leak_override_data).length : 0
+                                    tableW: 400
+                                    tableH: 40 + Math.max(rowCount, 1) * 25
+                                    nCols: 2
+                                    allowSort: false
+                                    tableViewRef.columnWidthProvider: function (column) { return column === 0 ? 140 : 260; }
+                                    headers: ["Leak Size", "Annual Frequency"]
+                                    keys: ['size', 'frequency']
+                                    dataSourceCallback: function() { return pyform.qra_leak_override_data; }
+                                    tableModelRef: leakOverrideModel
+                                    tableViewRef.model: TableModel {
+                                        id: leakOverrideModel
+                                        TableModelColumn { display: "size" }
+                                        TableModelColumn { display: "frequency" }
+                                    }
+                                }
+
+                                VSpacer {height: 15}
+                                SectionHeader {
+                                    level: 2
+                                    title: "Dispenser Failure Probabilities"
+                                    rWidth: barWidth
+                                    bottomPad: 5
+                                }
+                                DataTable {
+                                    id: failureTable
+                                    tableW: 560
+                                    tableH: 40 + 9 * 25
+                                    nCols: 2
+                                    allowSort: true
+                                    tableViewRef.columnWidthProvider: function (column) { return column === 0 ? 340 : 220; }
+                                    headers: ["Failure", "Probability"]
+                                    keys: ['name', 'probability']
+                                    dataSourceCallback: function() { return pyform.qra_failure_data; }
+                                    tableModelRef: failureModel
+                                    tableViewRef.model: TableModel {
+                                        id: failureModel
+                                        TableModelColumn { display: "name" }
+                                        TableModelColumn { display: "probability" }
+                                    }
+                                }
+
+                                VSpacer {height: 15}
+                                SectionHeader {
+                                    level: 2
+                                    title: "Consequence Models"
+                                    rWidth: barWidth
+                                    bottomPad: 5
+                                }
+                                Row {
+                                    spacing: 20
+                                    Column {
+                                        width: 275
+                                        ResultParamText { id: overp_method; width: parent.width }
+                                        ResultParamText { id: tnt_factor; width: parent.width }
+                                        ResultParamText { id: mach_speed; width: parent.width }
+                                    }
+                                    Column {
+                                        width: 275
+                                        ResultParamText { id: thermal_probit; width: parent.width }
+                                        ResultParamText { id: exposure_t; width: parent.width }
+                                    }
+                                    Column {
+                                        width: 275
+                                        ResultParamText { id: overp_probit; width: parent.width }
+                                    }
+                                }
+
+                                // The surface a cryogenic release pools on. The backend
+                                // reads it only when a pooling ignition probability is
+                                // nonzero, so it is stated only where it applies.
+                                VSpacer { height: poolSurfaceRow.visible ? 12 : 0 }
+                                SectionHeader {
+                                    level: 2
+                                    title: "Pool Surface"
+                                    rWidth: barWidth
+                                    bottomPad: 5
+                                    visible: poolSurfaceRow.visible
+                                }
+                                Row {
+                                    id: poolSurfaceRow
+                                    visible: pyform ? pyform.qra_pooling_relevant : false
+                                    spacing: 20
+                                    Column {
+                                        width: 275
+                                        ResultParamText { id: qra_pool_conductivity; width: parent.width }
+                                    }
+                                    Column {
+                                        width: 275
+                                        ResultParamText { id: qra_pool_diffusivity; width: parent.width }
+                                    }
+                                    Column {
+                                        width: 275
+                                        ResultParamText { id: qra_pool_t_init; width: parent.width }
+                                    }
+                                }
+
+                                VSpacer {
+                                    height: 15
+                                }
+
+                                SectionHeader {
+                                    level: 2
+                                    title: "Ignition Probabilities"
+                                    rWidth: barWidth
+                                    bottomPad: 5
+                                }
+                                DataTable {
+                                    id: ignitionTable
+                                    // The pooling column only applies to a liquid-phase analysis; it
+                                    // collapses to zero width otherwise.
+                                    property bool poolingRelevant: pyform ? pyform.qra_pooling_relevant : false
+                                    // Sized to the bands the analysis had rather than to
+                                    // a fixed eight rows: the form lets a user add or
+                                    // remove them, so three is a starting point, not a
+                                    // count to lay out against.
+                                    property int bandCount: nRows
+                                    tableW: poolingRelevant ? 640 : 480;
+                                    tableH: 40 + Math.max(bandCount, 1) * 25;
+                                    nCols: poolingRelevant ? 4 : 3;
+                                    allowSort: false
+                                    tableViewRef.columnWidthProvider: function (column) {
+                                        if (column === 3) return poolingRelevant ? 160 : 0;
+                                        return 160;
+                                    }
+                                    headers: [
+                                        "Release Rate (kg/s)",
+                                        "Immediate Ignition Probability",
+                                        "Delayed Ignition Probability",
+                                        poolingRelevant ? "Pooling Ignition Probability" : "",
+                                    ]
+                                    keys: ['rate', 'immed', 'delay', 'pooling']
+                                    dataSourceCallback: function() { return pyform.qra_ignition_data; };
+                                    tableModelRef: ignitionModel
+                                    tableViewRef.model: TableModel {
+                                        id: ignitionModel
+                                        TableModelColumn { display: "rate" }
+                                        TableModelColumn { display: "immed" }
+                                        TableModelColumn { display: "delay" }
+                                        TableModelColumn { display: "pooling" }
+                                    }
+                                }
+
+                                VSpacer {
+                                    height: 15
                                 }
                             }
 
                         }
                     }
 
-                    CollapsibleSection {
-                        id: scenarioDetailsSection
-                        w: sectionW
-                        title: "Scenario Details"
-                        titleFontSize: labelFontSize + 2;
-                        asHeader: true
-                        startOpen: true
+                    // ===== Tab 1: Risk =====
+                    Flickable {
+                        id: riskScroll
+                        clip: true
+                        contentHeight: riskCol.height + 15
+                        contentWidth: width
+                        boundsBehavior: Flickable.StopAtBounds
+                        boundsMovement: Flickable.FollowBoundsBehavior
+                        flickDeceleration: 15000
+                        ScrollMouseArea { container: riskScroll }
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-                        ColumnLayout {
-                            parent: scenarioDetailsSection.containerRef
-                            Layout.leftMargin: 5
+                        Column {
+                            id: riskCol
+                            width: riskScroll.width
+                            spacing: 10
 
-                            Caption {text: "Leak scenario details"}
+                                ResultParamText { id: pll; width: parent.width }
+                                ResultParamText { id: far; width: parent.width }
+                                ResultParamText { id: air; objectName: "qraIndividualRisk"; width: parent.width }
 
-                            DataTable {
-                                tableW: 620;
-                                tableH: 40 + 5 * 25 + 10;
-                                headerH: 40;
-                                nCols: 4;
-                                colW: 150;
-                                tableModelRef: leakTableModel
-                                headers: [ "Leak Size", "Mass Flow Rate (kg/s)", "Leak Diameter (m)", "Annual Leak
-                                 Frequency"]
-                                keys: ['leak', 'flow', 'leak_d', 'f_release']
-                                dataSourceCallback: function() { return pyform.qra_scenario_details_data; };
-
-                                tableViewRef.model: TableModel {
-                                    id: leakTableModel
-                                    TableModelColumn { display: "leak" }
-                                    TableModelColumn { display: "flow" }
-                                    TableModelColumn { display: "leak_d" }
-                                    TableModelColumn { display: "f_release" }
+                                Item {
+                                    height: 20; width: 1
                                 }
-                            }
 
-                            Caption {
-                                Layout.topMargin: 16
-                                text: "Leak outcome probabilities"
-                            }
-
-                            DataTable {
-                                tableW: 620;
-                                tableH: 40 + 4 * 25;
-                                headerH: 40;
-                                nCols: 6;
-                                colW: 100;
-                                tableModelRef: outcomeTableModel
-                                headers: [ "Scenario Outcome", "0.01% Release", "0.10% Release", "1% Release",
-                                    "10% Release", "100% Release"]
-                                keys: ['outcome', 'r0d01', 'r0d1', 'r1', 'r10', 'r100']
-                                dataSourceCallback: function() { return pyform.qra_scenario_outcome_data; };
-
-                                tableViewRef.model: TableModel {
-                                    id: outcomeTableModel
-                                    TableModelColumn { display: "outcome" }
-                                    TableModelColumn { display: "r0d01" }
-                                    TableModelColumn { display: "r0d1" }
-                                    TableModelColumn { display: "r1" }
-                                    TableModelColumn { display: "r10" }
-                                    TableModelColumn { display: "r100" }
+                                QraRiskContent {
+                                    eventFrequencyHeader: "Annual Event Frequency"
+                                    width: parent.width
+                                    pyform: resultPage.pyform
+                                    sectionW: resultPage.sectionW
+                                    scenarioRankingData: resultPage.scenarioRankingData
+                                    leakFrequencyData: resultPage.leakFrequencyData
+                                    outcomeProbabilityData: resultPage.outcomeProbabilityData
+                                    componentLeakData: resultPage.componentLeakData
                                 }
-                            }
 
                         }
                     }
 
+                    // ===== Tab 2: Effects =====
+                    Flickable {
+                        id: effectsScroll
+                        clip: true
+                        contentHeight: effectsLoader.height + 15
+                        contentWidth: width
+                        boundsBehavior: Flickable.StopAtBounds
+                        boundsMovement: Flickable.FollowBoundsBehavior
+                        flickDeceleration: 15000
+                        ScrollMouseArea { container: effectsScroll }
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-                    CollapsibleSection {
-                        id: cutSection
-                        w: sectionW
-                        title: "Cut Sets"
-                        titleFontSize: labelFontSize + 2;
-                        asHeader: true
-                        startOpen: true
+                        // This tab is the expensive half of the page: five sections, ten
+                        // charts, and twenty-five plot images that each have to be decoded,
+                        // while the modal opens on Risk. Building it eagerly would spend
+                        // all of that on a tab nobody is looking at and land the wait on
+                        // the click that opened the results, so it is built the first time
+                        // the tab is actually opened, and kept from then on.
+                        onVisibleChanged: if (visible) effectsLoader.active = true;
 
-                        ColumnLayout {
-                            parent: cutSection.containerRef
-                            Layout.leftMargin: 5
-
-                            Caption {text: "Annual frequencies for specific components or failures for each leak size"}
-
-                            DataTable {
-                                tableW: 800;
-                                tableH: 680;
-                                maxH: 680;
-                                autoSizeHeight: false
-                                nCols: 6;
-                                colW: 100;
-                                allowSort: false
-                                tableViewRef.columnWidthProvider: function (column) {
-                                    var columnWidths = [200, 120, 120, 120, 120, 120];
-                                    return columnWidths[column];
-                                }
-
-                                headers: [ "Cut Set", "0.01% Release", "0.10% Release", "1% Release",
-                                            "10% Release", "100% Release"]
-                                keys: ['cutSet', 'r0d01', 'r0d1', 'r1', 'r10', 'r100']
-
-                                columnAlignments: [Text.AlignLeft, Text.AlignHCenter, Text.AlignHCenter,
-                                                    Text.AlignHCenter, Text.AlignHCenter, Text.AlignHCenter]
-
-                                dataSourceCallback: function() { return pyform.qra_cut_set_data; };
-                                tableModelRef: cutModel
-
-                                tableViewRef.model: TableModel {
-                                    id: cutModel
-                                    TableModelColumn { display: "cutSet" }
-                                    TableModelColumn { display: "r0d01" }
-                                    TableModelColumn { display: "r0d1" }
-                                    TableModelColumn { display: "r1" }
-                                    TableModelColumn { display: "r10" }
-                                    TableModelColumn { display: "r100" }
-                                }
-                            }
-
+                        Loader {
+                            id: effectsLoader
+                            active: false
+                            // The Loader is the sole owner of the loaded item's width.
+                            width: effectsScroll.width
+                            sourceComponent: effectsTab
+                            onLoaded: refreshEffects()
                         }
                     }
-
-                    CollapsibleSection {
-                        id: thermalSection
-                        w: sectionW
-                        title: "Thermal Effects"
-                        titleFontSize: labelFontSize + 2;
-                        asHeader: true
-                        startOpen: true
-
-                        ColumnLayout {
-                            parent: thermalSection.containerRef
-                            Layout.leftMargin: 5
-                            spacing: 20
-
-                            GridLayout {
-                                id: thermalPlotCol
-                                rows: 3
-                                columns: 2
-                                rowSpacing: 10
-                                columnSpacing: 8
-                                SimImage {id: thermalPlot1; height: 350; }
-                                SimImage {id: thermalPlot2; height: 350; }
-                                SimImage {id: thermalPlot3; height: 350; }
-                                SimImage {id: thermalPlot4; height: 350; }
-                                SimImage {id: thermalPlot5; height: 350; }
-                            }
-
-                            DataTable {
-                                id: thermalTable
-                                tableW: 1120;
-                                tableH: 40 + 10 * 25;
-                                nCols: 9;
-                                colW: 100;
-                                tableViewRef.columnWidthProvider: function (column) {
-                                    var columnWidths = [100, 100, 100, 100, 140, 140, 140, 140, 140];
-                                    return columnWidths[column];
-                                }
-
-                                headers: [
-                                    "Position", "X (m)", "Y (m)", "Z (m)",
-                                    "0.01% Leak Heat Flux (W/m<sup>2</sup>)",
-                                    "0.1% Leak Heat Flux (W/m<sup>2</sup>)",
-                                    "1% Leak Heat Flux (W/m<sup>2</sup>)",
-                                    "10% Leak Heat Flux (W/m<sup>2</sup>)",
-                                    "100% Leak Heat Flux (W/m<sup>2</sup>)",
-                                ]
-                                keys: ['idx', 'x', 'y', 'z', 'r0d01', '0rd1', 'r1', 'r10', 'r100']
-
-                                dataSourceCallback: function() { return pyform.qra_thermal_data; };
-                                tableModelRef: thermalModel
-
-                                tableViewRef.model: TableModel {
-                                    id: thermalModel
-                                    TableModelColumn { display: "idx" }
-                                    TableModelColumn { display: "x" }
-                                    TableModelColumn { display: "y" }
-                                    TableModelColumn { display: "z" }
-                                    TableModelColumn { display: "r0d01" }
-                                    TableModelColumn { display: "r0d1" }
-                                    TableModelColumn { display: "r1" }
-                                    TableModelColumn { display: "r10" }
-                                    TableModelColumn { display: "r100" }
-                                }
-                            }
-
-                        }
-                    }
-
-
-                    CollapsibleSection {
-                        id: overpSection
-                        w: sectionW
-                        title: "Overpressure"
-                        titleFontSize: labelFontSize + 2;
-                        asHeader: true
-                        startOpen: true
-
-                        ColumnLayout {
-                            parent: overpSection.containerRef
-                            Layout.leftMargin: 5
-                            spacing: 20
-
-                            GridLayout {
-                                // id: thermalPlotCol
-                                rows: 3
-                                columns: 2
-                                rowSpacing: 10
-                                columnSpacing: 8
-                                SimImage {id: overpPlot1; height: 350; }
-                                SimImage {id: overpPlot2; height: 350; }
-                                SimImage {id: overpPlot3; height: 350; }
-                                SimImage {id: overpPlot4; height: 350; }
-                                SimImage {id: overpPlot5; height: 350; }
-                            }
-
-                            DataTable {
-                                id: overpTable
-                                tableW: datatableW;
-                                tableH: 40 + 10 * 25;
-                                nCols: 9;
-                                colW: 100;
-                                tableViewRef.columnWidthProvider: function (column) {
-                                    var columnWidths = [100, 100, 100, 100, 140, 140, 140, 140, 140];
-                                    return columnWidths[column];
-                                }
-
-                                headers: [
-                                    "Position", "X (m)", "Y (m)", "Z (m)",
-                                    "0.01% Leak Overpressure (Pa)",
-                                    "0.1% Leak Overpressure (Pa)",
-                                    "1% Leak Overpressure (Pa)",
-                                    "10% Leak Overpressure (Pa)",
-                                    "100% Leak Overpressure (Pa)",
-                                ]
-                                keys: ['idx', 'x', 'y', 'z', 'r0d01', '0rd1', 'r1', 'r10', 'r100']
-
-                                dataSourceCallback: function() { return pyform.qra_overp_data; };
-                                tableModelRef: overpModel
-
-                                tableViewRef.model: TableModel {
-                                    id: overpModel
-                                    TableModelColumn { display: "idx" }
-                                    TableModelColumn { display: "x" }
-                                    TableModelColumn { display: "y" }
-                                    TableModelColumn { display: "z" }
-                                    TableModelColumn { display: "r0d01" }
-                                    TableModelColumn { display: "r0d1" }
-                                    TableModelColumn { display: "r1" }
-                                    TableModelColumn { display: "r10" }
-                                    TableModelColumn { display: "r100" }
-                                }
-                            }
-
-                        }
-                    }
-
-
-                    CollapsibleSection {
-                        id: impulseSection
-                        w: sectionW
-                        title: "Impulse"
-                        titleFontSize: labelFontSize + 2;
-                        asHeader: true
-                        startOpen: true
-
-                        ColumnLayout {
-                            parent: impulseSection.containerRef
-                            Layout.leftMargin: 5
-                            spacing: 20
-
-                            GridLayout {
-                                rows: 3
-                                columns: 2
-                                rowSpacing: 10
-                                columnSpacing: 8
-                                SimImage {id: impulsePlot1; height: 350; }
-                                SimImage {id: impulsePlot2; height: 350; }
-                                SimImage {id: impulsePlot3; height: 350; }
-                                SimImage {id: impulsePlot4; height: 350; }
-                                SimImage {id: impulsePlot5; height: 350; }
-                            }
-
-
-                            DataTable {
-                                id: impulseTable
-                                tableW: datatableW;
-                                tableH: 40 + 10 * 25;
-                                nCols: 9;
-                                colW: 100;
-                                tableViewRef.columnWidthProvider: function (column) {
-                                    var columnWidths = [100, 100, 100, 100, 140, 140, 140, 140, 140];
-                                    return columnWidths[column];
-                                }
-
-                                headers: [
-                                    "Position", "X (m)", "Y (m)", "Z (m)",
-                                    "0.01% Leak Impulse (Pa*s)",
-                                    "0.1% Leak Impulse (Pa*s)",
-                                    "1% Leak Impulse (Pa*s)",
-                                    "10% Leak Impulse (Pa*s)",
-                                    "100% Leak Impulse (Pa*s)",
-                                ]
-                                keys: ['idx', 'x', 'y', 'z', 'r0d01', '0rd1', 'r1', 'r10', 'r100']
-
-                                dataSourceCallback: function() { return pyform.qra_impulse_data; };
-                                tableModelRef: impulseModel
-
-                                tableViewRef.model: TableModel {
-                                    id: impulseModel
-                                    TableModelColumn { display: "idx" }
-                                    TableModelColumn { display: "x" }
-                                    TableModelColumn { display: "y" }
-                                    TableModelColumn { display: "z" }
-                                    TableModelColumn { display: "r0d01" }
-                                    TableModelColumn { display: "r0d1" }
-                                    TableModelColumn { display: "r1" }
-                                    TableModelColumn { display: "r10" }
-                                    TableModelColumn { display: "r100" }
-                                }
-                            }
-
-                        }
-                    }
-
-
-                    VSpacer { height: 20 }
                 }
             }
         }
     }
 
+    Component {
+        id: effectsTab
+
+        QraEffectsContent {
+            pyform: resultPage.pyform
+            sectionW: resultPage.sectionW
+        }
+    }
 
 }

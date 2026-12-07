@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import os
 import unittest
@@ -34,8 +32,8 @@ class Test_Ekoto_2012(unittest.TestCase):
     """
     Test mole fraction and peak pressure calculations against Ekoto et al. (2012).
     """
-
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         self.amb_species = "air"
         self.rel_species = "H2"
         self.amb_temp = 297
@@ -311,8 +309,8 @@ class Test_Giannissi_2015(unittest.TestCase):
     """
     Test concentration calculation against Giannissi al. (2015)
     """
-
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         amb_species = "air"
         rel_species = "H2"
         amb_temp = 287
@@ -494,8 +492,8 @@ class Test_Merilo(unittest.TestCase):
     """
     Test concentration calculation against Merilo al. (2011) Figure 2
     """
-
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         self.amb_species = "air"
         self.rel_species = "H2"
         self.amb_temp = 285
@@ -727,8 +725,8 @@ class Test_BMHA_Fig7(unittest.TestCase):
     """
     Test concentration vs flowrate calculation against Bernard-Michel and Houssin-Agbomson (2017), Figure 7 -- release in a 2m^3 enclosure
     """
-
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         amb_species = "air"
         rel_species = "H2"
         amb_temp = 286
@@ -883,8 +881,8 @@ class Test_BMHA_Fig9(unittest.TestCase):
     """
     Test concentration vs flowrate calculation against Bernard-Michel and Houssin-Agbomson (2017), Figure 9 -- release in a 1m^3 enclosure
     """
-
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         amb_species = "air"
         rel_species = "H2"
         amb_temp = 286

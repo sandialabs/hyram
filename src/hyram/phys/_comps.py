@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import copy
 import warnings
@@ -14,17 +12,14 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy import integrate, optimize
 
-from ._therm import CoolPropWrapper
-from ..utilities.custom_warnings import PhysicsWarning
-from ..utilities import misc_utils
-
-
+from ._therm import CoolPropWrapper, FluidSpecParser
+from ._utils import PhysicsWarning 
 
 class Fluid:
     def __init__(self, species=None, T=None, P=None, rho=None, phase=None, v=0, therm=None):
         """
         class used to describe a fluid (usually a gas)
-        two of four (T, P, rho, phase) are needed to fully define the fluid
+         - two of four (T, P, rho, phase) are needed to fully define the fluid
 
         Parameters
         ----------
@@ -42,26 +37,8 @@ class Fluid:
             either 'gas' or 'liquid' if fluid is at the saturated state.
         therm : thermodynamic class
             a thermodynamic class that is used to relate state variables
-
         """
-        if misc_utils.is_parsed_blend_string(species):
-            self.species = species
-
-        else:
-            if type(species) == str:
-                cleaned = misc_utils.parse_fluid_key(species)
-                if misc_utils.is_valid_fluid_string(cleaned):
-                    self.species = cleaned
-                else:
-                    raise ValueError(f"'{cleaned}' is not a valid fluid name")
-
-            elif type(species) == dict:
-                single_species = len(species) == 1
-                # Rebuild dict to parse and validate fluid names
-                species = misc_utils.parse_blend_dict_into_coolprop_dict(species)
-                self.species = misc_utils.parse_coolprop_dict_into_string(species)
-                if single_species:  # e.g. Hydrogen[1.00] -> Hydrogen
-                    self.species = self.species.split('[')[0]
+        self.species = FluidSpecParser.process_fluid_specification(species)                
 
         if therm is None:
             therm = CoolPropWrapper(self.species)
@@ -87,24 +64,26 @@ class Fluid:
         return 'Gas\n%s\n  P = %.3f bar\n  T = %0.1f K\n  rho = %.3f kg/m^3)\n  v = %.1f m/s' % (
             30 * '-', self.P * 1e-5, self.T, self.rho, self.v)
 
-
 class Orifice:
     def __init__(self, d, Cd=1):
         '''
         class used to describe a circular orifice
 
-        future versions may be expanded to give effective area for other shapes
-
         Parameters
         ----------
-        d - orifice diameter (m)
-        Cd - discharge coefficient to account for non-plug flow (always <=1, assumed to be 1 for plug flow)
+        d: float
+            orifice diameter (m)
+        Cd: float (optional)
+            discharge coefficient to account for non-plug flow (always <=1, assumed to be 1 for plug flow)
 
-        Contains
+        Attributes
         --------
-        d - diameter (m)
-        Cd- discharge coefficient
-        A - effective area (m^2)
+        d: float
+            diameter (m)
+        Cd: float
+            discharge coefficient
+        A: float
+            effective area (m^2)
         '''
         self.d, self.Cd, self.A = d, Cd, np.pi / 4 * d ** 2
 
@@ -118,15 +97,21 @@ class NozzleFlow:
         
         Parameters
         ----------
-        upstream_fluid - fluid object upstream of orifice
-        orifice - Orifice object through which upstream fluid flows
-        downstream_P - downstream pressure (Pa)
-        mdot - mass flow rate (if fluid is unchoked, it is recommended to provide) [kg/s]
-        suppressWarning - boolean whether to suppress warnings or not
+        upstream_fluid: Fluid
+            fluid object upstream of orifice
+        orifice: Orifice
+            orifice object through which upstream fluid flows
+        downstream_P: float
+            downstream pressure (Pa)
+        mdot: float
+            mass flow rate (if fluid is unchoked, it is recommended to provide) [kg/s]
+        suppressWarning: boolean 
+            whether to suppress warnings or not
         
         Returns
         -------
-        fluid - fluid at the nozzle with state (pressure, temperature, density) and velocity
+        fluid: Fluid
+            fluid at the nozzle with state (pressure, temperature, density) and velocity
         '''
         self.upstream_fluid, self._orifice, self.downstream_P = upstream_fluid, orifice, downstream_P
         h0 = upstream_fluid.therm.get_property('H0', P=upstream_fluid.P, D=upstream_fluid.rho, v=upstream_fluid.v)
@@ -172,8 +157,13 @@ class NozzleFlow:
                                          downstream_P*(P - downstream_P <= .01)), v=v)
         self.fluid = fluid
 
+
+    
     @property
     def orifice(self):
+        '''
+        Orifice
+        '''
         return self._orifice
 
     @orifice.setter
@@ -195,6 +185,21 @@ class NozzleFlow:
         '''
         return self.fluid.rho * self.fluid.v * self.orifice.A * self.orifice.Cd
 
+class Wind:
+    '''
+    Wind object
+    
+    Parameters/Atributes
+    --------------------
+    v : float
+        velocity (m/s)
+    theta : float
+        direction relative to horizontal (rad)
+    '''
+    def __init__(self, v, theta):
+        self.v = v
+        self.theta = theta
+    
 class Source(object):
     """
     Used to describe a source (tank) that contains a fluid
@@ -235,13 +240,12 @@ class Source(object):
         ----------
         m: float
             mass of source (tank) (kg)
-        fluid: object
+        fluid: Fluid
             fluid object in the source (tank)
 
         Returns
         -------
-        source: object
-            object containing .fluid (fluid obejct), .V (volume, m^3), and .m (mass (kg))
+        source: Source
         '''
         V = m / fluid.rho
         return cls(V, fluid)
@@ -269,7 +273,7 @@ class Source(object):
 
         Returns
         -------
-        source: object
+        source: Source
             object containing .fluid (fluid object), .V (volume, m^3), and .m (mass (kg)).
         returns none if either underspecified (neither T or P given) or overspecified (both T and P given)
         '''
@@ -288,12 +292,17 @@ class Source(object):
 
         Parameters
         ----------
-        t - time (s)
-        ind_vars - array of mass (kg), internal energy (J/kg) in tank
-        Vol - float, volume of tank (m^3)
-        orifice - orifice object
-        heat_flux - float, heat flow into tank (W)
-        interp - dictionary of interpolating functions for isentropic blowdown or None if not isentropic
+        t: float
+            time (s)
+        ind_vars: 
+            array of mass (kg), internal energy (J/kg) in tank
+        Vol: float
+            volume of tank (m^3)
+        orifice: Orifice
+        heat_flux: float 
+            heat flow into tank (W)
+        interp: dict
+            dictionary of interpolating functions for isentropic blowdown or None if not isentropic
 
         Returns
         -------
@@ -354,7 +363,8 @@ class Source(object):
 
         Returns
         -------
-        tuple of (mdot, fluid_list, t, solution_array) =
+        tuple
+            (mdot, fluid_list, t, solution_array) =
                  (list of mass flow rates (kg/s), list of fluid objects at each time step,
                   array of times (s), 2D array of [mass, internal energy] at each time step)
         '''
@@ -477,12 +487,18 @@ class Enclosure:
 
         Parameters
         ----------
-        H : encosure height (m)
-        A : area of floor and ceiling (m^2)
-        H_release : height of release (m)
-        ceiling_vent : vent class containing vent information for ceiling vent
-        floor_vent : vent class containing vent information for floor vent
-        Xwall : perpendicular from jet to wall (m)
+        H : float
+            encosure height (m)
+        A : float
+            area of floor and ceiling (m^2)
+        H_release : float
+            height of release (m)
+        ceiling_vent : Vent
+            vent class containing vent information for ceiling vent
+        floor_vent : Vent
+            vent class containing vent information for floor vent
+        Xwall : float
+            perpendicular distance from jet to wall (m)
         '''
         self.H, self.A, self.ceiling_vent, self.floor_vent = H, A, ceiling_vent, floor_vent
         self.H_release, self.Xwall = H_release, Xwall
@@ -500,10 +516,14 @@ class Vent:
 
         Parameters
         ----------
-        A : vent cross-sectional area (m^2)
-        H : vent height from floor (m)
-        Cd: discharge coefficient of vent
-        vol_flow_rate: volumetric flow rate through the vent (m^3/s)
+        A : float
+            vent cross-sectional area (m^2)
+        H : float
+            vent height from floor (m)
+        Cd: float
+            discharge coefficient of vent
+        vol_flow_rate: float
+            volumetric flow rate through the vent (m^3/s)
         '''
         self.A, self.H, self.Cd, self.vol_flow_rate = A, H, Cd, vol_flow_rate
         self.Qw = Cd * vol_flow_rate / np.sqrt(2)  # See Lowesmith et al IJHE 2009

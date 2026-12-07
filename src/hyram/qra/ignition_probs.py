@@ -1,12 +1,16 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 from .event_tree import check_probability_value
+
+
+valid_ign_probs_vars = ['flow_thresholds',
+                        'immed_ign_probs',
+                        'delayed_ign_probs',
+                        'pooling_ign_probs']
 
 
 def get_ignition_probability(mass_flow_rate, ign_probs):
@@ -29,20 +33,13 @@ def get_ignition_probability(mass_flow_rate, ign_probs):
         Mass flow rate [kg/s] of interest
 
     ign_probs : dict
-        Dictionary of ignition probaiblities of the form:
+        Dictionary of ignition probaiblities with keys:
 
-        ign_probs = {
-            'flow_thresholds': flow_thresholds,
-            'immed_ign_probs': immed_ign_probs,
-            'delayed_ign_probs': delayed_ign_probs
-        }
-
-        The values of the ditionary are:
-        flow_thresholds : list of floats
+        * flow_thresholds : list of floats
             Sorted list of mass flow rates [kg/s] that separate the list of ignition probabilities
-        immed_ign_probs : list of floats
+        * immed_ign_probs : list of floats
             List of immediate ignition probabilities based on the mass flow rate thresholds
-        delayed_ign_probs : list of floats
+        * delayed_ign_probs : list of floats
             List of delayed ignition probabilities based on the mass flow rate thresholds
 
     Returns
@@ -52,10 +49,14 @@ def get_ignition_probability(mass_flow_rate, ign_probs):
 
     delayed_ignition_probability : float
         Probability of delayed ignition
+
+    pooling_ignition_probability : float
+        Probability of a delayed ignition under pooling conditions
     """
     mass_flow_thresholds = ign_probs['flow_thresholds']
     immed_ign_probs = ign_probs['immed_ign_probs']
     delayed_ign_probs = ign_probs['delayed_ign_probs']
+    pooling_ign_probs = ign_probs['pooling_ign_probs']
 
     if mass_flow_thresholds != sorted(mass_flow_thresholds):
         error_str = ('List of ignition thresholds ({})'.format(mass_flow_thresholds)
@@ -80,7 +81,12 @@ def get_ignition_probability(mass_flow_rate, ign_probs):
                                if max_threshold > mass_flow_rate)
     immediate_ignition_probability = immed_ign_probs[threshold_index]
     delayed_ignition_probability = delayed_ign_probs[threshold_index]
-    return immediate_ignition_probability, delayed_ignition_probability
+    pooling_ignition_probability = pooling_ign_probs[threshold_index]
+
+    for prob in [immediate_ignition_probability, delayed_ignition_probability, pooling_ignition_probability]:
+        check_probability_value(prob)
+    
+    return immediate_ignition_probability, delayed_ignition_probability, pooling_ignition_probability
 
 
 def calc_total_ign_prob(immed_ign_prob, delayed_ign_prob):
@@ -105,6 +111,7 @@ def calc_total_ign_prob(immed_ign_prob, delayed_ign_prob):
     check_probability_value(delayed_ign_prob)
 
     total_ign_prob = immed_ign_prob + delayed_ign_prob
+    check_probability_value(total_ign_prob)
     return total_ign_prob
 
 

@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import os
 import unittest
@@ -33,7 +31,8 @@ class Test_Molkov_2012(unittest.TestCase):
     """
     Tests for table 5-3 from Molkov
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         csv_data = utils.read_csv(os.path.join(DATA_LOC, 'Molkov2012BookData.csv'), header=1)
 
         with open(LIMITS_FILE) as f:
@@ -45,7 +44,7 @@ class Test_Molkov_2012(unittest.TestCase):
         air = Fluid(T = 298, P = 101325, species = 'air')
         for idx in range(0, len(csv_data['T']), 2):
             try:
-                gas = Fluid(species='h2', T=csv_data['T'][idx], P=csv_data['P'][idx]*1e6)
+                gas = Fluid(species='H2', T=csv_data['T'][idx], P=csv_data['P'][idx]*1e6)
                 orifice = Orifice(d=csv_data['D'][idx]*1e-3)
                 self.jets.append(Jet(gas, orifice, air, lam=1.16, theta0=pi/2))
 
@@ -127,8 +126,8 @@ class Test_HoufSchefer_2008_fig5(unittest.TestCase):
     """
     Tests for mass fraction curve at various distances, data from Houf and Schefer 2008 Figure 5
     """
-
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data = utils.read_csv(os.path.join(DATA_LOC, 'houfschefer-2008-fig5.csv'), header=1)
 
         with open(LIMITS_FILE) as f:
@@ -215,8 +214,8 @@ class Test_HoufSchefer_2008_fig8(unittest.TestCase):
     """
     Single test for inverse centerline mole fraction curve over axial distance, data from Houf and Schefer 2008 Figure 8
     """
-
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data = utils.read_csv(os.path.join(DATA_LOC, 'houfschefer-2008-fig8.csv'), header=1)
 
         with open(LIMITS_FILE) as f:
@@ -287,7 +286,8 @@ class Test_HoufSchefer_2008_fig9(unittest.TestCase):
     """
     Tests for inverse mass fraction curve at various axial distances, data from Houf and Schefer 2008 Figure 9
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data = utils.read_csv(os.path.join(DATA_LOC, 'houfschefer-2008-fig9.csv'), header=1)
 
         with open(LIMITS_FILE) as f:
@@ -364,7 +364,8 @@ class Test_RugglesEkoto_2012(unittest.TestCase):
     """
     Tests for inverse mass fraction curve and jet (half) width at various axial distances, data from Ruggles and Ekoto 2012
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data = utils.read_csv(os.path.join(DATA_LOC, 'rugglesekoto-2012-fig7.csv'), header=2)
 
         with open(LIMITS_FILE) as f:
@@ -379,7 +380,7 @@ class Test_RugglesEkoto_2012(unittest.TestCase):
         amb_pressure = 98.37 *kilo#Pa
 
         air = Fluid(T=amb_temp, P=amb_pressure, species='air')
-        gas = Fluid(T=temp, P=pressure, species='h2')
+        gas = Fluid(T=temp, P=pressure, species='H2')
         orifice = Orifice(d=diameter, Cd=discharge_coeff)
         jet = Jet(gas, orifice, air, theta0=pi/2)
 
@@ -478,7 +479,8 @@ class Test_Han_2013_fig3(unittest.TestCase):
     """
     Tests for centerline concentration over distance at various pressures, data from Han et al. 2013
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data_a = utils.read_csv(os.path.join(DATA_LOC, 'han-2013-fig3a.csv'), header=2)
         data_b = utils.read_csv(os.path.join(DATA_LOC, 'han-2013-fig3b.csv'), header=2)
         data_c = utils.read_csv(os.path.join(DATA_LOC, 'han-2013-fig3c.csv'), header=2)
@@ -501,7 +503,7 @@ class Test_Han_2013_fig3(unittest.TestCase):
 
         self.output_data = dict()
         for file, pressure in enumerate(self.pressures):
-            gas = Fluid(T=temp, P=pressure, species='h2')
+            gas = Fluid(T=temp, P=pressure, species='H2')
             self.output_data[pressure] = dict()
             for idx, diameter in enumerate(self.diameters):
                 orifice = Orifice(d=diameter)
@@ -564,7 +566,8 @@ class Test_Han_2013_fig6(unittest.TestCase):
     """
     Tests for dilution length over pressure with various orifice diameters, data from Han et al. 2013
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data_a = utils.read_csv(os.path.join(DATA_LOC, 'han-2013-fig6a.csv'), header=2)
         data_b = utils.read_csv(os.path.join(DATA_LOC, 'han-2013-fig6b.csv'), header=2)
         data_c = utils.read_csv(os.path.join(DATA_LOC, 'han-2013-fig6c.csv'), header=2)
@@ -587,7 +590,7 @@ class Test_Han_2013_fig6(unittest.TestCase):
         # Build 2-level dict of jets based on pressure and orifice diameter
         jets = dict()
         for file, pressure in enumerate(pressures):
-            gas = Fluid(T=temp, P=pressure, species='h2')
+            gas = Fluid(T=temp, P=pressure, species='H2')
             jets[pressure] = dict()
             for idx, diameter in enumerate(self.diameters):
                 orifice = Orifice(d=diameter)
@@ -655,7 +658,8 @@ class Test_Han_2013_fig7(unittest.TestCase):
     """
     Tests for concentration over normalized axial distance with various orifice diameters and constant pressure, data from Han et al. 2013
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data = utils.read_csv(os.path.join(DATA_LOC, 'han-2013-fig7.csv'), header=2)
 
         with open(LIMITS_FILE) as f:
@@ -672,7 +676,7 @@ class Test_Han_2013_fig7(unittest.TestCase):
         self.diameters = np.array([0.5, 0.7, 1]) * milli #m
 
         self.output_data = dict()
-        gas = Fluid(T=temp, P=pressure, species='h2')
+        gas = Fluid(T=temp, P=pressure, species='H2')
         for idx, diameter in enumerate(self.diameters):
             orifice = Orifice(d=diameter)
             jet = Jet(gas, orifice, air, theta0=0, Ymin=1e-4)
@@ -731,7 +735,8 @@ class Test_Han_2013_fig8(unittest.TestCase):
     """
     Tests for concentration over normalized axial distance with constant orifice diameter and various pressures, data from Han et al. 2013
     """
-    def setUp(self):
+    @classmethod
+    def setUpClass(self):
         data_a = utils.read_csv(os.path.join(DATA_LOC, 'han-2013-fig8a.csv'), header=2)
         data_b = utils.read_csv(os.path.join(DATA_LOC, 'han-2013-fig8b.csv'), header=2)
         data_c = utils.read_csv(os.path.join(DATA_LOC, 'han-2013-fig8c.csv'), header=2)
@@ -755,7 +760,7 @@ class Test_Han_2013_fig8(unittest.TestCase):
 
         self.output_data = dict()
         for idx, pressure in enumerate(self.pressures):
-            gas = Fluid(T=temp, P=pressure, species='h2')
+            gas = Fluid(T=temp, P=pressure, species='H2')
             orifice = Orifice(d=diameter)
             jet = Jet(gas, orifice, air, theta0=0, Ymin=1e-4)
 

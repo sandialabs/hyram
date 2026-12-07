@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import warnings
 
@@ -13,9 +11,82 @@ import numpy as np
 from scipy import optimize, interpolate
 from scipy import constants as const
 
-from ._fuel_props import FuelProperties
-from ..utilities.custom_warnings import PhysicsWarning
+from ._utils import PhysicsWarning
 
+
+fuel_data ={'H2': {'LFL': 0.04,
+                    'UFL': 0.75,
+                    'dHc': 1.20E+08,
+                    'nH': 2
+                   },
+             'CH4': {'LFL': 0.05,
+                     'UFL': 0.15,
+                     'dHc': 5.00E+07,
+                     'nC': 1,
+                     'nH': 4
+                    },
+             'C3H8': {'LFL': 0.021,
+                      'UFL': 0.095,
+                      'dHc': 4.64E+07,
+                      'nC': 3,
+                      'nH':8
+                     },
+             'N2': {'LFL': np.nan,
+                    'UFL': np.nan,
+                    'dHc': 0,
+                    'nN': 2,
+                    },
+             'CarbonDioxide': {'LFL': np.nan,
+                     'UFL': np.nan,
+                     'dHc': 0,
+                     'nC': 1,
+                     'nO': 2,
+                     },
+             'CarbonMonoxide': {'LFL': 0.125,
+                     'UFL': 0.74,
+                     'dHc': 1.01e7,
+                     'nC': 1,
+                     'nO': 1
+                     },
+             'n-C2H6': {'LFL': 0.03,
+                      'UFL': .124,
+                      'dHc': 4.75e7,
+                      'nC': 2,
+                      'nH': 6
+                      },
+             'n-Butane': {'LFL': 0.018,
+                          'UFL': .084,
+                          'dHc': 4.57e7,
+                          'nC': 4,
+                          'nH': 10
+                          },
+             'IsoButane': {'LFL': 0.018,
+                           'UFL': .084,
+                           'dHc': 4.57e7,
+                           'nC': 4,
+                           'nH': 10,
+                           },
+             'n-Pentane': {'LFL': 0.014,
+                           'UFL': .078,
+                           'dHc': 4.51e7,
+                           'nC': 5,
+                           'nH': 12,
+                           },
+             'Isopentane': {'LFL': 0.014,
+                            'UFL': .078,
+                            'dHc': 4.51e7,
+                            'nC': 5,
+                            'nH': 12,
+                            },
+             'n-Hexane': {'LFL': 0.012,
+                           'UFL': .074,
+                           'dHc': 4.48e7,
+                           'nC': 6,
+                           'nH': 14,
+                           },
+            }
+
+cp_fluid_dict = {fluid: CoolProp.get_aliases(fluid) for fluid in CoolProp.FluidsList()}
 
 
 class CoolPropWrapper:
@@ -241,10 +312,7 @@ class CoolPropWrapper:
             if '&' not in self.spec:
                 return ValueError  # not a blend - some other issue
 
-            spec_names = '&'.join([s.split('[')[0] for s in self.spec.split('&')])
-            molefracs = [float(s.split('[')[1][:-1]) for s in self.spec.split('&')]
-            eos = self._cp.AbstractState('HEOS', spec_names)
-            eos.set_mole_fractions(molefracs)
+            eos = FluidSpecParser.coolprop_string_to_abstract_state(self.spec)
             guess = self._cp.PyGuessesStructure()
 
             def out(k):
@@ -364,7 +432,6 @@ class CoolPropWrapper:
         interp = {k:interpolate.interp1d(Ps, v, kind="cubic", fill_value="extrapolate")
                   for k, v in zip(['H', 'D', 'U', 'T', 'Q', 'S'], [H, D, U, T, Q, S*np.ones_like(T)])}
         self.interp = interp
-
 
 
 class Combustion:
@@ -625,3 +692,172 @@ class Combustion:
 
         deltaP  = self.Preac*((((Vol_total+Vol_gas)/Vol_total)*((Vol_total+VolStoich*(sigma-1))/Vol_total))**gamma-1)
         return deltaP
+
+
+class FuelProperties:
+    """
+    object with lower flamability limit, number of atoms, and heat of combustion for use within the Combustion class
+
+    Requires CoolProp FluidName or alias in the fuel_data dictionary created at the top of this file 
+    and the number of atoms in the _count_atoms method below. 
+
+    required fields in fuel_data (created at the top of this file):
+        LFL: Lower Flammability Limit, mole/volume fraction
+        UFL: Upper Flammability Limit, mole/volume fraction
+        dHc: Heat of Combustion, J/kg
+        
+    Note: for blends, the heat of combustion and nC are weighted by mass/mole fraction
+    LFL and UFL found using Le Chatelier's formula (https://doi.org/10.1016/j.jhazmat.2007.11.085)
+    """
+    def __init__(self, species): 
+        '''
+        Parameters
+        ----------
+        species : str or dict
+            str: single species, e.g., 'H2', or blend string, e.g., 'CH4[0.96]&N2[0.94]'
+            dict: fluids and concentrations, e.g. {'CH4': 0.96, 'H2': 0, 'N2': 0.04}
+        '''
+        self.species = FluidSpecParser.process_fluid_specification(species)
+        fuel_data_cp = FluidSpecParser.update_keys(fuel_data)
+        if not FluidSpecParser.is_blend(self.species):
+            if self.species not in fuel_data_cp.keys():
+                raise ValueError(f"hyram.phys._therm doesn't have data (LFL, UFL, dHc, atoms) for {species}")
+            for k in ['LFL', 'UFL', 'dHc']:
+                self.__dict__[k] = fuel_data_cp[self.species][k]
+            self.nC, self.nH, self.nO = self._count_atoms(self.species)
+        else:
+            eos = FluidSpecParser.coolprop_string_to_abstract_state(self.species)
+            self.dHc = 0; self.nC, self.nH, self.nO = 0, 0, 0; invLFL = 0; invUFL = 0; XtotLFL = 0; XtotUFL = 0;
+            for species, X, Y in zip(eos.fluid_names(), eos.get_mole_fractions(), eos.get_mass_fractions()):
+                if species not in fuel_data_cp.keys():
+                    raise ValueError(f"hyram.phys._therm doesn't have data (LFL, UFL, dHc, atoms) for {species}")
+                self.dHc += fuel_data_cp[species]['dHc']*Y
+                count = FuelProperties._count_atoms(species)
+                self.nC += count[0]*X; self.nH += count[1]*X; self.nO += count[2]*X
+                if not np.isnan(fuel_data_cp[species]['LFL']):
+                    invLFL += X/fuel_data_cp[species]['LFL']
+                    XtotLFL += X
+                if not np.isnan(fuel_data_cp[species]['UFL']):
+                    invUFL += X/fuel_data_cp[species]['UFL']
+                    XtotUFL += X
+            self.LFL, self.UFL = XtotLFL/invLFL, XtotUFL/invUFL
+
+    @staticmethod
+    def _count_atoms(species):
+        fuel_data_cp = FluidSpecParser.update_keys(fuel_data)
+        atoms = {'nC': 0, 'nH': 0, 'nO': 0, 'nN': 0}
+        if np.all([k not in fuel_data_cp[species].keys() for k in atoms.keys()]):
+            raise ValueError(f'Atoms not specified in fuel_data for {species}.')
+        for k in atoms.keys():
+            if k in fuel_data_cp[species].keys():
+                atoms[k] = fuel_data_cp[species][k]
+        return atoms['nC'], atoms['nH'], atoms['nO']
+
+    def __str__(self):
+        return f'{self.species}\n------------\nLFL: {self.LFL}\nUFL: {self.UFL}\nheat of combustion: {self.dHc*1e-6:.1f} MJ/kg'
+
+    def __repr__(self):
+        return self.__str__()
+        
+class FluidSpecParser:
+    '''
+    Parses dictionaries or strings into CoolProp strings and checks for 
+    general comaptibiltiy with the CoolPropWrapper and Combustion classes
+    '''
+    
+    @classmethod
+    def process_fluid_specification(cls, fluid_specification):
+        '''
+        processes either a dictionary or a string into string with proper names compatible with CoolProp and Combustion
+        
+        Parameters
+        ----------
+        fluid_specification : dict or string
+            dict: fluids and concentrations, e.g. {'CH4': 0.96, 'H2': 0, 'N2': 0.04}
+            string: single species, e.g., 'H2', or blend string, e.g., 'CH4[0.96]&N2[0.94]'
+            
+            
+        Returns
+        -------
+        species_string : str
+            string of species (if singular) or species and mole fractions compatible with CoolProp
+        '''
+        if type(fluid_specification) == str:
+            if cls.is_blend(fluid_specification):
+                fluid_specification = cls.coolprop_string_to_dict(fluid_specification)
+            else:
+                return cls.parse_fluid_key(fluid_specification)
+        if type(fluid_specification) == dict:
+            return cls.parse_blend_dict_into_string(fluid_specification)
+        raise ValueError('Fluid specification must be string or dictionary.')
+    
+    @staticmethod
+    def coolprop_string_to_dict(fluid_str):
+        spec_names = [s.split('[')[0] for s in fluid_str.split('&')]
+        mole_fractions = [float(s.split('[')[1][:-1]) for s in fluid_str.split('&')]
+        return dict(zip(spec_names, mole_fractions))
+    
+    @classmethod
+    def coolprop_string_to_abstract_state(cls, fluid_str):
+        '''returns a CoolProp.AbstractState class from the fluid_str'''
+        cdict = cls.coolprop_string_to_dict(fluid_str)
+        spec_names = '&'.join(cdict.keys())
+        # CoolProp's Python bindings require a concrete Sequence on some
+        # interpreter/platform combinations; dict_values is only an iterable.
+        molefracs = list(cdict.values())
+        eos = CoolProp.AbstractState('HEOS', spec_names)
+        eos.set_mole_fractions(molefracs)
+        return eos
+    
+    @staticmethod
+    def is_blend(fluid_str):
+        '''Returns whether the string is a blend'''
+        return ('[' in fluid_str)
+
+    @classmethod
+    def update_keys(cls, blend_dict):
+        '''updates keys of a dictionary to the default CoolProp name for that fluid'''
+        return dict(zip([cls.parse_fluid_key(k) for k in blend_dict.keys()], blend_dict.values()))
+    
+    @classmethod
+    def parse_blend_dict_into_string(cls, blend_dict):
+        """
+        Converts dict of fluids and concentrations into a CoolProp string with proper CoolProp names, 
+        verifying that mole fractions sum to 1 and are between 0 and 1.  Ok with a singular dictionary item
+        as long as the mole fraciton of that single species is 1.
+
+        Parameters
+        ----------
+        blend_dict : dict
+            fluids and mole fractions, e.g. {'CH4': 0.96, 'H2': 0, 'N2': 0.04}
+
+        Returns
+        -------
+        s : str
+        
+        """
+        blend_dict_updated = cls.update_keys(blend_dict)
+        species, mole_fractions = list(blend_dict_updated.keys()), np.array(list(blend_dict_updated.values()))
+        epsilon = 0.00001
+        if abs(sum(mole_fractions) - 1) > epsilon:
+            raise ValueError(f"Total blend mole fraction must equal 1.0. Provided fraction was {sum(mole_fractions)}")
+        if np.any((mole_fractions > 1) | (mole_fractions < 0)):
+            raise ValueError("Mole fractions must be between 0 and 1")
+        if len(species) == 1:
+            s = species[0]
+        else:
+            s = '&'.join(f'{species}[{X}]' for species, X in zip(species, mole_fractions))
+        return s
+
+    @staticmethod
+    def parse_fluid_key(key: str) -> str:
+        """
+        Parses fluid name to match proper CoolProp fluid strings.
+        Note that 'n-' fluid names must have a capitalized root when passed to CoolProp.
+        i.e. n-propane will fail but n-Propane will work.
+
+        """
+        matched = [k for k, v in cp_fluid_dict.items() if key == k or key in v]
+        if len(matched) != 1:
+            raise ValueError(f'Name ({key}) not found in CoolProp')
+        return matched[0]

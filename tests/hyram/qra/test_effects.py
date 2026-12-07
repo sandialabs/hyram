@@ -1,10 +1,8 @@
-"""
-Copyright 2015-2025 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
-Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
+#Copyright 2015-2026 National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+#Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain rights in this software.
 
-You should have received a copy of the GNU General Public License along with HyRAM+.
-If not, see https://www.gnu.org/licenses/.
-"""
+#You should have received a copy of the GNU General Public License along with HyRAM+.
+#If not, see https://www.gnu.org/licenses/.
 
 import os
 import unittest
@@ -12,240 +10,221 @@ import unittest
 import numpy as np
 
 from hyram.qra import effects
-import hyram.phys.api as phys_api
-from hyram.phys._jet import DevelopingFlow
-from hyram.phys._therm import Combustion
-from hyram.phys import Orifice
+from hyram.phys import Orifice, DevelopingFlow, Combustion, Fluid
 from hyram.utilities import misc_utils
 
 OUTPUT_DIR = 'out'
+VERBOSE = False
 
 
 class TestThermalEffects(unittest.TestCase):
     """
-    Test calculation and plotting of thermal effects
+    Test calculation of thermal effects
     """
     def setUp(self):
-        self.amb_fluid = phys_api.create_fluid('AIR',
-                                               temp=288,  # K
-                                               pres=101325)  # Pa
-        self.rel_fluid = phys_api.create_fluid('H2',
-                                               temp=288,  # K
-                                               pres=35e6,  # Pa
-                                               phase='none')
-        self.rel_angle = 0  # radians
+        amb_fluid = Fluid('AIR',
+                          T=288,  # K
+                          P=101325)  # Pa
+        rel_fluid = Fluid('H2',
+                          T=288,  # K
+                          P=35e6)  # Pa
+        rel_angle = 0  # radians
         leak_diams = [0.001, 0.003]  # m
-        self.orifices = [Orifice(leak_diam) for leak_diam in leak_diams]
-        self.rel_humid = 0.89
-        self.not_nozzle_model = 'yuce'
-        cons_momentum, notional_noz_t = misc_utils.convert_nozzle_model_to_params(self.not_nozzle_model, self.rel_fluid)
-        self.developing_flows = [DevelopingFlow(self.rel_fluid, o, self.amb_fluid,
-                                                theta0 = self.rel_angle,
-                                                nn_conserve_momentum=cons_momentum, nn_T=notional_noz_t,
-                                                verbose=False) for o in self.orifices]
-        self.chem = Combustion(self.rel_fluid)
+        orifices = [Orifice(leak_diam) for leak_diam in leak_diams]
+        not_nozzle_model = 'yuce'
+
+        self.developing_flows = [DevelopingFlow(rel_fluid, o, amb_fluid,
+                                                theta0=rel_angle,
+                                                nn_specification=not_nozzle_model,
+                                                verbose=VERBOSE) for o in orifices]
+        self.chem = Combustion(rel_fluid)
         self.locations = [(5, 0, 1), (6, 1, 2), (7, 0, 2)]  # m
-        self.create_plots = True
-        self.output_dir = OUTPUT_DIR
-        self.verbose=False
+        self.rel_humid = 0.89
+        self.verbose=VERBOSE
 
     def test_calc_thermal_effects(self):
-        for idx in range(len(self.orifices)):
-            fluxes, plot_filepath = effects.calc_thermal_effects(self.amb_fluid,
-                                                                 self.rel_fluid,
-                                                                 self.rel_angle,
-                                                                 self.orifices[idx],
-                                                                 self.rel_humid,
-                                                                 self.not_nozzle_model,
-                                                                 self.locations,
-                                                                 idx,
-                                                                 self.developing_flows[idx],
-                                                                 self.chem,
-                                                                 self.create_plots,
-                                                                 self.output_dir,
-                                                                 self.verbose)
+        for developing_flow in self.developing_flows:
+            fluxes = effects.calc_thermal_effects(developing_flow,
+                                                  self.locations,
+                                                  self.chem,
+                                                  self.rel_humid,
+                                                  self.verbose)
             self.assertGreater(max(fluxes), 0)
-            self.assertGreater(len(plot_filepath), 0)
-
-            # ensure that specifying a developing flow performs the same as not
-            no_developing_flow_fluxes, _ = \
-                effects.calc_thermal_effects(ambient_fluid=self.amb_fluid,
-                                             release_fluid=self.rel_fluid,
-                                             release_angle=self.rel_angle,
-                                             orifice=self.orifices[idx],
-                                             rel_humid=self.rel_humid,
-                                             notional_nozzle_model=self.not_nozzle_model,
-                                             locations=self.locations,
-                                             leak_idx=idx,
-                                             developing_flow=None,
-                                             chem=None,
-                                             create_plots=self.create_plots,
-                                             output_dir=self.output_dir,
-                                             verbose=self.verbose)
-            self.assertListEqual(fluxes.tolist(), no_developing_flow_fluxes.tolist())
 
     def test_zero_occupants(self):
-        locations = []
-        fluxes, _ = effects.calc_thermal_effects(self.amb_fluid,
-                                                 self.rel_fluid,
-                                                 self.rel_angle,
-                                                 self.orifices[0],
-                                                 self.rel_humid,
-                                                 self.not_nozzle_model,
-                                                 locations,
-                                                 0,
-                                                 self.developing_flows[0],
-                                                 self.chem,
-                                                 self.create_plots,
-                                                 self.output_dir,
-                                                 self.verbose)
-        self.assertEqual(len(fluxes), 0)
+        no_locations = []
+        for developing_flow in self.developing_flows:
+            fluxes = effects.calc_thermal_effects(developing_flow,
+                                                  no_locations,
+                                                  self.chem,
+                                                  self.rel_humid,
+                                                  self.verbose)
+            self.assertEqual(len(fluxes), 0)
 
 
 class TestOverpressureEffects(unittest.TestCase):
     """
-    Test calculation and plotting of overpressure effects
+    Test calculation of overpressure effects
     """
     def setUp(self):
         leak_diams = [0.001, 0.003]  # m
-        self.orifices = [Orifice(leak_diam) for leak_diam in leak_diams]
-        self.notional_nozzle_model = 'yuce'
-        self.release_fluid = phys_api.create_fluid('H2',
-                                                   temp=288,  # K
-                                                   pres=35e6,  # Pa
-                                                   phase='none')
-        self.ambient_fluid = phys_api.create_fluid('AIR',
-                                                   temp=288,  # K
-                                                   pres=101325)  # Pa
-        self.release_angle = 0  # radians
-        cons_momentum, notional_noz_t = misc_utils.convert_nozzle_model_to_params(self.notional_nozzle_model, self.release_fluid)
-        self.developing_flows = [DevelopingFlow(self.release_fluid, o, self.ambient_fluid,
-                                                theta0 = self.release_angle,
-                                                nn_conserve_momentum=cons_momentum, nn_T=notional_noz_t,
-                                                verbose=False) for o in self.orifices]
+        orifices = [Orifice(leak_diam) for leak_diam in leak_diams]
+        notional_nozzle_model = 'yuce'
+        release_fluid = Fluid('H2',
+                              T=288,  # K
+                              P=35e6)  # Pa
+        ambient_fluid = Fluid('AIR',
+                              T=288,  # K
+                              P=101325)  # Pa
+        release_angle = 0  # radians
+
+        self.developing_flows = [DevelopingFlow(release_fluid, o, ambient_fluid,
+                                                theta0=release_angle,
+                                                nn_specification=notional_nozzle_model,
+                                                verbose=VERBOSE) for o in orifices]
         self.overp_method = 'bst'
         self.locations = [(5, 0, 1), (6, 1, 2), (7, 0, 2)]  # m
         self.BST_mach_flame_speed = 0.35
         self.TNT_equivalence_factor = 0.03
-        self.create_plots = True
-        self.output_dir = OUTPUT_DIR
-        self.verbose = False
+        self.verbose = VERBOSE
 
     def test_calc_overp_effects_TNT(self):
-        for idx in range(len(self.orifices)):
-            (overpressures,
-             impulses,
-             overpressure_plot_filepath,
-             impulse_plot_filepath) = effects.calc_overp_effects(self.orifices[idx],
-                                                                 self.notional_nozzle_model,
-                                                                 self.release_fluid,
-                                                                 self.ambient_fluid,
-                                                                 self.release_angle,
+        overp_method = 'tnt'
+        for developing_flow in self.developing_flows:
+            overpressures, impulses = effects.calc_overp_effects(developing_flow,
                                                                  self.locations,
-                                                                 'tnt',
-                                                                 idx,
+                                                                 overp_method,
                                                                  self.BST_mach_flame_speed,
                                                                  self.TNT_equivalence_factor,
-                                                                 self.developing_flows[idx],
-                                                                 self.create_plots,
-                                                                 self.output_dir,
                                                                  self.verbose)
             self.assertGreater(max(overpressures), 0)
             self.assertGreater(max(impulses), 0)
-            self.assertGreater(len(overpressure_plot_filepath), 0)
-            self.assertGreater(len(impulse_plot_filepath), 0)
-
-            # ensure that specifying a developing flow performs the same as not
-            no_developing_flow_overpressures, _, _, _ = \
-                effects.calc_overp_effects(orifice=self.orifices[idx],
-                                           notional_nozzle_model=self.notional_nozzle_model,
-                                           release_fluid=self.release_fluid,
-                                           ambient_fluid=self.ambient_fluid,
-                                           release_angle=self.release_angle,
-                                           locations=self.locations,
-                                           overp_method='tnt',
-                                           leak_idx=idx,
-                                           BST_mach_flame_speed=self.BST_mach_flame_speed,
-                                           TNT_equivalence_factor=self.TNT_equivalence_factor,
-                                           developing_flow=None,
-                                           create_plots=self.create_plots,
-                                           output_dir=self.output_dir,
-                                           verbose=self.verbose)
-
-            self.assertEqual(overpressures.tolist(), no_developing_flow_overpressures.tolist())
-
 
     def test_calc_overp_effects_BST(self):
-        for idx in range(len(self.orifices)):
-            (overpressures,
-             impulses,
-             overpressure_plot_filepath,
-             impulse_plot_filepath) = effects.calc_overp_effects(self.orifices[idx],
-                                                                 self.notional_nozzle_model,
-                                                                 self.release_fluid,
-                                                                 self.ambient_fluid,
-                                                                 self.release_angle,
+        for developing_flow in self.developing_flows:
+            overpressures, impulses = effects.calc_overp_effects(developing_flow,
                                                                  self.locations,
-                                                                 'bst',
-                                                                 idx,
+                                                                 self.overp_method,
                                                                  self.BST_mach_flame_speed,
                                                                  self.TNT_equivalence_factor,
-                                                                 self.developing_flows[idx],
-                                                                 self.create_plots,
-                                                                 self.output_dir,
                                                                  self.verbose)
             self.assertGreater(max(overpressures), 0)
             self.assertGreater(max(impulses), 0)
-            self.assertGreater(len(overpressure_plot_filepath), 0)
-            self.assertGreater(len(impulse_plot_filepath), 0)
 
     def test_calc_overp_effects_Bauwens(self):
-        all_overpressures = []
-        all_impulses = []
-        for idx in range(len(self.orifices)):
-            (overpressures,
-             impulses,
-             overpressure_plot_filepath,
-             impulse_plot_filepath) = effects.calc_overp_effects(self.orifices[idx],
-                                                                 self.notional_nozzle_model,
-                                                                 self.release_fluid,
-                                                                 self.ambient_fluid,
-                                                                 self.release_angle,
+        overp_method = 'bauwens'
+        for developing_flow in self.developing_flows:
+            overpressures, impulses = effects.calc_overp_effects(developing_flow,
                                                                  self.locations,
-                                                                 'bauwens',
-                                                                 idx,
+                                                                 overp_method,
                                                                  self.BST_mach_flame_speed,
                                                                  self.TNT_equivalence_factor,
-                                                                 self.developing_flows[idx],
-                                                                 self.create_plots,
-                                                                 self.output_dir,
                                                                  self.verbose)
-            all_overpressures.extend(overpressures)
-            all_impulses.extend(impulses)
-            self.assertGreater(len(overpressure_plot_filepath), 0)
-            self.assertEqual(len(impulse_plot_filepath), 0)
-
-        self.assertGreater(max(all_overpressures), 0)
-        self.assertTrue(np.all(np.isnan(all_impulses)))
+            self.assertGreaterEqual(max(overpressures), 0)
+            self.assertTrue(np.all(np.isnan(impulses)))
 
     def test_zero_occupants(self):
-        locations = []
-        overpressures, impulses, _, _ = effects.calc_overp_effects(self.orifices[0],
-                                                                   self.notional_nozzle_model,
-                                                                   self.release_fluid,
-                                                                   self.ambient_fluid,
-                                                                   self.release_angle,
-                                                                   locations,
-                                                                   self.overp_method,
-                                                                   0,
-                                                                   self.BST_mach_flame_speed,
-                                                                   self.TNT_equivalence_factor,
-                                                                   self.developing_flows[0],
-                                                                   self.create_plots,
-                                                                   self.output_dir,
-                                                                   self.verbose)
-        self.assertEqual(len(overpressures), 0)
-        self.assertEqual(len(impulses), 0)
+        no_locations = []
+        for developing_flow in self.developing_flows:
+            overpressures, impulses = effects.calc_overp_effects(developing_flow,
+                                                                 no_locations,
+                                                                 self.overp_method,
+                                                                 self.BST_mach_flame_speed,
+                                                                 self.TNT_equivalence_factor,
+                                                                 self.verbose)
+            self.assertEqual(len(overpressures), 0)
+            self.assertEqual(len(impulses), 0)
+
+
+class TestCalcEffects(unittest.TestCase):
+    """
+    Test calculation of all physical effects
+    """
+    def setUp(self):
+        rel_temp = 288  # K
+        rel_pres = 35e6  # Pa
+        amb_temp = 288  # K
+        amb_pres = 101325  # Pa
+        rel_angle = 0  # radians
+        leak_diam = 0.001  # m
+        not_nozzle_model = 'yuce'
+        rel_humid = 0.89
+        overp_method = 'bst'
+        bst_flame_speed = 0.35
+        tnt_factor = 0.03
+        locations = [(5, 0, 1), (6, 1, 2), (7, 0, 2)]  # m
+
+        amb_fluid = Fluid('AIR',
+                          T=amb_temp,  # K
+                          P=amb_pres)  # Pa
+        rel_fluid = Fluid('H2',
+                          T=rel_temp,  # K
+                          P=rel_pres)  # Pa
+        orifice = Orifice(leak_diam)
+        chem = Combustion(rel_fluid)
+
+        self.developing_flow = DevelopingFlow(rel_fluid, orifice, amb_fluid,
+                                              theta0=rel_angle,
+                                              nn_specification=not_nozzle_model,
+                                              verbose=VERBOSE)
+        self.locations = locations
+        self.effects_params = {
+            'chem': chem,
+            'rel_humid': rel_humid,
+            'overp_method': overp_method,
+            'bst_flame_speed': bst_flame_speed,
+            'tnt_factor': tnt_factor
+        }
+        self.verbose=VERBOSE
+
+    def test_zero_occupants(self):
+        no_locations = []
+        no_effects = effects.calc_effects(consequence_type='thermal',
+                                          developing_flow=self.developing_flow,
+                                          locations=no_locations,
+                                          effects_params=self.effects_params,
+                                          verbose=self.verbose)
+        self.assertEqual(len(no_effects), 0)
+
+    def test_bad_effect_type(self):
+        effect_type = 'na'
+        with self.assertRaises(ValueError):
+            effects.calc_effects(consequence_type=effect_type,
+                                 developing_flow=self.developing_flow,
+                                 locations=self.locations,
+                                 effects_params=self.effects_params,
+                                 verbose=self.verbose)
+
+    def test_none_effects(self):
+        effect_type = None
+        end_state_effects = effects.calc_effects(consequence_type=effect_type,
+                                                 developing_flow=self.developing_flow,
+                                                 locations=self.locations,
+                                                 effects_params=self.effects_params,
+                                                 verbose=self.verbose)
+        for effect in end_state_effects:
+            self.assertIsNone(effect)
+
+    def test_thermal_effects(self):
+        effect_type = 'thermal'
+        end_state_effects = effects.calc_effects(consequence_type=effect_type,
+                                                 developing_flow=self.developing_flow,
+                                                 locations=self.locations,
+                                                 effects_params=self.effects_params,
+                                                 verbose=self.verbose)
+        for heatflux in end_state_effects:
+            self.assertGreaterEqual(heatflux, 0)
+
+    def test_overp_effects(self):
+        effect_type = 'overp'
+        end_state_effects = effects.calc_effects(consequence_type=effect_type,
+                                                 developing_flow=self.developing_flow,
+                                                 locations=self.locations,
+                                                 effects_params=self.effects_params,
+                                                 verbose=self.verbose)
+        for overp, impulse in end_state_effects:
+            self.assertGreaterEqual(overp, 0)
+            self.assertGreaterEqual(impulse, 0)
 
 
 class TestEffectPlots(unittest.TestCase):
@@ -255,7 +234,7 @@ class TestEffectPlots(unittest.TestCase):
     def test_plot_effect_positions(self):
         test_effects = [0.06, 0.01]
         effect_label = 'Test Effect [units]'
-        output_dir = OUTPUT_DIR
+        output_dir = misc_utils.get_output_folder(OUTPUT_DIR)
         filename = 'test_effect_positions.png'
         filepathname = os.path.join(output_dir, filename)
         title = 'Test Effect Positions Plot'

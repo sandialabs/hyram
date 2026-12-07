@@ -129,25 +129,25 @@
 	
 	"Test_Mogi_2005": {
 		"Mogi et al. 2005 - Figure 9, Heat Flux v. Mass Flow Rate, L=1.5m": {
-			"Max Absolute Error": 1510,
-            "Avg Absolute Error": 266,
+			"Max Absolute Error": 1775,
+            "Avg Absolute Error": 425,
             "Max Percent Error": 200,
-            "Avg Percent Error": 54,
+            "Avg Percent Error": 73,
             "R2": 0.996
 		},
 		"Mogi et al. 2005 - Figure 9, Heat Flux v. Mass Flow Rate, L=2.5m": {
 			"Max Absolute Error": 784,
-            "Avg Absolute Error": 127,
+            "Avg Absolute Error": 135,
             "Max Percent Error": 200,
-            "Avg Percent Error": 67,
+            "Avg Percent Error": 74,
             "R2": 0.999
 		},
 		"Mogi et al. 2005 - Figure 9, Heat Flux v. Mass Flow Rate, L=3.5m": {
 			"Max Absolute Error": 319,
             "Avg Absolute Error": 72,
-            "Max Percent Error": 100,
-            "Avg Percent Error": 63,
-            "R2": 0.998
+            "Max Percent Error": 106,
+            "Avg Percent Error": 68,
+            "R2": 0.997
 		}
 	},
 	
