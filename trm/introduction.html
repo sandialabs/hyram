@@ -1,0 +1,177 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Introduction &mdash; hyram 7.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=e5f539bb" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=0d2a8836"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Quantitative Risk Assessment Models" href="qra.html" />
+    <link rel="prev" title="Acknowledgements" href="acknowledgements.html" />
+   
+  <style>
+    div[role="contentinfo"] p::before {
+      content: "SAND2026-27645W";
+      display: block;
+      margin-bottom: 0.5em;
+    }
+  </style>
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html">
+            
+              <img src="../_static/banner_slim_lg.jpg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../trm.html">Technical Reference Manual</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="acknowledgements.html">Acknowledgements</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Introduction</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#design-goals-and-limitations">Design Goals and Limitations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#summary-of-changes-made">Summary of Changes Made</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="qra.html">Quantitative Risk Assessment Models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="physics.html">Physics Models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="implementation.html">Implementation Details</a></li>
+<li class="toctree-l2"><a class="reference internal" href="references.html">References</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Python Package</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../py/hyram.html">hyram</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">hyram</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../trm.html">Technical Reference Manual</a></li>
+      <li class="breadcrumb-item active">Introduction</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/trm/introduction.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="introduction">
+<span id="sec-introduction"></span><h1>Introduction<a class="headerlink" href="#introduction" title="Link to this heading"></a></h1>
+<p>The Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) software is a toolkit that provides publicly available models and default input values to enable straightforward and consistent safety assessments for hydrogen and other alternative fuel (i.e., natural gas and propane) systems.
+The HyRAM+ quantitative risk assessment (QRA) calculation incorporates annual frequencies and probabilities of leaks or failures for both compressed gaseous and liquefied fuels, as well as probabilistic models for the effects of heat flux and overpressure.
+HyRAM+ also contains experimentally validated models of various aspects of release behavior, including orifice flow, unignited dispersion, and flame behavior.
+Installation files, links to the source code, and documentation are available at the <a class="reference external" href="https://hyram.sandia.gov">HyRAM+ website</a>.</p>
+<section id="design-goals-and-limitations">
+<span id="subsection-design-goals"></span><h2>Design Goals and Limitations<a class="headerlink" href="#design-goals-and-limitations" title="Link to this heading"></a></h2>
+<p>HyRAM+ was originally designed for the hydrogen safety, codes, and standards community to provide risk-informed insights for stakeholders by enabling risk and harm metric calculations for user-defined systems <span class="bibtex-citation" id="id1">[<a class="reference internal" href="references.html#id67" title="Katrina M. Groth and Andrei V. Tchouvelev. A toolkit for integrated deterministic and probabilistic assessment for hydrogen infrastructure. In Proceedings of the Probabilistic Safety and Management Conference (PSAM 12). Honolulu, HI (USA), June 22-27 2014. URL: https://iapsam.org/psam12/proceedings/paper/paper_315_1.pdf.">1</a>, <a class="reference internal" href="references.html#id68" title="K. M. Groth and E. S. Hecht. HyRAM: a methodology and toolkit for quantitative risk assessment of hydrogen systems. In Proceedings of the International Conference on Hydrogen Safety (ICHS 2015). Yokohama (Japan), October 19-21 2015. URL: https://hysafe.info/ichs2015/images/papers/110.pdf.">2</a>, <a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>, <a class="reference internal" href="references.html#id69" title="Katrina M. Groth and Ethan S. Hecht. HyRAM: a methodology and toolkit for quantitative risk assessment of hydrogen systems. International Journal of Hydrogen Energy, 42(11):7485-7493, 2017. doi:10.1016/j.ijhydene.2016.07.002.">4</a>]</span>.
+HyRAM+ contains default inputs and reduced-order models, which users may use as a basis for comparing different system designs.
+Default input values can be replaced by users with more specific information as needed.
+Reduced-order models use simplifying assumptions to approximate behavior much more quickly than more complex high-fidelity models.
+The physics models contained in HyRAM+ have been validated against available experimental data <span class="bibtex-citation" id="id2">[<a class="reference internal" href="references.html#id45" title="Michael C. Devin, Brian D. Ehrhart, and Ethan S. Hecht. Validation of HyRAM+ version 5.1 physics models. Technical Report SAND2024-14886, Sandia National Laboratories, October 2024. doi:10.2172/2480221.">5</a>, <a class="reference internal" href="references.html#id49" title="Scott Egbert, Xuefang Li, Myra L Blaylock, and Ethan Hecht. Mixing of liquid methane releases. Technical Report SAND2018-13757R, Sandia National Laboratories, 2018. doi:10.2172/1488323.">6</a>, <a class="reference internal" href="references.html#id48" title="Myra L. Blaylock, Ethan Hecht, and Cyrus Jordan. Validation of the altram physics models for use with compressed natural gas. Technical Report SAND2019-13408, Sandia National Laboratories, June 2020. doi:10.2172/1763555.">7</a>, <a class="reference internal" href="references.html#id50" title="Jessica G. Shum, Ethan S. Hecht, and Myra L. Blaylock. Validation of the HyRAM+ physics models for use with propane. Technical Report SAND2021-3244, Sandia National Laboratories, 2021. doi:10.2172/1821534.">8</a>]</span>.
+There are some phenomena for which experimental validation is not available.
+In these cases, HyRAM+ provides multiple model options that can be used to compare the effects of alternative models.</p>
+<p>HyRAM+ is free and open source software: you can redistribute it and/or modify it under the terms of the GNU General Public License version 3, as published by the Free Software Foundation.
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the GNU General Public License for more details: <a class="reference external" href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License</a>.</p>
+</section>
+<section id="summary-of-changes-made">
+<span id="subsection-summary-of-changes"></span><h2>Summary of Changes Made<a class="headerlink" href="#summary-of-changes-made" title="Link to this heading"></a></h2>
+<p>HyRAM+ is an open source software, meaning that changes to the code can be observed directly: <a class="reference external" href="https://github.com/sandialabs/hyram">https://github.com/sandialabs/hyram</a>.
+A summary of major changes to the software is included here for ease of reference.
+More detailed changes are given in the source code changelog: <a class="reference external" href="https://github.com/sandialabs/hyram/blob/master/CHANGELOG.md">https://github.com/sandialabs/hyram/blob/master/CHANGELOG.md</a>.</p>
+<p>The most significant changes for HyRAM+ version 7.0 from HyRAM+ version 6.1 are expanded and improved documentation with this web-based Technical Reference Manual
+and Sphinx-based package documentation, inclusion of an expanded and GUI accessible QRA <a class="reference internal" href="qra.html#subsection-uq"><span class="std std-ref">Uncertainty Quantification</span></a>
+(UQ) framework, and a new <a class="reference internal" href="physics.html#subsection-pooling"><span class="std std-ref">Pool Formation</span></a> physics model, which is also included in the QRA.</p>
+<p>Other significant changes for this version of HyRAM+ include:</p>
+<ul class="simple">
+<li><p>Updated Jet and Flame physics to include wind-driven effects in the Python backend (not yet available in the GUI).</p></li>
+<li><p>Expanded the GUI to support probabilistic QRA studies with selectable sampling methods, reproducible seeds, run-cost estimates, dedicated UQ reports, and CSV export of all samples.</p></li>
+<li><p>Added interactive GUI visualizations for QRA results, including scenario risk ranking, annual leak frequency, outcome probabilities, and enhanced other analysis displays.</p></li>
+<li><p>Reorganized and simplified major portions of the QRA and physics codebase, including clearer module structure, renamed classes and modules, and more consistent APIs and outputs.</p></li>
+</ul>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="acknowledgements.html" class="btn btn-neutral float-left" title="Acknowledgements" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="qra.html" class="btn btn-neutral float-right" title="Quantitative Risk Assessment Models" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2015-2026 National Technology &amp; Engineering Solutions of Sandia, LLC (NTESS).
+Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain
+rights in this software.
+
+You should have received a copy of the GNU General Public License along with
+HyRAM+. If not, see https://www.gnu.org/licenses/.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

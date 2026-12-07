@@ -1,0 +1,670 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QRA Uncertainty Quantification (hyram.qra.uq) &mdash; hyram 7.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=e5f539bb" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=0d2a8836"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="prev" title="Fault Tree (hyram.qra.fault_tree)" href="hyram.qra.fault_tree.html" />
+   
+  <style>
+    div[role="contentinfo"] p::before {
+      content: "SAND2026-27645W";
+      display: block;
+      margin-bottom: 0.5em;
+    }
+  </style>
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html">
+            
+              <img src="../_static/banner_slim_lg.jpg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../trm.html">Technical Reference Manual</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Python Package</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="hyram.html">hyram</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="hyram.phys.html">Physics (<code class="docutils literal notranslate"><span class="pre">hyram.phys</span></code>)</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="hyram.qra.html">Quantitative Risk Assessment (<code class="docutils literal notranslate"><span class="pre">hyram.qra</span></code>)</a><ul class="current">
+<li class="toctree-l3 current"><a class="reference internal" href="hyram.qra.html#subpackages">Subpackages</a><ul class="current">
+<li class="toctree-l4"><a class="reference internal" href="hyram.qra.defaults.html">QRA Defaults (<code class="docutils literal notranslate"><span class="pre">hyram.qra.defaults</span></code>)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="hyram.qra.fault_tree.html">Fault Tree (<code class="docutils literal notranslate"><span class="pre">hyram.qra.fault_tree</span></code>)</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">QRA Uncertainty Quantification (<code class="docutils literal notranslate"><span class="pre">hyram.qra.uq</span></code>)</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="hyram.qra.html#submodules">Submodules</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">hyram</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="hyram.html">HyRAM+ Python Package (<code class="docutils literal notranslate"><span class="pre">hyram</span></code>)</a></li>
+          <li class="breadcrumb-item"><a href="hyram.qra.html">Quantitative Risk Assessment (<code class="docutils literal notranslate"><span class="pre">hyram.qra</span></code>)</a></li>
+      <li class="breadcrumb-item active">QRA Uncertainty Quantification (<code class="docutils literal notranslate"><span class="pre">hyram.qra.uq</span></code>)</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/py/hyram.qra.uq.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="qra-uncertainty-quantification-hyram-qra-uq">
+<h1>QRA Uncertainty Quantification (<code class="docutils literal notranslate"><span class="pre">hyram.qra.uq</span></code>)<a class="headerlink" href="#qra-uncertainty-quantification-hyram-qra-uq" title="Link to this heading"></a></h1>
+<section id="submodules">
+<h2>Submodules<a class="headerlink" href="#submodules" title="Link to this heading"></a></h2>
+<section id="module-hyram.qra.uq.defaults">
+<span id="qra-uq-defaults-hyram-qra-uq-defaults"></span><h3>QRA UQ Defaults (<code class="docutils literal notranslate"><span class="pre">hyram.qra.uq.defaults</span></code>)<a class="headerlink" href="#module-hyram.qra.uq.defaults" title="Link to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.defaults.create_default_component_parameters">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.defaults.</span></span><span class="sig-name descname"><span class="pre">create_default_component_parameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">species</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">saturated_phase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.defaults.create_default_component_parameters" title="Link to this definition"></a></dt>
+<dd><p>Generates the default <cite>component_parameters</cite> inputs to
+<cite>qra.uq.evaluate_qra_uq</cite> using the default leak frequency
+values and component counts.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>species</strong> (<em>str</em><em> or </em><em>dict</em>) – Species in question, which is a string for a pure fuel
+(e.g., ‘hydrogen’ or ‘h2’) or a dictionary for a mixture
+(e.g., {‘h2’: 0.1, ‘ch4’: 0.9})</p></li>
+<li><p><strong>saturated_phase</strong> (<em>str</em><em> or </em><em>None</em><em>, </em><em>optional</em>) – State of the fuel. If <cite>None</cite>, gaseous fuel is assumed.
+Default is <cite>None</cite>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>all_component_details</strong> – All the uncertain parameter details for the default component
+list, ready for input to <cite>qra.uq.evaluate_qra_uq</cite></p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.defaults.get_default_leak_freq_dists">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.defaults.</span></span><span class="sig-name descname"><span class="pre">get_default_leak_freq_dists</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">species</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">saturated_phase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.defaults.get_default_leak_freq_dists" title="Link to this definition"></a></dt>
+<dd><p>Get default leak frequency distributions for fuel/phase</p>
+</dd></dl>
+
+</section>
+<section id="module-hyram.qra.uq.distributions">
+<span id="distributions-hyram-qra-uq-distributions"></span><h3>Distributions (<code class="docutils literal notranslate"><span class="pre">hyram.qra.uq.distributions</span></code>)<a class="headerlink" href="#module-hyram.qra.uq.distributions" title="Link to this heading"></a></h3>
+<dl class="py class">
+<dt class="sig sig-object py" id="hyram.qra.uq.distributions.ConstantInput">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.distributions.</span></span><span class="sig-name descname"><span class="pre">ConstantInput</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.distributions.ConstantInput" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>An input parameter with a constant value.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>name</strong> (<em>str</em>) – Name of the input.</p></li>
+<li><p><strong>value</strong> (<em>float</em>) – Set value of the input.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="hyram.qra.uq.distributions.UQMultiInput">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.distributions.</span></span><span class="sig-name descname"><span class="pre">UQMultiInput</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">inputs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#hyram.qra.uq.distributions.ConstantInput" title="hyram.qra.uq.distributions.ConstantInput"><span class="pre">ConstantInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UncertainInput" title="hyram.qra.uq.distributions.UncertainInput"><span class="pre">UncertainInput</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quantity</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.distributions.UQMultiInput" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>A container with multiple <cite>ConstantInput</cite> and/or <cite>UncertainInput</cite>
+objects. This is used to contain several related
+uncertainty quantification inputs that may use several
+probability distributions to sample from.
+If <cite>quantity</cite> is specified, these objects are sampled repeatedly.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>name</strong> (<em>str</em>) – Name of the UQ input type</p></li>
+<li><p><strong>inputs</strong> (<em>list</em><em> of </em><em>ConstantInput and/or UncertainInput</em>) – ConstantInput and UncertainInput definitions for each input
+within the container.</p></li>
+<li><p><strong>quantity</strong> (<em>int</em><em>, </em><em>optional</em>) – Number of items of the specified inputs.
+Default is 1.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="hyram.qra.uq.distributions.UncertainInput">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.distributions.</span></span><span class="sig-name descname"><span class="pre">UncertainInput</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">distribution_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parameters</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.distributions.UncertainInput" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>An input parameter with an uncertain value, to be sampled by a
+probability distribution.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>name</strong> (<em>str</em>) – Name of the input.</p></li>
+<li><p><strong>distribution_type</strong> (<em>str</em>) – <p>The type of probability distribution defining the possible
+parameter values.
+Valid distributions are:</p>
+<ul>
+<li><p><cite>beta</cite></p></li>
+<li><p><cite>normal</cite></p></li>
+<li><p><cite>lognormal</cite></p></li>
+<li><p><cite>uniform</cite></p></li>
+<li><p><cite>trunc_normal</cite></p></li>
+<li><p><cite>trunc_lognormal</cite></p></li>
+</ul>
+</p></li>
+<li><p><strong>parameters</strong> (<em>dict</em>) – <p>Key/value pairs specifying distribution parameters.
+Different distributions require different keys as follows:</p>
+<ul>
+<li><p><cite>’beta’</cite>: ‘a’, ‘b’</p></li>
+<li><p><cite>’normal’</cite>: ‘mean’, ‘std_deviation’</p></li>
+<li><p><cite>’lognormal’</cite>: ‘mu’, ‘sigma’</p></li>
+<li><p><cite>’uniform’</cite>: ‘lower_bound’, ‘upper_bound’</p></li>
+<li><p><cite>’trunc_normal’</cite>: ‘mean’, ‘std_deviation’,
+‘lower_bound’, ‘upper_bound’</p></li>
+<li><p><cite>’trunc_lognormal’</cite>: ‘mu’, ‘sigma’,
+‘lower_bound’, ‘upper_bound’</p></li>
+</ul>
+</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="hyram.qra.uq.distributions.UncertainInput.define_distribution">
+<span class="sig-name descname"><span class="pre">define_distribution</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">distribution_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parameters</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.distributions.UncertainInput.define_distribution" title="Link to this definition"></a></dt>
+<dd><p>Generates the distribution object from <cite>scipy.stats</cite> based
+on <cite>distribution_type</cite> and <cite>parameters</cite> inputs.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="hyram.qra.uq.distributions.UncertainInput.plot_distribution">
+<span class="sig-name descname"><span class="pre">plot_distribution</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">alternative_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot_limits</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.distributions.UncertainInput.plot_distribution" title="Link to this definition"></a></dt>
+<dd><p>Function to create plot of uncertainty distribution</p>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="module-hyram.qra.uq.input_checks">
+<span id="uq-input-checks-hyram-qra-uq-input-checks"></span><h3>UQ Input Checks (<code class="docutils literal notranslate"><span class="pre">hyram.qra.uq.input_checks</span></code>)<a class="headerlink" href="#module-hyram.qra.uq.input_checks" title="Link to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.input_checks.check_dispenser_failure_parameter">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.input_checks.</span></span><span class="sig-name descname"><span class="pre">check_dispenser_failure_parameter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parameter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.input_checks.check_dispenser_failure_parameter" title="Link to this definition"></a></dt>
+<dd><p>Check that a dispenser failure parameter ais in the expected
+format for uncertainty quantification handling</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.input_checks.check_ign_probs_parameter">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.input_checks.</span></span><span class="sig-name descname"><span class="pre">check_ign_probs_parameter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parameter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.input_checks.check_ign_probs_parameter" title="Link to this definition"></a></dt>
+<dd><p>Check that a parameters related to ignition probabilities
+is in the expected format for uncertainty quantification handling</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.input_checks.check_leak_freq_parameter">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.input_checks.</span></span><span class="sig-name descname"><span class="pre">check_leak_freq_parameter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parameter</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.input_checks.check_leak_freq_parameter" title="Link to this definition"></a></dt>
+<dd><p>Check that a component leak frequency parameter is in the
+expected format for uncertainty quantification handling</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.input_checks.check_leak_size_input_parameter">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.input_checks.</span></span><span class="sig-name descname"><span class="pre">check_leak_size_input_parameter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parameter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.input_checks.check_leak_size_input_parameter" title="Link to this definition"></a></dt>
+<dd><p>Check that all parameters related to the specific input related to
+leak size are in the expected format for
+uncertainty quantification handling</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.input_checks.check_occupant_location_parameter">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.input_checks.</span></span><span class="sig-name descname"><span class="pre">check_occupant_location_parameter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">parameter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.input_checks.check_occupant_location_parameter" title="Link to this definition"></a></dt>
+<dd><p>Check that an occupant location parameter is in the expected
+format for uncertainty quantification handling</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.input_checks.check_uncertain_parameter">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.input_checks.</span></span><span class="sig-name descname"><span class="pre">check_uncertain_parameter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">uncertain_parameter</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">static_parameters</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.input_checks.check_uncertain_parameter" title="Link to this definition"></a></dt>
+<dd><p>Check that the given uncertain parameter is in the expected
+format for uncertainy quantification handling</p>
+</dd></dl>
+
+</section>
+<section id="module-hyram.qra.uq.parallel_evaluations">
+<span id="parallel-processing-hyram-qra-uq-parallel-evaluations"></span><h3>Parallel Processing (<code class="docutils literal notranslate"><span class="pre">hyram.qra.uq.parallel_evaluations</span></code>)<a class="headerlink" href="#module-hyram.qra.uq.parallel_evaluations" title="Link to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.parallel_evaluations.parallel_function_evaluations">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.parallel_evaluations.</span></span><span class="sig-name descname"><span class="pre">parallel_function_evaluations</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">input_function</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Callable</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_dictionary_list</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_cpus</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">additional_inputs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span></span></span><a class="headerlink" href="#hyram.qra.uq.parallel_evaluations.parallel_function_evaluations" title="Link to this definition"></a></dt>
+<dd><p>Takes a function with a dictionary input and executes in parallel fashion using
+the multiprocessing library.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>input_function</strong> (<em>Callable</em>) – Function to evaluate</p></li>
+<li><p><strong>input_dictionary_list</strong> (<em>list</em>) – All input parameters</p></li>
+<li><p><strong>num_cpus</strong> (<em>int</em><em>, </em><em>optional</em>) – Number of threads to use, defaults to CPU count</p></li>
+<li><p><strong>additional_input</strong> (<em>dict</em><em>, </em><em>optional</em>) – Additional arguments to pass to function as kwargs</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-hyram.qra.uq.sampling">
+<span id="uq-sampling-hyram-qra-uq-sampling"></span><h3>UQ Sampling (<code class="docutils literal notranslate"><span class="pre">hyram.qra.uq.sampling</span></code>)<a class="headerlink" href="#module-hyram.qra.uq.sampling" title="Link to this heading"></a></h3>
+<dl class="py class">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.LHSStudy">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.sampling.</span></span><span class="sig-name descname"><span class="pre">LHSStudy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sample_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#hyram.qra.uq.distributions.ConstantInput" title="hyram.qra.uq.distributions.ConstantInput"><span class="pre">ConstantInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UncertainInput" title="hyram.qra.uq.distributions.UncertainInput"><span class="pre">UncertainInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Generator</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">optimization</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.LHSStudy" title="Link to this definition"></a></dt>
+<dd><p>Bases: <a class="reference internal" href="#hyram.qra.uq.sampling.UncertaintyStudy" title="hyram.qra.uq.sampling.UncertaintyStudy"><code class="xref py py-class docutils literal notranslate"><span class="pre">UncertaintyStudy</span></code></a></p>
+<p>LHS Uncertainty Study Class</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>num_aleatory_samples</strong> (<em>int</em>)</p></li>
+<li><p><strong>num_epistemic_samples</strong> (<em>int</em>)</p></li>
+<li><p><strong>random_seed</strong></p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.LHSStudy.create_lhs_sampler">
+<span class="sig-name descname"><span class="pre">create_lhs_sampler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">random_seed</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.LHSStudy.create_lhs_sampler" title="Link to this definition"></a></dt>
+<dd><p>Generates the Latin hypercube sampler based on the total number of
+uncertain variables.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.LHSStudy.sample_variable">
+<span class="sig-name descname"><span class="pre">sample_variable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">variable</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#hyram.qra.uq.distributions.UncertainInput" title="hyram.qra.uq.distributions.UncertainInput"><span class="pre">UncertainInput</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.LHSStudy.sample_variable" title="Link to this definition"></a></dt>
+<dd><p>Probabilistically sample an uncertain variable</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.RandomStudy">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.sampling.</span></span><span class="sig-name descname"><span class="pre">RandomStudy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sample_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#hyram.qra.uq.distributions.ConstantInput" title="hyram.qra.uq.distributions.ConstantInput"><span class="pre">ConstantInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UncertainInput" title="hyram.qra.uq.distributions.UncertainInput"><span class="pre">UncertainInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Generator</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.RandomStudy" title="Link to this definition"></a></dt>
+<dd><p>Bases: <a class="reference internal" href="#hyram.qra.uq.sampling.UncertaintyStudy" title="hyram.qra.uq.sampling.UncertaintyStudy"><code class="xref py py-class docutils literal notranslate"><span class="pre">UncertaintyStudy</span></code></a></p>
+<p>Random Sampling Uncertainty Study Class</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>num_aleatory_samples</strong> (<em>int</em>)</p></li>
+<li><p><strong>num_epistemic_samples</strong> (<em>int</em>)</p></li>
+<li><p><strong>random_seed</strong></p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.RandomStudy.sample_variable">
+<span class="sig-name descname"><span class="pre">sample_variable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">variable</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#hyram.qra.uq.distributions.UncertainInput" title="hyram.qra.uq.distributions.UncertainInput"><span class="pre">UncertainInput</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.RandomStudy.sample_variable" title="Link to this definition"></a></dt>
+<dd><p>Probabilistically sample an uncertain variable</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.UncertaintyStudy">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.sampling.</span></span><span class="sig-name descname"><span class="pre">UncertaintyStudy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sample_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#hyram.qra.uq.distributions.ConstantInput" title="hyram.qra.uq.distributions.ConstantInput"><span class="pre">ConstantInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UncertainInput" title="hyram.qra.uq.distributions.UncertainInput"><span class="pre">UncertainInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Generator</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.UncertaintyStudy" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Generic Uncertainty Study Class</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>sample_size</strong></p></li>
+<li><p><strong>random_seed</strong></p></li>
+<li><p><strong>variables</strong></p></li>
+<li><p><strong>num_uncertain_variables</strong></p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.UncertaintyStudy.check_variable_types">
+<span class="sig-name descname"><span class="pre">check_variable_types</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">variables</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.UncertaintyStudy.check_variable_types" title="Link to this definition"></a></dt>
+<dd><p>Verifies that all study variables are a valid type</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.UncertaintyStudy.count_uncertain_variables">
+<span class="sig-name descname"><span class="pre">count_uncertain_variables</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.UncertaintyStudy.count_uncertain_variables" title="Link to this definition"></a></dt>
+<dd><p>Calculates the total number of uncertain variables and the number
+of uncertain variables at each index in the uncertainty study,
+including the individual inputs within each UQMultiInput object.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.UncertaintyStudy.generate_samples">
+<span class="sig-name descname"><span class="pre">generate_samples</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.UncertaintyStudy.generate_samples" title="Link to this definition"></a></dt>
+<dd><p>Generates all samples for all variables in the uncertainty study</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.UncertaintyStudy.generate_samples_for_variable">
+<span class="sig-name descname"><span class="pre">generate_samples_for_variable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">variable</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#hyram.qra.uq.distributions.ConstantInput" title="hyram.qra.uq.distributions.ConstantInput"><span class="pre">ConstantInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UncertainInput" title="hyram.qra.uq.distributions.UncertainInput"><span class="pre">UncertainInput</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.UncertaintyStudy.generate_samples_for_variable" title="Link to this definition"></a></dt>
+<dd><p>Generate samples for a given variable in the uncertainty study</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.UncertaintyStudy.repeat_constant_value">
+<span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">repeat_constant_value</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.UncertaintyStudy.repeat_constant_value" title="Link to this definition"></a></dt>
+<dd><p>Repeat a constant value to match a given study size</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.UncertaintyStudy.sample_variable">
+<span class="property"><span class="k"><span class="pre">abstractmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">sample_variable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">variable</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#hyram.qra.uq.distributions.UncertainInput" title="hyram.qra.uq.distributions.UncertainInput"><span class="pre">UncertainInput</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.UncertaintyStudy.sample_variable" title="Link to this definition"></a></dt>
+<dd><p>Probabilistically sample an uncertain variable</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.create_study">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.sampling.</span></span><span class="sig-name descname"><span class="pre">create_study</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">study_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_samples</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#hyram.qra.uq.distributions.ConstantInput" title="hyram.qra.uq.distributions.ConstantInput"><span class="pre">ConstantInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UncertainInput" title="hyram.qra.uq.distributions.UncertainInput"><span class="pre">UncertainInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">optimization_method</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.create_study" title="Link to this definition"></a></dt>
+<dd><p>Generates a sampling study object specified in <cite>qra.uq.sampling</cite> module.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>study_type</strong> (<em>str</em>) – Type of uncertainty study to be conducted. Valid inputs
+are <cite>‘random’</cite> for a random sampling study, or
+<cite>‘lhs’</cite> for a Latin hypercube sampling study.</p></li>
+<li><p><strong>num_samples</strong> (<em>int</em>) – Number of samples per parameter</p></li>
+<li><p><strong>variables</strong> (<em>[</em><em>UQInput</em><em>]</em>) – Variables to probabilistically sample in the uncertainty study</p></li>
+<li><p><strong>random_seed</strong> (<em>int</em><em> or </em><em>None</em>) – A seed number used to create a random number generator state to
+allow for reproducible results. If <cite>None</cite>, the state itself will
+be random. Default is <cite>None</cite>.</p></li>
+<li><p><strong>optimization_method</strong> (<em>str</em><em> or </em><em>None</em>) – The optimization scheme used to improve the quality after sampling.
+Valid strings are ‘random-cd’ or ‘lloyd’.
+See documentation for <cite>scipy.stats.qmc.LatinHypercube</cite>
+for more details.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><cite>RandomStudy</cite> or <cite>LHSStudy</cite> object</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.sampling.get_inputs_per_sample">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.sampling.</span></span><span class="sig-name descname"><span class="pre">get_inputs_per_sample</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">study</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#hyram.qra.uq.sampling.UncertaintyStudy" title="hyram.qra.uq.sampling.UncertaintyStudy"><span class="pre">UncertaintyStudy</span></a></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.sampling.get_inputs_per_sample" title="Link to this definition"></a></dt>
+<dd><p>Creates a list of dictionaries, where each dictionary has keys
+corresponding to the uncertain parameters, and each list element
+corresponding to a given sample that will be applied to the QRA.</p>
+</dd></dl>
+
+</section>
+</section>
+<section id="module-hyram.qra.uq">
+<span id="module-contents"></span><h2>Module contents<a class="headerlink" href="#module-hyram.qra.uq" title="Link to this heading"></a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.conduct_uq_analysis">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.</span></span><span class="sig-name descname"><span class="pre">conduct_uq_analysis</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sampled_variables</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">static_parameters</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.conduct_uq_analysis" title="Link to this definition"></a></dt>
+<dd><dl class="simple">
+<dt>Takes a single set of uncertainty samples, maps the uncertain</dt><dd><p>parameters to the QRA framework, and conducts the QRA.</p>
+</dd>
+</dl>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>sampled_variables</strong> (<em>dict</em>) – QRA analysis parameters that were sampled in the uncertainty study.
+Each key should match either an input argument to
+<cite>hyram.qra.analysis.conduct_analysis</cite> or a valid
+component types included in <cite>hyram.qra.fault_tree.component</cite>.</p></li>
+<li><p><strong>static_parameters</strong> (<em>dict</em>) – Contains QRA analysis parameters not varied by sampling analysis</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>results</strong> – QRA analysis results</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.evaluate_qra_uq">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.</span></span><span class="sig-name descname"><span class="pre">evaluate_qra_uq</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">species</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">study_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_samples</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uncertain_parameters</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#hyram.qra.uq.distributions.ConstantInput" title="hyram.qra.uq.distributions.ConstantInput"><span class="pre">ConstantInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UncertainInput" title="hyram.qra.uq.distributions.UncertainInput"><span class="pre">UncertainInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">static_parameters</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">saturated_phase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">include_defaults</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">num_cpus</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">optimization_method</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.evaluate_qra_uq" title="Link to this definition"></a></dt>
+<dd><p>Evaluates ensemble of parameter samples in QRA analysis.</p>
+<p>Uncertain (probabilistic) inputs should be passed under
+<cite>uncertain_parameters</cite> as a list of <cite>ConstantInput</cite>, <cite>UncertainInput</cite>,
+and/or <cite>UQMultiInput</cite> objects. See <cite>hyram.qra.uq.distributions</cite> for
+details on the syntax for each of these classes.</p>
+<p>See ‘test_qra_uq_complex_params’ to see examples of uncertain parameters
+for components (leak frequencies), dispenser failures, occupant locations,
+and ignition probabilities uncertain input.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>species</strong> (<em>str</em><em> or </em><em>dict</em>) – Fuel species to be used, which is a string for a pure fuel
+(e.g., ‘hydrogen’ or ‘h2’) or a dictionary for a mixture
+(e.g., {‘h2’: 0.1, ‘ch4’: 0.9})</p></li>
+<li><p><strong>study_type</strong> (<em>str</em>) – Type of sampling analysis study to perform.
+Valid options are random sampling (<cite>‘random’</cite>) or Latin hypercube
+sampling (<cite>‘lhs’</cite>).</p></li>
+<li><p><strong>num_samples</strong> (<em>int</em>) – Number of samples to include in the study</p></li>
+<li><p><strong>uncertain_parameters</strong> (<em>[</em><em>UQInput</em><em>]</em>) – All QRA analysis uncertainty parameters varied by sampling analysis.
+Each parameter in the list should be defined as a
+<cite>ConstantInput</cite>, <cite>UncertainInput</cite>, or <cite>UQMultiInput</cite> object.</p></li>
+<li><p><strong>static_parameters</strong> (<em>dict</em>) – All QRA analysis parameters not varied by sampling analysis.</p></li>
+<li><p><strong>saturated_phase</strong> (<em>str</em><em> or </em><em>None</em><em>, </em><em>optional</em>) – State of the fuel. If <cite>None</cite>, gaseous fuel is assumed.
+Default is <cite>None</cite>.</p></li>
+<li><p><strong>include_defaults</strong> (<em>bool</em><em>, </em><em>optional</em>) – If <cite>True</cite>, components not specified in <cite>component_parameters</cite> are
+set to their defaults for the given species. This argument is ignored
+if <cite>species</cite> is provided as a dictionary, as a fuel blend is assumed.
+Default is <cite>True</cite>.</p></li>
+<li><p><strong>num_cpus</strong> (<em>int</em><em> or </em><em>None</em><em>, </em><em>optional</em>) – How many CPU cores to use in parallel for the UQ assessment.
+If <cite>None</cite>, the maximum number of available cores are used.
+Default is <cite>None</cite>.</p></li>
+<li><p><strong>random_seed</strong> (<em>int</em><em> or </em><em>None</em><em>, </em><em>optional</em>) – A seed number used to create a random number generator state to
+allow for reproducible results. If <cite>None</cite>, the state itself will
+be random. Default is <cite>None</cite>.</p></li>
+<li><p><strong>optimization_method</strong> (<em>str</em><em> or </em><em>None</em><em>, </em><em>optional</em>) – The optimization scheme used to improve the quality after sampling.
+Valid strings are ‘random-cd’ or ‘lloyd’.
+See documentation for <cite>scipy.stats.qmc.LatinHypercube</cite>
+for more details.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>results_list</strong> (<em>list</em>) – Result dictionaries for every parameter sample</p></li>
+<li><p><strong>uq_samples</strong> (<em>dict</em>) – Sampled values of all uncertain parameters</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.generate_component_parameters">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.</span></span><span class="sig-name descname"><span class="pre">generate_component_parameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">substitutions</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#hyram.qra.uq.distributions.ConstantInput" title="hyram.qra.uq.distributions.ConstantInput"><span class="pre">ConstantInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UncertainInput" title="hyram.qra.uq.distributions.UncertainInput"><span class="pre">UncertainInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">species</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">saturated_phase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.generate_component_parameters" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.generate_dispenser_failure_parameters">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.</span></span><span class="sig-name descname"><span class="pre">generate_dispenser_failure_parameters</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">substitutions</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#hyram.qra.uq.distributions.ConstantInput" title="hyram.qra.uq.distributions.ConstantInput"><span class="pre">ConstantInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UncertainInput" title="hyram.qra.uq.distributions.UncertainInput"><span class="pre">UncertainInput</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.generate_dispenser_failure_parameters" title="Link to this definition"></a></dt>
+<dd><p>Creates a dispenser failure set based on default parameters
+with the user-provided parameters substituted where appropriate.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.set_component">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.</span></span><span class="sig-name descname"><span class="pre">set_component</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">component_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">leak_freq_sample</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.set_component" title="Link to this definition"></a></dt>
+<dd><p>Interprets the returns from the sampling analysis into a
+component included in the QRA <cite>component_set</cite>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>component_name</strong> (<em>str</em>) – The name of the component type.</p></li>
+<li><p><strong>leak_freq_sample</strong> (<em>dict</em>) – Sampled values of the leak frequencies for the given component.
+Each key corresponds to a valid leak size, and
+each value corresponds to the leak frequency at that size.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>component</strong> – A Component object specifying the
+component category, quantity, and leak frequencies
+at each leak size.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="hyram.qra.fault_tree.html#hyram.qra.fault_tree.component.Component" title="hyram.qra.fault_tree.component.Component">Component</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.set_dispenser_failures">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.</span></span><span class="sig-name descname"><span class="pre">set_dispenser_failures</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dispenser_failure_samples</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.set_dispenser_failures" title="Link to this definition"></a></dt>
+<dd><dl class="simple">
+<dt>Interprets the returns from a sampling analysis into a</dt><dd><p><cite>DispenserFailureSet</cite> object used for the QRA.</p>
+</dd>
+</dl>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>dispenser_failure_samples</strong> (<em>dict</em>) – Sampled values of the dispenser failures</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Updated dispenser failure set with sampled parameter failure
+probability values</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="hyram.qra.fault_tree.html#hyram.qra.fault_tree.dispenser_failure.DispenserFailureSet" title="hyram.qra.fault_tree.dispenser_failure.DispenserFailureSet">DispenserFailureSet</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.set_list_inputs">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.</span></span><span class="sig-name descname"><span class="pre">set_list_inputs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">list_sample_values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.set_list_inputs" title="Link to this definition"></a></dt>
+<dd><p>Interprets the returns from a sampling analysis into a sorted 1D list
+to be used for the QRA.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>list_sample_values</strong> (<em>dict</em>) – Sampled values of the given list input</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>input_list</strong> – List of the samples sorted by leak size</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.set_locations">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.</span></span><span class="sig-name descname"><span class="pre">set_locations</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">location_samples</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">dict</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.set_locations" title="Link to this definition"></a></dt>
+<dd><dl class="simple">
+<dt>Interprets the returns from a sampling analysis into a list of</dt><dd><p>locations to be used for the QRA.</p>
+</dd>
+</dl>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>location_samples</strong> (<em>dict</em>) – Sampled xyz values of the occupant locations</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>locations</strong> – List of tuples indicating the xyz locations of all occupants</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.uq.substitute_defaults">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.uq.</span></span><span class="sig-name descname"><span class="pre">substitute_defaults</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">defaults</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">substitutions</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#hyram.qra.uq.distributions.UQMultiInput" title="hyram.qra.uq.distributions.UQMultiInput"><span class="pre">UQMultiInput</span></a></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.uq.substitute_defaults" title="Link to this definition"></a></dt>
+<dd><p>Overwrites the dictionary values for keys given in
+<cite>substitutions</cite>.</p>
+</dd></dl>
+
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="hyram.qra.fault_tree.html" class="btn btn-neutral float-left" title="Fault Tree (hyram.qra.fault_tree)" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2015-2026 National Technology &amp; Engineering Solutions of Sandia, LLC (NTESS).
+Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain
+rights in this software.
+
+You should have received a copy of the GNU General Public License along with
+HyRAM+. If not, see https://www.gnu.org/licenses/.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

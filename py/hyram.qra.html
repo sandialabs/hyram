@@ -1,0 +1,1053 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quantitative Risk Assessment (hyram.qra) &mdash; hyram 7.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=e5f539bb" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=0d2a8836"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="QRA Defaults (hyram.qra.defaults)" href="hyram.qra.defaults.html" />
+    <link rel="prev" title="Physics (hyram.phys)" href="hyram.phys.html" />
+   
+  <style>
+    div[role="contentinfo"] p::before {
+      content: "SAND2026-27645W";
+      display: block;
+      margin-bottom: 0.5em;
+    }
+  </style>
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html">
+            
+              <img src="../_static/banner_slim_lg.jpg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../trm.html">Technical Reference Manual</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Python Package</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="hyram.html">hyram</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="hyram.phys.html">Physics (<code class="docutils literal notranslate"><span class="pre">hyram.phys</span></code>)</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Quantitative Risk Assessment (<code class="docutils literal notranslate"><span class="pre">hyram.qra</span></code>)</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#subpackages">Subpackages</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="hyram.qra.defaults.html">QRA Defaults (<code class="docutils literal notranslate"><span class="pre">hyram.qra.defaults</span></code>)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="hyram.qra.fault_tree.html">Fault Tree (<code class="docutils literal notranslate"><span class="pre">hyram.qra.fault_tree</span></code>)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="hyram.qra.uq.html">QRA Uncertainty Quantification (<code class="docutils literal notranslate"><span class="pre">hyram.qra.uq</span></code>)</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#submodules">Submodules</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#module-hyram.qra.analysis">Analysis (<code class="docutils literal notranslate"><span class="pre">hyram.qra.analysis</span></code>)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#module-hyram.qra.consequence">Consequences (<code class="docutils literal notranslate"><span class="pre">hyram.qra.consequence</span></code>)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#module-hyram.qra.effects">Physical Effects (<code class="docutils literal notranslate"><span class="pre">hyram.qra.effects</span></code>)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#module-hyram.qra.event_tree">Event Tree (<code class="docutils literal notranslate"><span class="pre">hyram.qra.event_tree</span></code>)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#module-hyram.qra.ignition_probs">Ignition Probabilities (<code class="docutils literal notranslate"><span class="pre">hyram.qra.ignition_probs</span></code>)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#module-hyram.qra.pipe_size">Pipe Size (<code class="docutils literal notranslate"><span class="pre">hyram.qra.pipe_size</span></code>)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#module-hyram.qra.probits">Probits (<code class="docutils literal notranslate"><span class="pre">hyram.qra.probits</span></code>)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#module-hyram.qra.risk_metrics">Risk Metrics (<code class="docutils literal notranslate"><span class="pre">hyram.qra.risk_metrics</span></code>)</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">hyram</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="hyram.html">HyRAM+ Python Package (<code class="docutils literal notranslate"><span class="pre">hyram</span></code>)</a></li>
+      <li class="breadcrumb-item active">Quantitative Risk Assessment (<code class="docutils literal notranslate"><span class="pre">hyram.qra</span></code>)</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/py/hyram.qra.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="quantitative-risk-assessment-hyram-qra">
+<h1>Quantitative Risk Assessment (<code class="docutils literal notranslate"><span class="pre">hyram.qra</span></code>)<a class="headerlink" href="#quantitative-risk-assessment-hyram-qra" title="Link to this heading"></a></h1>
+<section id="subpackages">
+<h2>Subpackages<a class="headerlink" href="#subpackages" title="Link to this heading"></a></h2>
+<div class="toctree-wrapper compound">
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="hyram.qra.defaults.html">QRA Defaults (<code class="docutils literal notranslate"><span class="pre">hyram.qra.defaults</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hyram.qra.fault_tree.html">Fault Tree (<code class="docutils literal notranslate"><span class="pre">hyram.qra.fault_tree</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hyram.qra.uq.html">QRA Uncertainty Quantification (<code class="docutils literal notranslate"><span class="pre">hyram.qra.uq</span></code>)</a></li>
+</ul>
+</div>
+</section>
+<section id="submodules">
+<h2>Submodules<a class="headerlink" href="#submodules" title="Link to this heading"></a></h2>
+<section id="module-hyram.qra.analysis">
+<span id="analysis-hyram-qra-analysis"></span><h3>Analysis (<code class="docutils literal notranslate"><span class="pre">hyram.qra.analysis</span></code>)<a class="headerlink" href="#module-hyram.qra.analysis" title="Link to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.analysis.conduct_analysis">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.analysis.</span></span><span class="sig-name descname"><span class="pre">conduct_analysis</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pipe_inner_diam</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amb_temp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amb_pres</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel_temp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel_pres</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel_species</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">locations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel_phase</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">component_set</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">failure_set</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">occupant_hours</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ft_overrides</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ign_probs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">discharge_coeff</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mass_flow_rates</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">detection_credit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.9</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overp_method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'bst'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tnt_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.03</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bst_flame_speed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.35</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thermal_probit_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'eise'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exposure_time</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overp_probit_id</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'head'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nozzle_model</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'yuce'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel_angle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel_humid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.89</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pool_surface_spec</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.analysis.conduct_analysis" title="Link to this definition"></a></dt>
+<dd><p>Quantitative risk assessment including scenario calculations and harm modeling</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pipe_inner_diam</strong> (<em>float</em>) – [m] Inner diameter of system pipe</p></li>
+<li><p><strong>amb_temp</strong> (<em>float</em>) – [K] Ambient temperature</p></li>
+<li><p><strong>amb_pres</strong> (<em>float</em>) – [Pa] Ambient pressure (absolute)</p></li>
+<li><p><strong>rel_temp</strong> (<em>float</em>) – [K] Fluid temperature</p></li>
+<li><p><strong>rel_pres</strong> (<em>float</em>) – [Pa] Fluid pressure (absolute)</p></li>
+<li><p><strong>rel_species</strong> (<em>string</em><em> or </em><em>dict</em>) – Release fluid species (e.g., ‘h2’, ‘ch4’) or dict of species and concentrations</p></li>
+<li><p><strong>locations</strong> (<em>list</em><em> of </em><em>lists</em>) – List of Cartesian coordinates in the form [x, y, z] for each location</p></li>
+<li><p><strong>rel_phase</strong> (<em>{'gas'</em><em>, </em><em>'liquid'</em><em>, </em><em>None}</em>) – Fluid phase; “gas” is saturated vapor, “liquid” is saturated liquid.
+For fluid phase of <cite>None</cite>, the fluid temperature (<cite>rel_temp</cite>)
+and pressure (<cite>rel_pres</cite>) must be specified.
+Default is <cite>None</cite>.
+Note: None corresponds to default ‘Fluid’ in GUI.</p></li>
+<li><p><strong>component_set</strong> (<em>[</em><a class="reference internal" href="hyram.qra.fault_tree.html#hyram.qra.fault_tree.component.Component" title="hyram.qra.fault_tree.component.Component"><em>Component</em></a><em>] or </em><em>None</em>) – List of components (e.g. compressors). If <cite>None</cite>, the default component
+set for the given state is used. Default is <cite>None</cite>.</p></li>
+<li><p><strong>failure_set</strong> (<a class="reference internal" href="hyram.qra.fault_tree.html#hyram.qra.fault_tree.dispenser_failure.DispenserFailureSet" title="hyram.qra.fault_tree.dispenser_failure.DispenserFailureSet"><em>DispenserFailureSet</em></a><em> or </em><em>None</em>) – Object representing dispenser failure properties
+and parameters. If <cite>None</cite>, the default failure set is used.
+Default is <cite>None</cite>.</p></li>
+<li><p><strong>occupant_hours</strong> (<em>float</em><em> or </em><em>[</em><em>floats</em><em>] or </em><em>None</em>) – List of hours present for each occupant.
+If a float, it is assumed that each occupant is present for
+the entered number of hours.
+If a list, the length of the list should be equal to length of
+locations inputs.
+If <cite>None</cite>, the default of 2000 hours per occupant is used.
+Default is <cite>None</cite>.</p></li>
+<li><p><strong>ft_overrides</strong> (<em>[</em><em>floats</em><em>] or </em><em>None</em>) – Intended as a way to override the fault tree calculations.
+If specified, should be list of annual leak frequencies [leaks/year],
+one for each of the different leak sizes.
+If None, then annual leak frequencies will be calculated
+using the implemented fault trees.
+Default is None.</p></li>
+<li><p><strong>ign_probs</strong> (<em>dict</em><em> or </em><em>None</em>) – <p>If None, then default values will be used.
+Otherwise, dictionary of ignition probaiblities with keys:</p>
+<ul>
+<li><p>flow_thresholds: Sorted list of flow rates [kg/s] that separate the ignition probabilities.</p></li>
+<li><p>immed_ign_probs: List of immediate ignition probabilities based on the mass flow rate thresholds.</p></li>
+<li><p>delayed_ign_probs: List of delayed ignition probabilities based on the mass flow rate thresholds.</p></li>
+<li><p>pooling_ign_probs: List of liquid pooling probabilities given delayed ignition based on the mass flow rate thresholds.</p></li>
+</ul>
+</p></li>
+<li><p><strong>discharge_coeff</strong> (<em>float</em>) – [-] Discharge coefficient to account for non-plug flow (always &lt;=1, assumed to be 1 for plug flow)</p></li>
+<li><p><strong>mass_flow_rates</strong> (<em>[</em><em>floats</em><em>] or </em><em>None</em>) – Intended for use only for unchoked flow.
+If specified, should be list of mass flow rates [kg/s],
+one for each of the different leak sizes.
+If None, then mass flow rate will be calculated for choked flow.
+Default is None.</p></li>
+<li><p><strong>detection_credit</strong> (<em>float</em>) – Probability of detecting flame/release, as fraction</p></li>
+<li><p><strong>overp_method</strong> (<em>{'tnt'</em><em>, </em><em>'bst'</em><em>, </em><em>'bauwens'}</em>) – ID of unconfined overpressure model to use</p></li>
+<li><p><strong>tnt_factor</strong> (<em>float</em>) – TNT mass equivalence factor for use with TNT unconfined overpressure model
+(unused if TNT overpressure model is not used).
+Default is 0.03 (3%).</p></li>
+<li><p><strong>bst_flame_speed</strong> (<em>float</em>) – One of {0.2, 0.35, 0.7, 1.0, 1.4, 2.0, 3.0, 4.0, 5.2}.
+Mach flame speed for use with BST unconfined overpressure model
+(unused if BST overpressure model is not used).
+Default is 0.35.</p></li>
+<li><p><strong>thermal_probit_id</strong> (<em>{'eise'</em><em>, </em><em>'tsao'</em><em>, </em><em>'tno'</em><em>, </em><em>'lees'}</em>) – ID of thermal probit model to use</p></li>
+<li><p><strong>exposure_time</strong> (<em>float</em>) – [s] Duration of exposure to heat source</p></li>
+<li><p><strong>overp_probit_id</strong> (<em>{'leis'</em><em>, </em><em>'lhse'</em><em>, </em><em>'head'</em><em>, </em><em>'coll'}</em>) – ID of overpressure probit model to use</p></li>
+<li><p><strong>nozzle_model</strong> (<em>{'yuce'</em><em>, </em><em>'ewan'</em><em>, </em><em>'birc'</em><em>, </em><em>'bir2'</em><em>, </em><em>'molk'}</em>) – 4-char key referencing notional nozzle model to use for high-pressure release</p></li>
+<li><p><strong>rel_angle</strong> (<em>float</em>) – [rad] Leak release angle, 0 is horizontal, pi/2 is vertical</p></li>
+<li><p><strong>rel_humid</strong> (<em>float</em>) – Relative humidity between 0.0 and 1.0</p></li>
+<li><p><strong>pool_surface_spec</strong> (<a class="reference internal" href="hyram.phys.html#hyram.phys.Surface" title="hyram.phys.Surface"><em>Surface</em></a>) – Surface object specification for use with the pooling model.
+Must be provided if pooling probabilities are nonzero.</p></li>
+<li><p><strong>verbose</strong> (<em>bool</em>) – If True, extra output will be printed (default False)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><p><strong>results</strong> –</p>
+<p>Compilation of analysis results containing:</p>
+<blockquote>
+<div><ul class="simple">
+<li><p>air (float): Average Individual Risk is expected # of fatalities per exposed individual</p></li>
+<li><p>far (float): Fatal Accident Rate is expected # of fatalities per 100 million exposed hours</p></li>
+<li><p>total_pll (float): Potential Loss of Life is expected # of fatalities per system year</p></li>
+<li><p>leak_results (list of dicts):</p></li>
+</ul>
+</div></blockquote>
+<p>Each leak_results dictionary contains results specific to each leak size, specifically:</p>
+<blockquote>
+<div><ul class="simple">
+<li><p>’leak_size’</p></li>
+<li><p>’discharge_rate’</p></li>
+<li><p>’leak_diam’</p></li>
+<li><p>’component_leaks’</p></li>
+<li><p>’dispenser_failures’</p></li>
+<li><p>’frequency’</p></li>
+<li><p>’outcomes’</p></li>
+</ul>
+</div></blockquote>
+<p>The ‘outcomes’ key gives a list of dictionaries,
+each of which contains results specific to the outcome of that leak size, specifically:</p>
+<blockquote>
+<div><ul class="simple">
+<li><p>’outcome’</p></li>
+<li><p>’prob’</p></li>
+<li><p>’freq’</p></li>
+<li><p>’effects’</p></li>
+<li><p>’consequences’</p></li>
+<li><p>’pll’</p></li>
+</ul>
+</div></blockquote>
+<p>For the outcome-specific results, ‘effects’ are the physical effects for each location:</p>
+<blockquote>
+<div><ul class="simple">
+<li><p>For ‘Jet Fire’ outcome, physical effect is heat flux in W/m2.</p></li>
+<li><p>For ‘Jet Explosion’ and ‘Pool Explosion’ outcomes, physical effect is (overpressure, impulse) in Pa and Pa*s, respectively.</p></li>
+<li><p>For the outcome-specific results, ‘consequences’ are the probability of fatality for each location.</p></li>
+</ul>
+</div></blockquote>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-hyram.qra.consequence">
+<span id="consequences-hyram-qra-consequence"></span><h3>Consequences (<code class="docutils literal notranslate"><span class="pre">hyram.qra.consequence</span></code>)<a class="headerlink" href="#module-hyram.qra.consequence" title="Link to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.consequence.calc_event_consequence">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.consequence.</span></span><span class="sig-name descname"><span class="pre">calc_event_consequence</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">consequence_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end_state_effects</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">consequence_params</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.consequence.calc_event_consequence" title="Link to this definition"></a></dt>
+<dd><p>Calculate consequence for different consequence types for all locations</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>consequence_type</strong> (<em>str</em>) – Specifies what type of consequence model to use (‘thermal’, ‘overp’, or None)</p></li>
+<li><p><strong>end_state_effects</strong> (<em>list</em>) – Physical responses associated with outcome for each location</p></li>
+<li><p><strong>consequence_params</strong> (<em>dict</em>) – Dictionary of modeling parameters used with the desired consequence model</p></li>
+<li><p><strong>verbose</strong> (<em>bool</em><em>, </em><em>optional</em>) – Toogle extra output to command line</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>consequence_probs</strong> – Consequence for each location</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>array</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.consequence.overpressure_consequence">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.consequence.</span></span><span class="sig-name descname"><span class="pre">overpressure_consequence</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">end_state_effect</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">consequence_params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.consequence.overpressure_consequence" title="Link to this definition"></a></dt>
+<dd><p>Calculates overpressure fatality probability</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>end_state_effect</strong> (<em>float</em>) – Physical responses for overpressure consequence is a pair of values (overp, impulse),
+where overp is the peak overpressure in Pa, and impulse is the impulse in Pa*s</p></li>
+<li><p><strong>consequence_params</strong> (<em>dict</em>) – <p>Dictionary holding modeling decisions/specifications used to enacted the desired consequence model</p>
+<dl class="simple">
+<dt>overp_probit_id<span class="classifier">str (item in consequence_params dict)</span></dt><dd><p>String to identify thermal probit to use
+See probits.py for details</p>
+</dd>
+</dl>
+</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>overp_fatality_prob</strong> – Probability of fatality from overpressure effect</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.consequence.thermal_consequence">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.consequence.</span></span><span class="sig-name descname"><span class="pre">thermal_consequence</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">end_state_effect</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">consequence_params</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.consequence.thermal_consequence" title="Link to this definition"></a></dt>
+<dd><p>Calculates thermal consequence fatality probability</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>end_state_effect</strong> (<em>float</em>) – Physical response for thermal consequence is heat flux in W/m2</p></li>
+<li><p><strong>consequence_params</strong> (<em>dict</em>) – <p>Dictionary holding modeling decisions/specifications used to enacted the desired consequence model</p>
+<dl class="simple">
+<dt>thermal_probit_id<span class="classifier">str (item in consequence_params dict)</span></dt><dd><p>String to identify thermal probit to use
+See probits.py for details</p>
+</dd>
+<dt>exposure_time<span class="classifier">float (item in consequence_params dict)</span></dt><dd><p>Exposure time (seconds) for use in thermal probit</p>
+</dd>
+</dl>
+</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>thermal_fatality_prob</strong> – Probability of fatality from thermal effect</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-hyram.qra.effects">
+<span id="physical-effects-hyram-qra-effects"></span><h3>Physical Effects (<code class="docutils literal notranslate"><span class="pre">hyram.qra.effects</span></code>)<a class="headerlink" href="#module-hyram.qra.effects" title="Link to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.effects.calc_effects">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.effects.</span></span><span class="sig-name descname"><span class="pre">calc_effects</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">consequence_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">developing_flow</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">locations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effects_params</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.effects.calc_effects" title="Link to this definition"></a></dt>
+<dd><p>Calculate physical effects for different consequence types for all locations</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>consequence_type</strong> (<em>str</em><em> or </em><em>None</em>) – Specifies what type of effect model to use (‘thermal’, ‘overp’, or None)</p></li>
+<li><p><strong>developing_flow</strong> (<em>DevelopingFlow object</em>) – Specified DevelopingFlow for leak</p></li>
+<li><p><strong>locations</strong> (<em>list</em><em> of </em><em>tuples</em>) – List of locations at which to determine thermal effects,
+each location is a tuple of 3 coordinates (m):
+[(x1, y1, z1), (x2, y2, z2), …]</p></li>
+<li><p><strong>effects_params</strong> (<em>dict</em>) – <p>Dictionary of modeling parameters used with the desired effects model.
+Includes:</p>
+<blockquote>
+<div><ul>
+<li><p>’chem’: Combustion object, Specified Combustion chemistry</p></li>
+<li><p>’rel_humid’: float, Relative humidity between 0 and 1</p></li>
+<li><p>’overp_method’: {‘bst’, ‘tnt’, ‘bauwens’}, Overpressure harm model identifier</p></li>
+<li><p>’bst_flame_speed’: float, BST Mach flame speed: 0.2, 0.35, 0.7, 1.0, 1.4, 2.0, 3.0, 4.0, 5.2</p></li>
+<li><p>’tnt_factor’: float, TNT equivalency factor</p></li>
+</ul>
+</div></blockquote>
+</p></li>
+<li><p><strong>verbose</strong> (<em>bool</em><em>, </em><em>optional</em>) – Toogle extra output to command line</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>end_state_effects</strong> – Physical effect for each location.
+For ‘thermal’ consequence type, physical effect is heat flux in W/m2.
+For ‘overp’ consequence type, physical effect is
+(overpressure, impulse) in Pa and Pa*s, respectively.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.effects.calc_overp_effects">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.effects.</span></span><span class="sig-name descname"><span class="pre">calc_overp_effects</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">developing_flow</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">locations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overp_method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">BST_mach_flame_speed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">TNT_equivalence_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.effects.calc_overp_effects" title="Link to this definition"></a></dt>
+<dd><p>Calculates overpressure effects for all positions in QRA</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>developing_flow</strong> (<em>DevelopingFlow object</em>) – Specified DevelopingFlow for leak</p></li>
+<li><p><strong>locations</strong> (<em>list</em><em> of </em><em>locations</em>) – List of locations at which to determine overpressure effects,
+each location is a tuple of 3 coordinates (m):
+[(x1, y1, z1), (x2, y2, z2), …]</p></li>
+<li><p><strong>overp_method</strong> (<em>{'bst'</em><em>, </em><em>'tnt'</em><em>, </em><em>'bauwens'}</em>) – Overpressure harm model identifier</p></li>
+<li><p><strong>BST_mach_flame_speed</strong> (<em>float</em>) – If overp_method is ‘bst’, this must be specified
+Mach flame speed:
+0.2, 0.35, 0.7, 1.0, 1.4, 2.0, 3.0, 4.0, 5.2
+Detonation should use 5.2</p></li>
+<li><p><strong>TNT_equivalence_factor</strong> (<em>float</em>) – If overp_method is ‘tnt’, this must be specified
+TNT equivalency factor</p></li>
+<li><p><strong>verbose</strong> (<em>bool</em>) – If True, extra output will be printed (default is False)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>overpressures</strong> (<em>ndarray</em>) – [Pa] Peak overpressure results for each position for the given leak</p></li>
+<li><p><strong>impulses</strong> (<em>ndarray</em>) – [Pa*s] Impulse results for each position for the given leak
+Note: impulses are np.nan if impulse does not exist for specified model</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.effects.calc_pooling_overp_effects">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.effects.</span></span><span class="sig-name descname"><span class="pre">calc_pooling_overp_effects</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">developing_flow</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">locations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overp_method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">surface</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">BST_mach_flame_speed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">TNT_equivalence_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.effects.calc_pooling_overp_effects" title="Link to this definition"></a></dt>
+<dd><p>Calculates overpressure effects for all positions in QRA</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>developing_flow</strong> (<em>DevelopingFlow object</em>) – Specified DevelopingFlow for leak</p></li>
+<li><p><strong>locations</strong> (<em>list</em><em> of </em><em>locations</em>) – List of locations at which to determine overpressure effects,
+each location is a tuple of 3 coordinates (m):
+[(x1, y1, z1), (x2, y2, z2), …]</p></li>
+<li><p><strong>overp_method</strong> (<em>{'bst'</em><em>, </em><em>'tnt'</em><em>, </em><em>'bauwens'}</em>) – Overpressure harm model identifier</p></li>
+<li><p><strong>BST_mach_flame_speed</strong> (<em>float</em>) – If overp_method is ‘bst’, this must be specified
+Mach flame speed:
+0.2, 0.35, 0.7, 1.0, 1.4, 2.0, 3.0, 4.0, 5.2
+Detonation should use 5.2</p></li>
+<li><p><strong>TNT_equivalence_factor</strong> (<em>float</em>) – If overp_method is ‘tnt’, this must be specified
+TNT equivalency factor</p></li>
+<li><p><strong>verbose</strong> (<em>bool</em>) – If True, extra output will be printed (default is False)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>overpressures</strong> (<em>ndarray</em>) – [Pa] Peak overpressure results for each position for the given leak</p></li>
+<li><p><strong>impulses</strong> (<em>ndarray</em>) – [Pa*s] Impulse results for each position for the given leak
+Note: impulses are np.nan if impulse does not exist for specified model</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.effects.calc_thermal_effects">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.effects.</span></span><span class="sig-name descname"><span class="pre">calc_thermal_effects</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">developing_flow</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">locations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chem</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rel_humid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.effects.calc_thermal_effects" title="Link to this definition"></a></dt>
+<dd><p>Calculates thermal effects for all positions in QRA</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>developing_flow</strong> (<em>DevelopingFlow object</em>) – Specified DevelopingFlow for leak</p></li>
+<li><p><strong>locations</strong> (<em>list</em><em> of </em><em>tuples</em>) – List of locations at which to determine thermal effects,
+each location is a tuple of 3 coordinates (m):
+[(x1, y1, z1), (x2, y2, z2), …]</p></li>
+<li><p><strong>chem</strong> (<em>Combustion object</em>) – Specified Combustion chemistry</p></li>
+<li><p><strong>rel_humid</strong> (<em>float</em>) – Relative humidity between 0 and 1</p></li>
+<li><p><strong>verbose</strong> (<em>bool</em>) – If True, extra output will be printed (default False)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>fluxes</strong> – [W/m2] Heat flux for all positions for the given leak size</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.effects.plot_effect_positions">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.effects.</span></span><span class="sig-name descname"><span class="pre">plot_effect_positions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">effects</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effect_label</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filename</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">title</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x_locations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z_locations</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.effects.plot_effect_positions" title="Link to this definition"></a></dt>
+<dd><p>Plots positions colored by effect
+(e.g., heat flux, peak overpressure, or impulse)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>effects</strong> (<em>array</em>) – Effect values at each position for coloring points</p></li>
+<li><p><strong>effect_label</strong> (<em>string</em>) – Text label for the effect being plotted</p></li>
+<li><p><strong>filename</strong> (<em>string</em>) – filename for saving plot</p></li>
+<li><p><strong>title</strong> (<em>string</em>) – title for plot</p></li>
+<li><p><strong>x_locations</strong> (<em>array</em>) – x-dimensions of the locations to plot (m)</p></li>
+<li><p><strong>z_locations</strong> (<em>array</em>) – z-dimensions of the locations to plot (m)</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-hyram.qra.event_tree">
+<span id="event-tree-hyram-qra-event-tree"></span><h3>Event Tree (<code class="docutils literal notranslate"><span class="pre">hyram.qra.event_tree</span></code>)<a class="headerlink" href="#module-hyram.qra.event_tree" title="Link to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.event_tree.calc_end_state_frequencies">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.event_tree.</span></span><span class="sig-name descname"><span class="pre">calc_end_state_frequencies</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">initiating_event_frequency</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end_state_probabilities</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.event_tree.calc_end_state_frequencies" title="Link to this definition"></a></dt>
+<dd><p>Calculates the frequency of event tree end-states,
+given the frequency of the initiating event and the end-state probabilities</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.event_tree.calc_end_state_probabilities">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.event_tree.</span></span><span class="sig-name descname"><span class="pre">calc_end_state_probabilities</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">event_probabilities</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.event_tree.calc_end_state_probabilities" title="Link to this definition"></a></dt>
+<dd><p>Calculates the end-state probabilities for an event tree
+given a list of probabilities of “success” of the intermediate events.
+This formulation assumes a “cascading” event tree
+in which the “success” of an intermediate event will lead to an end-state,
+and that “failure” of an intermediate event will lead to the next intermediate event.
+The “failure” of the final intermediate event will lead to the final end-state.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.event_tree.calc_probability_not_occur">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.event_tree.</span></span><span class="sig-name descname"><span class="pre">calc_probability_not_occur</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">probability</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.event_tree.calc_probability_not_occur" title="Link to this definition"></a></dt>
+<dd><p>Calculates complementary probability of a given event probability</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.event_tree.check_probability_value">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.event_tree.</span></span><span class="sig-name descname"><span class="pre">check_probability_value</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">probability</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.event_tree.check_probability_value" title="Link to this definition"></a></dt>
+<dd><p>Checks for valid probability value between 0.0 and 1.0</p>
+</dd></dl>
+
+</section>
+<section id="module-hyram.qra.ignition_probs">
+<span id="ignition-probabilities-hyram-qra-ignition-probs"></span><h3>Ignition Probabilities (<code class="docutils literal notranslate"><span class="pre">hyram.qra.ignition_probs</span></code>)<a class="headerlink" href="#module-hyram.qra.ignition_probs" title="Link to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.ignition_probs.calc_cond_immed_ign_prob">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.ignition_probs.</span></span><span class="sig-name descname"><span class="pre">calc_cond_immed_ign_prob</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">abs_immed_ign_prob</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">total_ign_prob</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.ignition_probs.calc_cond_immed_ign_prob" title="Link to this definition"></a></dt>
+<dd><p>Immediate ignition probability input is assumed to be an
+absolute probability; that is, the probability of
+immediate ignition given that a leak has occured.
+However, the event tree framework needs a conditional
+probability; that is, the probability of immediate
+ignition given that ignition has occured.</p>
+<section id="inputs">
+<h4>Inputs<a class="headerlink" href="#inputs" title="Link to this heading"></a></h4>
+<dl class="simple">
+<dt>abs_immed_ign_prob, float</dt><dd><p>Absolute immediate ignition probability,
+given that a leak has occured.</p>
+</dd>
+<dt>total_ign_prob, float</dt><dd><p>Total ignition probability, given that a leak has occured.</p>
+</dd>
+</dl>
+<dl class="field-list simple">
+<dt class="field-odd">returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Conditional immediate ignition probability,
+based on the probability that ignition has occured.</p>
+</dd>
+<dt class="field-even">rtype<span class="colon">:</span></dt>
+<dd class="field-even"><p>conditional_immed_ign_prob, float</p>
+</dd>
+</dl>
+</section>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.ignition_probs.calc_total_ign_prob">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.ignition_probs.</span></span><span class="sig-name descname"><span class="pre">calc_total_ign_prob</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">immed_ign_prob</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delayed_ign_prob</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.ignition_probs.calc_total_ign_prob" title="Link to this definition"></a></dt>
+<dd><p>Immediate and delayed ignition probabilities
+are currently assumed to be combined into a
+total ignition probability.</p>
+<section id="id1">
+<h4>Inputs<a class="headerlink" href="#id1" title="Link to this heading"></a></h4>
+<dl class="simple">
+<dt>immed_ign_prob, float</dt><dd><p>Immediate ignition probability</p>
+</dd>
+<dt>delayed_ign_prob, float</dt><dd><p>Delayed ignition probability</p>
+</dd>
+</dl>
+<dl class="field-list simple">
+<dt class="field-odd">returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Total ignition probability</p>
+</dd>
+<dt class="field-even">rtype<span class="colon">:</span></dt>
+<dd class="field-even"><p>total_ign_prob, float</p>
+</dd>
+</dl>
+</section>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.ignition_probs.get_ignition_probability">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.ignition_probs.</span></span><span class="sig-name descname"><span class="pre">get_ignition_probability</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mass_flow_rate</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ign_probs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.ignition_probs.get_ignition_probability" title="Link to this definition"></a></dt>
+<dd><p>Get the ignition probabilities based on mass flow rate
+from immediate and delayed ignition probabilities
+that are separated into mass flow rate thresholds</p>
+<p>For the ignition probabilities,
+the first value will be used if the input mass flow rate
+is less than the first (smallest) value of the mass flow thresholds,
+the last value will be used if the input mass flow rate
+is greater than the last (largest) value of the mass flow thresholds,
+and intermediate values will be used if the input mass flow rate
+falls within the values of the mass_flow_thresholds</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>mass_flow_rate</strong> (<em>float</em>) – Mass flow rate [kg/s] of interest</p></li>
+<li><p><strong>ign_probs</strong> (<em>dict</em>) – <p>Dictionary of ignition probaiblities with keys:</p>
+<ul>
+<li><dl class="simple">
+<dt>flow_thresholds<span class="classifier">list of floats</span></dt><dd><p>Sorted list of mass flow rates [kg/s] that separate the list of ignition probabilities</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>immed_ign_probs<span class="classifier">list of floats</span></dt><dd><p>List of immediate ignition probabilities based on the mass flow rate thresholds</p>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt>delayed_ign_probs<span class="classifier">list of floats</span></dt><dd><p>List of delayed ignition probabilities based on the mass flow rate thresholds</p>
+</dd>
+</dl>
+</li>
+</ul>
+</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>immediate_ignition_probability</strong> (<em>float</em>) – Probability of immediate ignition</p></li>
+<li><p><strong>delayed_ignition_probability</strong> (<em>float</em>) – Probability of delayed ignition</p></li>
+<li><p><strong>pooling_ignition_probability</strong> (<em>float</em>) – Probability of a delayed ignition under pooling conditions</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-hyram.qra.pipe_size">
+<span id="pipe-size-hyram-qra-pipe-size"></span><h3>Pipe Size (<code class="docutils literal notranslate"><span class="pre">hyram.qra.pipe_size</span></code>)<a class="headerlink" href="#module-hyram.qra.pipe_size" title="Link to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.pipe_size.calc_orifice_diameter">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.pipe_size.</span></span><span class="sig-name descname"><span class="pre">calc_orifice_diameter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pipe_flow_area</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">leak_size_fraction</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.pipe_size.calc_orifice_diameter" title="Link to this definition"></a></dt>
+<dd><p>Calculate diameter of circular orifice
+based on a fractional leak size of a pipe flow area</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pipe_flow_area</strong> (<em>float</em>) – Inner cross-sectional area of pipe</p></li>
+<li><p><strong>leak_size_fraction</strong> (<em>float</em>) – Leak size in terms of fraction of pipe flow area</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>leak_diameter</strong> – Diameter of circular leak orifice</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.pipe_size.calc_pipe_flow_area">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.pipe_size.</span></span><span class="sig-name descname"><span class="pre">calc_pipe_flow_area</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pipe_inner_diameter</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.pipe_size.calc_pipe_flow_area" title="Link to this definition"></a></dt>
+<dd><p>Calculate flow area of pipe</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>pipe_inner_diameter</strong> (<em>float</em>) – Inner diameter of pipe</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>pipe_flow_area</strong> – Inner cross-sectional area of pipe</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.pipe_size.calc_pipe_inner_diameter">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.pipe_size.</span></span><span class="sig-name descname"><span class="pre">calc_pipe_inner_diameter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pipe_outer_diameter</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pipe_wall_thickness</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.pipe_size.calc_pipe_inner_diameter" title="Link to this definition"></a></dt>
+<dd><p>Calculate inner diameter of pipe</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pipe_outer_diameter</strong> (<em>float</em>) – Outer diameter of pipe</p></li>
+<li><p><strong>pipe_wall_thickness</strong> (<em>float</em>) – Wall thickness of pipe</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>pipe_inner_diameter</strong> – Inner diameter of pipe</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-hyram.qra.probits">
+<span id="probits-hyram-qra-probits"></span><h3>Probits (<code class="docutils literal notranslate"><span class="pre">hyram.qra.probits</span></code>)<a class="headerlink" href="#module-hyram.qra.probits" title="Link to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.calculate_fatality_probability">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">calculate_fatality_probability</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">probit_value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normal_distribution_mean</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.calculate_fatality_probability" title="Link to this definition"></a></dt>
+<dd><p>Calculate probability of fatality from probit value</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>probit_value</strong> (<em>float</em>) – Value from probit model</p></li>
+<li><p><strong>normal_distribution_mean</strong> (<em>int</em>) – Default value of 5 avoids negative values, consistent with published models</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>prob</strong> – Probability of fatality</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.calculate_thermal_dose">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">calculate_thermal_dose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">heat_flux</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exposure_time</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.calculate_thermal_dose" title="Link to this definition"></a></dt>
+<dd><p>Compute thermal dose for given time</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>heat_flux</strong> (<em>float</em>) – heat flux intensity (W/m^2)</p></li>
+<li><p><strong>exposure_time</strong> (<em>float</em>) – duration of exposure (s)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>thermal_dose</strong> – Thermal dose in (W/m^2)^4/3 s</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.compute_overpressure_fatality_prob">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">compute_overpressure_fatality_prob</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">impulse</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mean</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.compute_overpressure_fatality_prob" title="Link to this definition"></a></dt>
+<dd><p>Calculate probability of fatality from overpressure using user-specified model</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model_ref</strong> (<em>str</em>) – reference to internal probit model function to use (from available functions)</p></li>
+<li><p><strong>overp</strong> (<em>float</em>) – Peak overpressure (Pa)</p></li>
+<li><p><strong>impulse</strong> (<em>float</em>) – Impulse of shock wave (Pa*s)
+Not used in Eisenberg - Lung hemorrhage or HSE - Lung Hemorrhage models</p></li>
+<li><p><strong>mean</strong> (<em>int</em>) – Default value of 5 avoids negative values, consistent with published models</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>prob</strong> – Probability of fatality</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.compute_thermal_fatality_prob">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">compute_thermal_fatality_prob</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">model_ref</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">heat_flux</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exposure_time</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mean</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.compute_thermal_fatality_prob" title="Link to this definition"></a></dt>
+<dd><p>Calculate probability of fatality from thermal source using user-specified model</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>model_ref</strong> (<em>str</em>) – reference to internal thermal probit model function to apply (see below)</p></li>
+<li><p><strong>heat_flux</strong> (<em>float</em>) – heat flux intensity (W/m^2)</p></li>
+<li><p><strong>exposure_time</strong> (<em>float</em>) – duration of exposure (s)</p></li>
+<li><p><strong>mean</strong> (<em>int</em>) – Default value of 5 avoids negative values, consistent with published models</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>prob</strong> – Probability of fatality</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.overp_eisenberg">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">overp_eisenberg</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">overp</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.overp_eisenberg" title="Link to this definition"></a></dt>
+<dd><p>Eisenberg - Lung hemorrhage</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>overp</strong> (<em>float</em>) – Peak overpressure (Pa)</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>probit_value</strong></p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.overp_hse">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">overp_hse</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">overp</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.overp_hse" title="Link to this definition"></a></dt>
+<dd><p>HSE - Lung hemorrhage</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>overp</strong> (<em>float</em>) – Peak overpressure (Pa)</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>probit_value</strong></p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.overp_tno_head">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">overp_tno_head</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">overp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">impulse</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.overp_tno_head" title="Link to this definition"></a></dt>
+<dd><p>TNO - Head impact</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>overp</strong> (<em>float</em>) – Peak overpressure (Pa)</p></li>
+<li><p><strong>impulse</strong> (<em>float</em>) – Impulse of shock wave (Pa*s)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>probit_value</strong></p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.overp_tno_struct_collapse">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">overp_tno_struct_collapse</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">overp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">impulse</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.overp_tno_struct_collapse" title="Link to this definition"></a></dt>
+<dd><p>TNO - Structural collapse</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>overp</strong> (<em>float</em>) – Peak overpressure (Pa)</p></li>
+<li><p><strong>impulse</strong> (<em>impulse</em><em> of </em><em>shock wave</em><em> (</em><em>Pa*s</em><em>)</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>probit_value</strong></p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.parse_overp_model">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">parse_overp_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.parse_overp_model" title="Link to this definition"></a></dt>
+<dd><p>Determine model ID from string name</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.parse_thermal_model">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">parse_thermal_model</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.parse_thermal_model" title="Link to this definition"></a></dt>
+<dd><p>Determine model ID from string name</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.thermal_eisenberg">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">thermal_eisenberg</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">thermal_dose</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.thermal_eisenberg" title="Link to this definition"></a></dt>
+<dd><p>Eisenberg - thermal exposure</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>thermal_dose</strong> (<em>float</em>) – Thermal dose in (W/m^2)^4/3 s</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>probit_value</strong></p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.thermal_lees">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">thermal_lees</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">thermal_dose</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.thermal_lees" title="Link to this definition"></a></dt>
+<dd><p>Lees - thermal exposure</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>thermal_dose</strong> (<em>float</em>) – Thermal dose in (W/m^2)^4/3 s</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>probit_value</strong></p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.thermal_tno">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">thermal_tno</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">thermal_dose</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.thermal_tno" title="Link to this definition"></a></dt>
+<dd><p>TNO - thermal exposure</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>thermal_dose</strong> (<em>float</em>) – Thermal dose in (W/m^2)^4/3 s</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>probit_value</strong></p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.probits.thermal_tsao_perry">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.probits.</span></span><span class="sig-name descname"><span class="pre">thermal_tsao_perry</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">thermal_dose</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.probits.thermal_tsao_perry" title="Link to this definition"></a></dt>
+<dd><p>Tsao &amp; Perry - thermal exposure</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>thermal_dose</strong> (<em>float</em>) – Thermal dose in (W/m^2)^4/3 s</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>probit_value</strong></p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-hyram.qra.risk_metrics">
+<span id="risk-metrics-hyram-qra-risk-metrics"></span><h3>Risk Metrics (<code class="docutils literal notranslate"><span class="pre">hyram.qra.risk_metrics</span></code>)<a class="headerlink" href="#module-hyram.qra.risk_metrics" title="Link to this heading"></a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.risk_metrics.calc_air">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.risk_metrics.</span></span><span class="sig-name descname"><span class="pre">calc_air</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">far</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exposed_hours_per_year</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.risk_metrics.calc_air" title="Link to this definition"></a></dt>
+<dd><p>Calculation of average individual risk (AIR)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>far</strong> (<em>float</em>) – Fatal accident rate (fatalities per 10^8 person*hours)</p></li>
+<li><p><strong>exposed_hours_per_year</strong> (<em>float</em>) – Number of hours the individual spends in the facility,
+e.g., 2,000 hours for a full time worker
+(40 hours per week, 50 weeks per year)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>air</strong> – Average individual risk (fatalities per year)</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.risk_metrics.calc_all_plls">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.risk_metrics.</span></span><span class="sig-name descname"><span class="pre">calc_all_plls</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frequencies</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">consequences</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.risk_metrics.calc_all_plls" title="Link to this definition"></a></dt>
+<dd><p>Calculation of multiple PLL metrics for multiple
+frequency and fatality values</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frequencies</strong> (<em>list</em>) – List of frequency values (units of per year)</p></li>
+<li><p><strong>consequences</strong> (<em>list</em>) – List of fatality values (units of fatalities)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>plls</strong> – List of PLL values (units of fatalities per year)</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.risk_metrics.calc_far">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.risk_metrics.</span></span><span class="sig-name descname"><span class="pre">calc_far</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pll</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">total_occupants</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.risk_metrics.calc_far" title="Link to this definition"></a></dt>
+<dd><p>Calculation of fatal accident rate (FAR)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pll</strong> (<em>float</em>) – Potential loss of life (fatalities per year)</p></li>
+<li><p><strong>total_occupants</strong> (<em>float</em>) – Number of exposed people (people)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>far</strong> – Fatal accident rate (fatalities per 10^8 person*hours)</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="hyram.qra.risk_metrics.calc_risk_contributions">
+<span class="sig-prename descclassname"><span class="pre">hyram.qra.risk_metrics.</span></span><span class="sig-name descname"><span class="pre">calc_risk_contributions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">risk_values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#hyram.qra.risk_metrics.calc_risk_contributions" title="Link to this definition"></a></dt>
+<dd><p>Calculation of contribution to total risk from multiple risk values
+e.g., PLL</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>risk_values</strong> (<em>list</em>) – List of risk values</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><ul class="simple">
+<li><p><strong>total_risk</strong> (<em>float</em>) – Sum total of risk from all inputs</p></li>
+<li><p><strong>risk_contributions</strong> (<em>list</em>) – List of fractional contributions for each risk value
+in same order as input list</p></li>
+</ul>
+</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="hyram.phys.html" class="btn btn-neutral float-left" title="Physics (hyram.phys)" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="hyram.qra.defaults.html" class="btn btn-neutral float-right" title="QRA Defaults (hyram.qra.defaults)" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2015-2026 National Technology &amp; Engineering Solutions of Sandia, LLC (NTESS).
+Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain
+rights in this software.
+
+You should have received a copy of the GNU General Public License along with
+HyRAM+. If not, see https://www.gnu.org/licenses/.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

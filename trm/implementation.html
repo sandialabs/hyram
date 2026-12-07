@@ -1,0 +1,207 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Implementation Details &mdash; hyram 7.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=e5f539bb" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=0d2a8836"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="References" href="references.html" />
+    <link rel="prev" title="Physics Models" href="physics.html" />
+   
+  <style>
+    div[role="contentinfo"] p::before {
+      content: "SAND2026-27645W";
+      display: block;
+      margin-bottom: 0.5em;
+    }
+  </style>
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html">
+            
+              <img src="../_static/banner_slim_lg.jpg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../trm.html">Technical Reference Manual</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="acknowledgements.html">Acknowledgements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="introduction.html">Introduction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="qra.html">Quantitative Risk Assessment Models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="physics.html">Physics Models</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Implementation Details</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#python-calculation-dependencies">Python Calculation Dependencies</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#unit-conversions">Unit Conversions</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="references.html">References</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Python Package</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../py/hyram.html">hyram</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">hyram</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../trm.html">Technical Reference Manual</a></li>
+      <li class="breadcrumb-item active">Implementation Details</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/trm/implementation.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="implementation-details">
+<h1>Implementation Details<a class="headerlink" href="#implementation-details" title="Link to this heading"></a></h1>
+<section id="python-calculation-dependencies">
+<span id="subsection-dependencies"></span><h2>Python Calculation Dependencies<a class="headerlink" href="#python-calculation-dependencies" title="Link to this heading"></a></h2>
+<p>The calculations in HyRAM+ utilize the NumPy and SciPy packages <span class="bibtex-citation" id="id1">[<a class="reference internal" href="references.html#id37" title="Pauli Virtanen, Ralf Gommers, Travis E. Oliphant, Matt Haberland, Tyler Reddy, David Cournapeau, Evgeni Burovski, Pearu Peterson, Warren Weckesser, Jonathan Bright, Stéfan J. van der Walt, Matthew Brett, Joshua Wilson, K. Jarrod Millman, Nikolay Mayorov, Andrew R. J. Nelson, Eric Jones, Robert Kern, Eric Larson, CJ Carey, İlhan Polat, Yu Feng, Eric W. Moore, Jake VanderPlas, Denis Laxalde, Josef Perktold, Robert Cimrman, Ian Henriksen, E. A. Quintero, Charles R Harris, Anne M. Archibald, Antônio H. Ribeiro, Fabian Pedregosa, Paul van Mulbregt, and SciPy 1.0 Contributors. SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python. Nature Methods, 17:261-272, 2020. doi:10.1038/s41592-019-0686-2.">31</a>, <a class="reference internal" href="references.html#id38" title="Travis E. Oliphant. A guide to NumPy. Volume 1. Trelgol Publishing USA, 2006. URL: https://web.mit.edu/dvp/Public/numpybook.pdf.">83</a>, <a class="reference internal" href="references.html#id39" title="Stefan Van Der Walt, S. Chris Colbert, and Gael Varoquaux. The NumPy array: a structure for efficient numerical computation. Computing in Science &amp; Engineering, 13(2):22, 2011. doi:10.1109/MCSE.2011.37.">84</a>]</span>. NumPy
+provides support for multi-dimensional arrays, mathematical functions of arrays, and some
+numerical linear algebra routines. SciPy provides a variety of numerical method routines
+including support for statistical distributions, numerical linear algebra, integration, interpolation,
+optimization, root-finding, ordinary differential equation solvers, and others. Plots in HyRAM+
+are made using Matplotlib <span class="bibtex-citation" id="id2">[<a class="reference internal" href="references.html#id44" title="J. D. Hunter. Matplotlib: a 2D graphics environment. Computing in Science &amp; Engineering, 9(3):90-95, 2007. doi:10.1109/MCSE.2007.55.">85</a>]</span>.</p>
+</section>
+<section id="unit-conversions">
+<span id="subsection-unit-conversion"></span><h2>Unit Conversions<a class="headerlink" href="#unit-conversions" title="Link to this heading"></a></h2>
+<p>HyRAM+ modules perform calculations using values in the International System of Units
+(SI) <span class="bibtex-citation" id="id3">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>. Users can enter values in their preferred units since the graphical user interface automatically performs conversions.
+Internally, all data are converted to SI before being passed to the Python algorithms.
+<a class="reference internal" href="#tab-unitsavailable"><span class="std std-numref">Table 22</span></a> contains the convertible units currently
+available in HyRAM+, with the SI unit listed first. Note that all pressure units are assumed to be
+absolute pressure, not gauge pressure.</p>
+<blockquote>
+<div><table class="docutils align-default" id="tab-unitsavailable">
+<caption><span class="caption-number">Table 22 </span><span class="caption-text">HyRAM+ convertible units</span><a class="headerlink" href="#tab-unitsavailable" title="Link to this table"></a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>Unit Type</p></th>
+<th class="head"><p>Units Available</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Area</p></td>
+<td><p>m<sup>2</sup>, cm<sup>2</sup>, mm<sup>2</sup>, ft<sup>2</sup>, in<sup>2</sup>, yd <sup>2</sup></p></td>
+</tr>
+<tr class="row-odd"><td><p>Angle</p></td>
+<td><p>rad, deg</p></td>
+</tr>
+<tr class="row-even"><td><p>Distance</p></td>
+<td><p>m, mm, in, ft, yd</p></td>
+</tr>
+<tr class="row-odd"><td><p>Mass</p></td>
+<td><p>kg, mg, g, lb</p></td>
+</tr>
+<tr class="row-even"><td><p>Mass Flow Rate</p></td>
+<td><p>kg/s</p></td>
+</tr>
+<tr class="row-odd"><td><p>Pressure</p></td>
+<td><p>Pa, kPa, MPa, psi, atm, bar, J/m<sup>3</sup></p></td>
+</tr>
+<tr class="row-even"><td><p>Speed</p></td>
+<td><p>m/s</p></td>
+</tr>
+<tr class="row-odd"><td><p>Temperature</p></td>
+<td><p>K, °C, °F</p></td>
+</tr>
+<tr class="row-even"><td><p>Time</p></td>
+<td><p>s, ms, min, hr</p></td>
+</tr>
+<tr class="row-odd"><td><p>Volumetric Flow Rate</p></td>
+<td><p>m<sup>3</sup>/s</p></td>
+</tr>
+<tr class="row-even"><td><p>Volume</p></td>
+<td><p>m<sup>3</sup>, mm<sup>3</sup>, cm<sup>3</sup>, mL, L, in<sup>3</sup>, ft<sup>3</sup></p></td>
+</tr>
+</tbody>
+</table>
+</div></blockquote>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="physics.html" class="btn btn-neutral float-left" title="Physics Models" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="references.html" class="btn btn-neutral float-right" title="References" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2015-2026 National Technology &amp; Engineering Solutions of Sandia, LLC (NTESS).
+Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain
+rights in this software.
+
+You should have received a copy of the GNU General Public License along with
+HyRAM+. If not, see https://www.gnu.org/licenses/.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

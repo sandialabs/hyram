@@ -1,0 +1,1543 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Physics Models &mdash; hyram 7.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+      <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=e5f539bb" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=0d2a8836"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Implementation Details" href="implementation.html" />
+    <link rel="prev" title="Quantitative Risk Assessment Models" href="qra.html" />
+   
+  <style>
+    div[role="contentinfo"] p::before {
+      content: "SAND2026-27645W";
+      display: block;
+      margin-bottom: 0.5em;
+    }
+  </style>
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html">
+            
+              <img src="../_static/banner_slim_lg.jpg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../trm.html">Technical Reference Manual</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="acknowledgements.html">Acknowledgements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="introduction.html">Introduction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="qra.html">Quantitative Risk Assessment Models</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Physics Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#properties-of-the-fluids">Properties of the Fluids</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#equation-of-state">Equation of State</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#combustion">Combustion</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#pool-formation">Pool Formation</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#engineering">Engineering</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#gas-accumulation-over-spreading-pools-gasp">Gas Accumulation over Spreading Pools (GASP)</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#shallow-water-equations">Shallow water equations</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#developing-flow">Developing Flow</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#orifice-flow">Orifice Flow</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#notional-nozzles">Notional Nozzles</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#initial-entrainment-and-heating">Initial Entrainment and Heating</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#establishment-of-a-gaussian-profile">Establishment of a Gaussian Profile</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#unignited-releases">Unignited Releases</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#gas-jet-plume">Gas Jet/Plume</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#tank-mass">Tank Mass</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#tank-emptying">Tank Emptying</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#accumulation-in-confined-areas-enclosures">Accumulation in Confined Areas/Enclosures</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#ignited-releases">Ignited Releases</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#flame-correlations">Flame Correlations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#jet-flame-with-buoyancy-correction">Jet Flame with Buoyancy Correction</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#radiation-from-a-curved-flame">Radiation From a Curved Flame</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#overpressure-in-enclosures">Overpressure in Enclosures</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#unconfined-overpressure">Unconfined Overpressure</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="implementation.html">Implementation Details</a></li>
+<li class="toctree-l2"><a class="reference internal" href="references.html">References</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Python Package</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../py/hyram.html">hyram</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">hyram</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../trm.html">Technical Reference Manual</a></li>
+      <li class="breadcrumb-item active">Physics Models</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/trm/physics.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="physics-models">
+<span id="sec-physics"></span><h1>Physics Models<a class="headerlink" href="#physics-models" title="Link to this heading"></a></h1>
+<p>HyRAM+ includes physical models relevant to the behavior, hazards, and
+consequences of releases of different
+fuels <span class="bibtex-citation" id="id1">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>. Some of these models are used in
+QRA analyses to determine the consequences of a release, as described in
+<a class="reference internal" href="qra.html#subsection-consequence"><span class="std std-ref">Consequence Models</span></a>, but can also be
+run as independent analyses. Jet flames, concentration profiles
+for unignited jets/plumes, overpressure from the delayed ignition of a
+plume, and indoor accumulation with delayed ignition causing
+overpressure can all be analyzed.</p>
+<section id="properties-of-the-fluids">
+<span id="subsection-prop"></span><h2>Properties of the Fluids<a class="headerlink" href="#properties-of-the-fluids" title="Link to this heading"></a></h2>
+<p>Several basic property thermochemical relationships are necessary to numerically
+simulate the release scenarios. The formulations in this section describe the thermodynamic properties
+of unignited and ignited hydrogen, methane, propane, and blends, which
+are needed to calculate different aspects of dispersion and
+combustion <span class="bibtex-citation" id="id2">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>. They are described here in
+detail, and then referred to in subsequent
+sections <span class="bibtex-citation" id="id3">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>.</p>
+<section id="equation-of-state">
+<span id="subsection-eos"></span><h3>Equation of State<a class="headerlink" href="#equation-of-state" title="Link to this heading"></a></h3>
+<p>HyRAM+ utilizes the CoolProp library <span class="bibtex-citation" id="id4">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span>,
+called through its Python interface to perform several thermodynamic
+calculations (the ideal gas equation of state is used in some calculations, as noted elsewhere) <span class="bibtex-citation" id="id5">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>.
+The property calculations are based on a Helmholtz energy function, and account for the real gas
+behavior at high pressures and at liquid (which can be cryogenic)
+temperatures, for liquids, gases, and two-phase mixtures.
+CoolProp <span class="bibtex-citation" id="id6">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span> can be used to calculate the
+properties of hydrogen, methane, propane, air, or other fluids,
+including blends. For hydrogen, the relationships and energy functions
+are detailed in Leachman et al. <span class="bibtex-citation" id="id7">[<a class="reference internal" href="references.html#id26" title="J. W. Leachman, R. T. Jacobsen, S. G. Penoncello, and E. W. Lemmon. Fundamental equations of state for parahydrogen, normal hydrogen, and orthohydrogen. Journal of Physical and Chemical Reference Data, 38(3):721-748, September 2009. doi:10.1063/1.3160306.">35</a>]</span>, for
+methane, in Setzmann and Wagner <span class="bibtex-citation" id="id8">[<a class="reference internal" href="references.html#id55" title="U. Setzmann and W. Wagner. A new equation of state and tables of thermodynamic properties for methane covering the range from the melting line to 625 K at pressures up to 100 MPa. Journal of Physical and Chemical Reference Data, 20(6):1061-1155, 1991. doi:10.1063/1.555898.">36</a>]</span>, and
+for propane, in Lemmon et al. <span class="bibtex-citation" id="id9">[<a class="reference internal" href="references.html#id56" title="Eric W. Lemmon, Mark O. McLinden, and Wolfgang Wagner. Thermodynamic properties of propane. III. A reference equation of state for temperatures from the melting line to 650 K and pressures up to 1000 MPa. Journal of Chemical &amp; Engineering Data, 54(12):3141-3180, 2009. doi:10.1021/je900217v.">37</a>]</span>.
+CoolProp handles blends following the work of Kunz et
+al. <span class="bibtex-citation" id="id10">[<a class="reference internal" href="references.html#id71" title="O. Kunz, R. Klimeck, W. Wagner, and M. Jaeschke. The GERG-2004 wide-range equation of state for natural gases and other mixtures. VDI Verlag GmbH, Jul 2007. ISBN 978-3-18-355706-6.">38</a>, <a class="reference internal" href="references.html#id72" title="O. Kunz and W. Wagner. The GERG-2008 wide-range equation of state for natural gases and other mixtures: an expansion of GERG-2004. Journal of Chemical &amp; Engineering Data, 57(11):3032-3091, 2012. doi:10.1021/je300655b.">39</a>]</span> and Lemmon et
+al. <span class="bibtex-citation" id="id11">[<a class="reference internal" href="references.html#id75" title="Eric W. Lemmon and Richard T. Jacobsen. A generalized model for the thermodynamic properties of mixtures. International Journal of Thermophysics, 20:825-835, 1999. doi:10.1023/A:1022627001338.">40</a>, <a class="reference internal" href="references.html#id73" title="Eric W. Lemmon, Richard T. Jacobsen, Steven G. Penoncello, and Daniel G. Friend. Thermodynamic properties of air and mixtures of nitrogen, argon, and oxygen from 60 to 2000 K at pressures to 2000 MPa. Journal of Physical and Chemical Reference Data, 29(3):331-385, 2000. doi:10.1063/1.1285884.">41</a>, <a class="reference internal" href="references.html#id74" title="Eric W. Lemmon and Richard T. Jacobsen. Equations of state for mixtures of r-32, r-125, r-134a, r-143a, and r-152a. Journal of Physical and Chemical Reference Data, 33(2):593-620, 2004. doi:10.1063/1.1649997.">42</a>]</span>.
+The mixing parameters for the fluids available in the front-end of
+HyRAM+ are from Kunz et al. <span class="bibtex-citation" id="id12">[<a class="reference internal" href="references.html#id71" title="O. Kunz, R. Klimeck, W. Wagner, and M. Jaeschke. The GERG-2004 wide-range equation of state for natural gases and other mixtures. VDI Verlag GmbH, Jul 2007. ISBN 978-3-18-355706-6.">38</a>, <a class="reference internal" href="references.html#id72" title="O. Kunz and W. Wagner. The GERG-2008 wide-range equation of state for natural gases and other mixtures: an expansion of GERG-2004. Journal of Chemical &amp; Engineering Data, 57(11):3032-3091, 2012. doi:10.1021/je300655b.">39</a>]</span>.
+These thermodynamic calculations
+are used in mass, momentum, and energy balances in regions close to the
+leak point. As an example, the relationships between
+pressure, temperature, density, enthalpy, and entropy for hydrogen are plotted
+in <a class="reference internal" href="#h2eos-zoomed"><span class="std std-numref">Fig. 10</span></a>, <a class="reference internal" href="#h2eos"><span class="std std-numref">Fig. 9</span></a>, and <a class="reference internal" href="#h2eos-entropy"><span class="std std-numref">Fig. 11</span></a>.  In these figures,
+the thick black line shows the liquid/two-phase/vapor boundary, and the black dots mark the triple point and critical points.</p>
+<figure class="align-default" id="h2eos">
+<a class="reference internal image-reference" href="../_images/P-T-phase-H2-unzoomed.png"><img alt="../_images/P-T-phase-H2-unzoomed.png" src="../_images/P-T-phase-H2-unzoomed.png" style="width: 400px;" />
+</a>
+<figcaption>
+<p><span class="caption-number">Fig. 9 </span><span class="caption-text">Hydrogen density as a function of temperature and pressure.</span><a class="headerlink" href="#h2eos" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<figure class="align-default" id="h2eos-zoomed">
+<a class="reference internal image-reference" href="../_images/P-T-phase-H2-zoomed.png"><img alt="../_images/P-T-phase-H2-zoomed.png" src="../_images/P-T-phase-H2-zoomed.png" style="width: 400px;" />
+</a>
+<figcaption>
+<p><span class="caption-number">Fig. 10 </span><span class="caption-text">Zoomed view of hydrogen density as a function of temperature and pressure.</span><a class="headerlink" href="#h2eos-zoomed" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<figure class="align-default" id="h2eos-entropy">
+<a class="reference internal image-reference" href="../_images/T-S-phase-H2.png"><img alt="../_images/T-S-phase-H2.png" src="../_images/T-S-phase-H2.png" style="width: 400px;" />
+</a>
+<figcaption>
+<p><span class="caption-number">Fig. 11 </span><span class="caption-text">Shading of hydrogen density as a function of entropy and temperature, with iso-contours of pressure and enthalpy.</span><a class="headerlink" href="#h2eos-entropy" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p class="rubric">Applicability:</p>
+<p>The EOS validity ranges are shown in the table below.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Substance</p></th>
+<th class="head"><p>Temperature range</p></th>
+<th class="head"><p>Pressure range</p></th>
+<th class="head"><p>Reference</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Hydrogen</p></td>
+<td><p>14 K – 1000 K</p></td>
+<td><p>up to 2000 MPa</p></td>
+<td><p>Leachman et al. <span class="bibtex-citation" id="id13">[<a class="reference internal" href="references.html#id26" title="J. W. Leachman, R. T. Jacobsen, S. G. Penoncello, and E. W. Lemmon. Fundamental equations of state for parahydrogen, normal hydrogen, and orthohydrogen. Journal of Physical and Chemical Reference Data, 38(3):721-748, September 2009. doi:10.1063/1.3160306.">35</a>]</span></p></td>
+</tr>
+<tr class="row-odd"><td><p>Methane</p></td>
+<td><p>90 K – 620 K</p></td>
+<td><p>up to 1000 MPa</p></td>
+<td><p>Setzmann &amp; Wagner <span class="bibtex-citation" id="id14">[<a class="reference internal" href="references.html#id55" title="U. Setzmann and W. Wagner. A new equation of state and tables of thermodynamic properties for methane covering the range from the melting line to 625 K at pressures up to 100 MPa. Journal of Physical and Chemical Reference Data, 20(6):1061-1155, 1991. doi:10.1063/1.555898.">36</a>]</span></p></td>
+</tr>
+<tr class="row-even"><td><p>Propane</p></td>
+<td><p>85.5 K – 650 K</p></td>
+<td><p>up to 1000 MPa</p></td>
+<td><p>Lemmon et al. <span class="bibtex-citation" id="id15">[<a class="reference internal" href="references.html#id56" title="Eric W. Lemmon, Mark O. McLinden, and Wolfgang Wagner. Thermodynamic properties of propane. III. A reference equation of state for temperatures from the melting line to 650 K and pressures up to 1000 MPa. Journal of Chemical &amp; Engineering Data, 54(12):3141-3180, 2009. doi:10.1021/je900217v.">37</a>]</span></p></td>
+</tr>
+<tr class="row-odd"><td><div class="line-block">
+<div class="line">Mixtures</div>
+<div class="line">(Blends)</div>
+</div>
+</td>
+<td><div class="line-block">
+<div class="line">90 K – 450 K (most accurate)</div>
+<div class="line">60 K – 700 K (extended)</div>
+</div>
+</td>
+<td><div class="line-block">
+<div class="line">up to 35 MPa (most accurate)</div>
+<div class="line">up to 70 MPa (extended)</div>
+</div>
+</td>
+<td><p>(combined EOS) <span class="bibtex-citation" id="id16">[<a class="reference internal" href="references.html#id72" title="O. Kunz and W. Wagner. The GERG-2008 wide-range equation of state for natural gases and other mixtures: an expansion of GERG-2004. Journal of Chemical &amp; Engineering Data, 57(11):3032-3091, 2012. doi:10.1021/je300655b.">39</a>]</span></p></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>There is no check that the equation of state is being used within
+the stated validation limits. Users should note that HyRAM+ can calculate outputs for
+temperatures and pressures outside the range of validity.</p>
+</div>
+</section>
+<section id="combustion">
+<span id="subsection-combustion"></span><h3>Combustion<a class="headerlink" href="#combustion" title="Link to this heading"></a></h3>
+<p>HyRAM+ flame calculations are based on the work of Ekoto et
+al. <span class="bibtex-citation" id="id17">[<a class="reference internal" href="references.html#id8" title="I. W. Ekoto, A. J. Ruggles, L. W. Creitz, and J. X. Li. Updated jet flame radiation modeling with buoyancy corrections. International Journal of Hydrogen Energy, 39(35):20570-20577, December 2014. doi:10.1016/j.ijhydene.2014.03.235.">43</a>]</span> and rely on several underlying
+properties of burned fuel, namely the stoichiometric mixture fraction,
+<span class="math notranslate nohighlight">\(f_s\)</span>, the heat of combustion, <span class="math notranslate nohighlight">\(\Delta H_c\)</span>, along with the
+temperature, molecular weight, and density of combustion products for a
+given mixture fraction <span class="bibtex-citation" id="id18">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>.</p>
+<p class="rubric">Assumptions:</p>
+<p>Combustion is only assumed to occur in expanded fuel at atmospheric
+pressure <span class="bibtex-citation" id="id19">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>. Because combustion occurs at
+ambient pressure, the ideal gas equation is used to calculate the
+density of the product mixture (<span class="math notranslate nohighlight">\(\rho\)</span>) based on the molecular
+weight of the mixture (<span class="math notranslate nohighlight">\({\rm MW_{mixture}}\)</span>), the temperature
+(<span class="math notranslate nohighlight">\(T\)</span>), and the ideal gas constant (<span class="math notranslate nohighlight">\(R\)</span>):</p>
+<div class="math notranslate nohighlight" id="equation-idealgas">
+<span class="eqno">(39)<a class="headerlink" href="#equation-idealgas" title="Link to this equation"></a></span>\[\rho = \frac{P({\rm MW_{mixture}})}{R T}.\]</div>
+<p>These combustion calculations assume that there are no losses, that the
+mixture is thermally perfect with the local enthalpy, and the pressure
+of the products is the same as the pressure of the
+reactants <span class="bibtex-citation" id="id20">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>.</p>
+<p class="rubric">Relationships:</p>
+<p>It is assumed that there are fuels and inerts reacting with pure air,
+and complete combustion drives the products to water and carbon
+dioxide <span class="bibtex-citation" id="id21">[<a class="reference internal" href="references.html#id22" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 5.0 Technical Reference Manual. Technical Report SAND2022-16425, Sandia National Laboratories, November 2022. doi:10.2172/1900089.">44</a>]</span>. For each mole of carbon as a
+reactant, 1 mole O<span class="math notranslate nohighlight">\(_2\)</span> is needed as a reactant and 1 mole of
+CO<span class="math notranslate nohighlight">\(_2\)</span> will be produced. For each mole of hydrogen as a
+reactant, 1/4 mole of O<span class="math notranslate nohighlight">\(_2\)</span> is needed as a reactant to produce
+1/2 mole of H<span class="math notranslate nohighlight">\(_2\)</span>O. For each mole of oxygen in the reactants
+(for example, in CO), 1/2 mole less of O<span class="math notranslate nohighlight">\(_2\)</span> is
+needed as a reactant. Therefore, the moles of oxygen needed as a
+reactant is</p>
+<div class="math notranslate nohighlight" id="equation-no-2">
+<span class="eqno">(40)<a class="headerlink" href="#equation-no-2" title="Link to this equation"></a></span>\[\nu_{\rm O_2} = n_{\rm C} + \frac{n_{\rm H}}{4} - \frac{n_{\rm O}}{2}\]</div>
+<p>where <span class="math notranslate nohighlight">\(n\)</span> is the moles of each species (subscripts C - carbon, H
+- hydrogen, O - oxygen) in the fuel. For example, hydrogen
+(H<span class="math notranslate nohighlight">\(_2\)</span>) has 2 moles of hydrogen and requires <span class="math notranslate nohighlight">\(2/4 = 1/2\)</span>
+mole of O<span class="math notranslate nohighlight">\(_2\)</span>, methane (CH<span class="math notranslate nohighlight">\(_4\)</span>) has 4 moles of hydrogen
+and 1 mole of carbon and requires <span class="math notranslate nohighlight">\(1 + 4/4 = 2\)</span> moles of
+O<span class="math notranslate nohighlight">\(_2\)</span>, and propane (C<span class="math notranslate nohighlight">\(_3\)</span>H<span class="math notranslate nohighlight">\(_8\)</span>) has 3 moles of
+carbon and 8 moles of hydrogen and therefore requires
+<span class="math notranslate nohighlight">\(3 + 8/4 = 5\)</span> moles of O<span class="math notranslate nohighlight">\(_2\)</span> for complete combustion. For
+blends, the moles of carbon, hydrogen, and oxygen are often
+non-integers.</p>
+<p>During combustion, 242 kJ is released for every mole of gaseous water
+produced, and 394 kJ is released for every mole of carbon dioxide
+produced <span class="bibtex-citation" id="id22">[<a class="reference internal" href="references.html#id57" title="National Institute of Standards and Technology. NIST Chemistry WebBook, SRD 69. https://webbook.nist.gov/chemistry/.">45</a>]</span>. Therefore, when hydrogen is
+the fuel (with an enthalpy of formation of 0 kJ/mol), the heat of combustion is 242 kJ/mol<span class="math notranslate nohighlight">\(_{\rm H_2}\)</span> or
+120 MJ/kg<span class="math notranslate nohighlight">\(_{\rm H_2}\)</span> (using the lower heating
+value) <span class="bibtex-citation" id="id23">[<a class="reference internal" href="references.html#id46" title="Sam Mannan, editor. Lees' Loss Prevention in the Process Industries. Elsevier Science &amp; Technology, 3rd edition, 2005. doi:10.1016/B978-0-7506-7555-0.X5081-6.">46</a>, <a class="reference internal" href="references.html#id47" title="Morgan J. Hurley, Daniel T. Gottuk, John R. Hall Jr., Kazunori Harada, Erica D. Kuligowski, Milosh Puchovsky, José L. Torero, John M. Watts Jr., and Christopher J. Wieczorek, editors. SFPE Handbook of Fire Protection Engineering. Springer, New York, NY, 5th edition, 2016. doi:10.1007/978-1-4939-2565-0.">47</a>]</span>. For methane
+and propane, the enthalpies of formation are 74.8 kJ/mol and 104 kJ/mol, resulting in heats of combustion of 50 MJ/kg and 46.4 MJ/kg,
+respectively <span class="bibtex-citation" id="id24">[<a class="reference internal" href="references.html#id57" title="National Institute of Standards and Technology. NIST Chemistry WebBook, SRD 69. https://webbook.nist.gov/chemistry/.">45</a>]</span>. The values can be calculated for other fuels in a similar
+manner (and the enthalpy of formation is included as a property for a variety of fuels in the source code). The heat of combustion from a blend is weighted based on the
+mass fraction of each reactant in the fuel.</p>
+<p>From the moles of oxygen required for complete combustion
+(Equation <a class="reference internal" href="#equation-no-2">(40)</a>), the stoichiometric mixture fraction
+(<span class="math notranslate nohighlight">\(f_s\)</span>), which is the same as the mass fraction of fuel, can be
+calculated as:</p>
+<div class="math notranslate nohighlight" id="equation-fs">
+<span class="eqno">(41)<a class="headerlink" href="#equation-fs" title="Link to this equation"></a></span>\[f_s = {\rm \frac{MW_{fuel}}{MW_{fuel} + \nu_{O2}(MW_{O_2} + 3.76 MW_{N_2})}}.\]</div>
+<p>The stoichiometric mixture fractions for hydrogen, methane, and propane
+are 0.02852, 0.05519, and 0.06034
+respectively <span class="bibtex-citation" id="id25">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>. If incomplete combustion
+occurs (a mixture fraction other than stoichiometric), there will be
+excess air or fuel as a reactant, with the stoichiometry given by</p>
+<div class="math notranslate nohighlight" id="equation-combustion">
+<span class="eqno">(42)<a class="headerlink" href="#equation-combustion" title="Link to this equation"></a></span>\[\begin{split}\begin{aligned}
+    {\rm (fuel)} + \eta \nu_{\rm O_2} \left({\rm O_2 + 3.76N_2}\right) \rightarrow &amp;\max(0, 1-\eta) {\rm (fuel)} \nonumber \\
+    &amp; + \frac{n_{\rm H}}{2}\cdot\min(1, \eta) {\rm H_2O} + n_{\rm C}\cdot\min(1, \eta) {\rm CO_2}\nonumber \\
+    &amp; + \max\left(0, (\eta-1)\nu_{\rm O_2}\right) {\rm O_2} + 3.76 \eta\nu_{\rm O_2}{\rm N_2},
+\end{aligned}\end{split}\]</div>
+<p>where <span class="math notranslate nohighlight">\(\eta\)</span>, which specifies the moles of air, can vary from 0 to
+<span class="math notranslate nohighlight">\(\infty\)</span> <span class="bibtex-citation" id="id26">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>. In this case, the
+mixture fraction is equal to</p>
+<div class="math notranslate nohighlight" id="equation-mixfrac">
+<span class="eqno">(43)<a class="headerlink" href="#equation-mixfrac" title="Link to this equation"></a></span>\[f = Y_{\rm fuel} + Y_{\rm H_2O}\frac{{\rm MW}_{\rm fuel}}{{\rm MW}_{\rm H_2O}} + Y_{\rm CO_2}\frac{{\rm MW}_{\rm fuel}}{{\rm MW}_{\rm CO2}},\]</div>
+<p>where <span class="math notranslate nohighlight">\(Y\)</span> is the mass fraction of
+products <span class="bibtex-citation" id="id27">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>. HyRAM+ uses
+CoolProp <span class="bibtex-citation" id="id28">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span> to calculate the mass fraction
+weighted enthalpy (<span class="math notranslate nohighlight">\(h\)</span>) of the fuel along with the enthalpy of
+H<span class="math notranslate nohighlight">\(_2\)</span>O, CO<span class="math notranslate nohighlight">\(_2\)</span>, O<span class="math notranslate nohighlight">\(_2\)</span>, and N<span class="math notranslate nohighlight">\(_2\)</span> as a
+function of temperature and then solves for the temperature of products
+assuming an isenthalpic reaction <span class="bibtex-citation" id="id29">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>, i.e.,</p>
+<div class="math notranslate nohighlight" id="equation-trm-physics-0">
+<span class="eqno">(44)<a class="headerlink" href="#equation-trm-physics-0" title="Link to this equation"></a></span>\[\begin{split}\begin{aligned}
+    \sum_{i = {\rm fuel, O_2, N_2}}Y_{i, {\rm reac}}h_{i, {\rm reac}}(T_{\rm reac}, P_{\rm reac}) = &amp;
+    \sum_{i = {\rm fuel, O_2, N_2, CO_2, H_2O}}Y_{i, {\rm prod}}h_{i, {\rm prod}}(T_{\rm prod}, P_{\rm prod}) \nonumber \\ &amp;
+    + Y_{\rm H_2O, prod}\frac{\rm MW_{fuel}}{\rm (n_{\rm C}+1)MW_{H_2O}}\Delta H_c.
+\end{aligned}\end{split}\]</div>
+<p>The calculation of the adiabatic flame temperature (<span class="math notranslate nohighlight">\(T_{ad}\)</span>) and
+density of the products of 298 K, 101,325 Pa pure fuels are shown in
+<a class="reference internal" href="#combustion-t-rho"><span class="std std-numref">Fig. 12</span></a> <span class="bibtex-citation" id="id30">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>.</p>
+<figure class="align-default" id="combustion-t-rho">
+<img alt="../_images/combustion-T-rho.png" src="../_images/combustion-T-rho.png" />
+<figcaption>
+<p><span class="caption-number">Fig. 12 </span><span class="caption-text">Temperature and density of products for the combustion of 298 K,
+101,325 Pa fuels as a function of mixture
+fraction <span class="bibtex-citation" id="id31">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>.</span><a class="headerlink" href="#combustion-t-rho" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p class="rubric" id="applicability-1">Applicability:</p>
+<p>These combustion calculations are applicable in atmospheric pressure
+regions where heat losses are
+negligible <span class="bibtex-citation" id="id32">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>.</p>
+</section>
+</section>
+<section id="pool-formation">
+<span id="subsection-pooling"></span><h2>Pool Formation<a class="headerlink" href="#pool-formation" title="Link to this heading"></a></h2>
+<p>There are some common simplified models for pool formation and
+vaporization, three of which are included in HyRAM+.</p>
+<section id="engineering">
+<h3>Engineering<a class="headerlink" href="#engineering" title="Link to this heading"></a></h3>
+<p>An engineering model was developed by
+Cirrone et al. <span class="bibtex-citation" id="id33">[<a class="reference internal" href="references.html#id87" title="D. Cirrone, D. Makarov, V. Molkov, A. Venetsanos, S. Coldrick, G. Atkinson, C. Proust, A. Friedrich, and M. Kuznetsov. Detailed description of novel engineering correlations and tools for LH2 safety, version 2. Technical Report D6.5, Pre-normative REsearch for Safe use of Liquid Hydrogen (PRESLHY), April 2021. URL: https://hysafe.info/wp-content/uploads/sites/3/2021/04/210429_PRESLHY_D6.5_Version2.1_Final.pdf.">48</a>]</span> for liquid hydrogen where a semi-infinite surface conducts
+heat into the liquid, driving vaporization at the same rate to which
+the liquid is flowing into the pool. The latent heat of
+vaporization, <span class="math notranslate nohighlight">\(\Delta H_{vap}\)</span>, relates the mass flow rate
+<span class="math notranslate nohighlight">\(\dot{m}_{\rm H_2}\)</span> and the heat transfer, which is limited only
+to 1-D conduction from the surface (<span class="math notranslate nohighlight">\(q_{cond}\)</span>) through the
+relationship</p>
+<div class="math notranslate nohighlight" id="equation-cont">
+<span class="eqno">(45)<a class="headerlink" href="#equation-cont" title="Link to this equation"></a></span>\[\dot{m}_{\rm H_2} = \frac{q_{cond}}{\Delta H_{vap}}.\]</div>
+<p>The 1-dimensional conduction to a semi-infinite surface can be
+analytically evaluated to</p>
+<div class="math notranslate nohighlight" id="equation-onedcond">
+<span class="eqno">(46)<a class="headerlink" href="#equation-onedcond" title="Link to this equation"></a></span>\[q_{cond} = \pi r_{pool}^2\frac{k\left(T_{surface, \infty} - T_{boil}\right)}{\sqrt{\pi\alpha t}},\]</div>
+<p>where <span class="math notranslate nohighlight">\(r_{pool}\)</span> is the radius of the pool, <span class="math notranslate nohighlight">\(k\)</span> and
+<span class="math notranslate nohighlight">\(\alpha\)</span> are the thermal conductivity and thermal diffusivity,
+respectively of the surface, <span class="math notranslate nohighlight">\(T_{surface, \infty}\)</span> is the
+far-field (usually also the initial) temperature of the surface, and
+<span class="math notranslate nohighlight">\(T_{boil}\)</span> is the boiling point of the hydrogen at atmospheric
+pressure. Algebraic manipulation results in the pool radius as a
+function of time</p>
+<div class="math notranslate nohighlight" id="equation-engineering-rad">
+<span class="eqno">(47)<a class="headerlink" href="#equation-engineering-rad" title="Link to this equation"></a></span>\[r_{pool} = \sqrt{\frac{\dot{m}_{\rm H_2}\Delta H_{vap}}{k\left(T_{surface, \infty} - T_{boil}\right)}\sqrt{\frac{\alpha t}{\pi}}}.\]</div>
+<p>Inspection of this equation shows that the pool will continually grow at
+a rate proportional to <span class="math notranslate nohighlight">\(t^{1/4}\)</span>. This is due to the assumption of
+a semi-infinite solid with a constant temperature gradient at the
+surface (i.e., the use of Equation <a class="reference internal" href="#equation-onedcond">(46)</a>) and the
+lack of other heat loss terms from the liquid fuel.</p>
+</section>
+<section id="gas-accumulation-over-spreading-pools-gasp">
+<h3>Gas Accumulation over Spreading Pools (GASP)<a class="headerlink" href="#gas-accumulation-over-spreading-pools-gasp" title="Link to this heading"></a></h3>
+<p>The second means of modeling the pool, colloquially called the Gas Accumulation over Spreading Pools (GASP)
+model, is a first-order system of differential equations described by
+<span class="bibtex-citation" id="id34">[<a class="reference internal" href="references.html#id86" title="DM Webber. On models of spreading pools. Journal of Loss Prevention in the Process Industries, 25(6):923–926, 2012. doi:10.1016/j.jlp.2012.05.003.">49</a>]</span>:</p>
+<div class="math notranslate nohighlight" id="equation-gasp1">
+<span class="eqno">(48)<a class="headerlink" href="#equation-gasp1" title="Link to this equation"></a></span>\[\frac{dr}{dt} = u\]</div>
+<div class="math notranslate nohighlight" id="equation-gasp2">
+<span class="eqno">(49)<a class="headerlink" href="#equation-gasp2" title="Link to this equation"></a></span>\[\frac{du}{dt} = \frac{4 g h(1-s)}{r} - F,\]</div>
+<p>where <span class="math notranslate nohighlight">\(r\)</span> is the pool radius at time <span class="math notranslate nohighlight">\(t\)</span>, <span class="math notranslate nohighlight">\(u\)</span> is the
+velocity of the pool front, <span class="math notranslate nohighlight">\(g\)</span> is acceleration due to gravity,
+<span class="math notranslate nohighlight">\(h\)</span> is the height of the pool (assumed to be uniform), <span class="math notranslate nohighlight">\(s\)</span>
+is a shape factor that can be used to modify for non-solid surfaces (but
+is 0 for solid ground), and <span class="math notranslate nohighlight">\(F\)</span> is the frictional force of
+resistance to spreading. The height is related to the pool volume
+(assumed to be cylindrical) through the liquid hydrogen density and pool
+radius, while enforcing conservation of mass, which is given in
+Equation <a class="reference internal" href="#equation-cont">(45)</a> to close the system of equations.
+Conduction to the surface is calculated via
+Equation <a class="reference internal" href="#equation-onedcond">(46)</a>, but the radius of the pool over
+time is tracked, with conduction integrated over the differential
+conduction annuli as the pool expands. Friction is calculated using the
+correlation from <span class="bibtex-citation" id="id35">[<a class="reference internal" href="references.html#id88" title="DM Webber. Source terms. Journal of loss prevention in the process industries, 4(1):5–15, 1991. doi:10.1016/0950-4230(91)80002-C.">50</a>]</span>: the maximum of
+laminar (<span class="math notranslate nohighlight">\(F_{laminar}\)</span>) or turbulent (<span class="math notranslate nohighlight">\(F_{turbulent}\)</span>)
+frictional resistance is assumed where</p>
+<div class="math notranslate nohighlight" id="equation-laminarfriction">
+<span class="eqno">(50)<a class="headerlink" href="#equation-laminarfriction" title="Link to this equation"></a></span>\[F_{laminar} = 7.59\frac{\nu u}{h^2}\]</div>
+<div class="math notranslate nohighlight" id="equation-turbulentfriction">
+<span class="eqno">(51)<a class="headerlink" href="#equation-turbulentfriction" title="Link to this equation"></a></span>\[F_{turbulent} = 4.49 C_f\frac{u^2}{h}\]</div>
+<p>where <span class="math notranslate nohighlight">\(\nu\)</span> is the dynamic viscosity of the liquid hydrogen, and
+<span class="math notranslate nohighlight">\(C_f\)</span> is a constant (assumed to be 1.69<span class="math notranslate nohighlight">\(\times10^{-3}\)</span>).
+This system of equations is solved using an explicit Runge-Kutta method
+of order 8 implemented by SciPy <span class="bibtex-citation" id="id36">[<a class="reference internal" href="references.html#id37" title="Pauli Virtanen, Ralf Gommers, Travis E. Oliphant, Matt Haberland, Tyler Reddy, David Cournapeau, Evgeni Burovski, Pearu Peterson, Warren Weckesser, Jonathan Bright, Stéfan J. van der Walt, Matthew Brett, Joshua Wilson, K. Jarrod Millman, Nikolay Mayorov, Andrew R. J. Nelson, Eric Jones, Robert Kern, Eric Larson, CJ Carey, İlhan Polat, Yu Feng, Eric W. Moore, Jake VanderPlas, Denis Laxalde, Josef Perktold, Robert Cimrman, Ian Henriksen, E. A. Quintero, Charles R Harris, Anne M. Archibald, Antônio H. Ribeiro, Fabian Pedregosa, Paul van Mulbregt, and SciPy 1.0 Contributors. SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python. Nature Methods, 17:261-272, 2020. doi:10.1038/s41592-019-0686-2.">31</a>]</span>.</p>
+</section>
+<section id="shallow-water-equations">
+<h3>Shallow water equations<a class="headerlink" href="#shallow-water-equations" title="Link to this heading"></a></h3>
+<p>Finally, the third available means of modeling pool formation uses the
+shallow water equations as described by several
+authors <span class="bibtex-citation" id="id37">[<a class="reference internal" href="references.html#id83" title="Julius Brandeis and Edward J Kansa. Numerical simulation of liquefied fuel spills: I. Instantaneous release into a confined area. International Journal for Numerical Methods in Fluids, 3(4):333–345, 1983. doi:10.1002/fld.1650030404.">51</a>, <a class="reference internal" href="references.html#id84" title="Julius Brandeis and Donald L Ermak. Numerical simulation of liquefied fuel spills: II. Instantaneous and continuous lng spills on an unconfined water surface. International Journal for Numerical Methods in Fluids, 3(4):347–361, 1983. doi:10.1002/fld.1650030405.">52</a>, <a class="reference internal" href="references.html#id85" title="Karl Verfondern and B Dienhart. Pool spreading and vaporization of liquid hydrogen. International journal of hydrogen energy, 32(13):256–267, 2007. doi:10.1016/j.ijhydene.2006.01.016.">53</a>]</span>.
+The shallow water equations are a coupled set of first order partial
+differential equations with both time and radius as independent
+variables, where conservation of mass and momentum are written as</p>
+<div class="math notranslate nohighlight" id="equation-shallow1">
+<span class="eqno">(52)<a class="headerlink" href="#equation-shallow1" title="Link to this equation"></a></span>\[\frac{\partial (u h)}{\partial t} + \frac{\partial (u r h)}{\partial r} + r(u - w) =0\]</div>
+<div class="math notranslate nohighlight" id="equation-shallow2">
+<span class="eqno">(53)<a class="headerlink" href="#equation-shallow2" title="Link to this equation"></a></span>\[\frac{\partial u}{\partial t} + \frac{\partial}{\partial r}\left(\frac{u^2}{2} + g h\right) + \frac{F}{h} = 0,\]</div>
+<p>where <span class="math notranslate nohighlight">\(w\)</span> is the vaporization velocity of the pool. Similar to the
+other models, the vaporization velocity is found by algebraically
+solving Eqs. <a class="reference internal" href="#equation-cont">(45)</a> and
+<a class="reference internal" href="#equation-onedcond">(46)</a>, tracking the annular conduction over
+time. To use the ODE solver of SciPy <span class="bibtex-citation" id="id38">[<a class="reference internal" href="references.html#id37" title="Pauli Virtanen, Ralf Gommers, Travis E. Oliphant, Matt Haberland, Tyler Reddy, David Cournapeau, Evgeni Burovski, Pearu Peterson, Warren Weckesser, Jonathan Bright, Stéfan J. van der Walt, Matthew Brett, Joshua Wilson, K. Jarrod Millman, Nikolay Mayorov, Andrew R. J. Nelson, Eric Jones, Robert Kern, Eric Larson, CJ Carey, İlhan Polat, Yu Feng, Eric W. Moore, Jake VanderPlas, Denis Laxalde, Josef Perktold, Robert Cimrman, Ian Henriksen, E. A. Quintero, Charles R Harris, Anne M. Archibald, Antônio H. Ribeiro, Fabian Pedregosa, Paul van Mulbregt, and SciPy 1.0 Contributors. SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python. Nature Methods, 17:261-272, 2020. doi:10.1038/s41592-019-0686-2.">31</a>]</span>, the
+domain is discretized in the radial dimension to 5000 points using
+upwinding and downwinding schemes suggested by
+Brandeis and Kansa <span class="bibtex-citation" id="id39">[<a class="reference internal" href="references.html#id83" title="Julius Brandeis and Edward J Kansa. Numerical simulation of liquefied fuel spills: I. Instantaneous release into a confined area. International Journal for Numerical Methods in Fluids, 3(4):333–345, 1983. doi:10.1002/fld.1650030404.">51</a>]</span> before integrating the resulting system
+of ordinary differential equations over time using an explicit
+Runge-Kutta method of order 8 implemented by
+SciPy <span class="bibtex-citation" id="id40">[<a class="reference internal" href="references.html#id37" title="Pauli Virtanen, Ralf Gommers, Travis E. Oliphant, Matt Haberland, Tyler Reddy, David Cournapeau, Evgeni Burovski, Pearu Peterson, Warren Weckesser, Jonathan Bright, Stéfan J. van der Walt, Matthew Brett, Joshua Wilson, K. Jarrod Millman, Nikolay Mayorov, Andrew R. J. Nelson, Eric Jones, Robert Kern, Eric Larson, CJ Carey, İlhan Polat, Yu Feng, Eric W. Moore, Jake VanderPlas, Denis Laxalde, Josef Perktold, Robert Cimrman, Ian Henriksen, E. A. Quintero, Charles R Harris, Anne M. Archibald, Antônio H. Ribeiro, Fabian Pedregosa, Paul van Mulbregt, and SciPy 1.0 Contributors. SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python. Nature Methods, 17:261-272, 2020. doi:10.1038/s41592-019-0686-2.">31</a>]</span>.</p>
+<p>Any of these models will output the pool dimensions as a function of time.  It is possible
+to select a characteristic time and use the pool dimensions as an oversized, unchoked orifice (<a class="reference internal" href="#subsection-orificeflow"><span class="std std-ref">Orifice Flow</span></a>), which can be a
+source of flow (see <a class="reference internal" href="#subsection-developingflow"><span class="std std-ref">Developing Flow</span></a>) into the <a class="reference internal" href="#subsection-jet-plume"><span class="std std-ref">Gas Jet/Plume</span></a> and <a class="reference internal" href="#subsection-ekotojetflame"><span class="std std-ref">Jet Flame with Buoyancy Correction</span></a> models.</p>
+</section>
+</section>
+<section id="developing-flow">
+<span id="subsection-developingflow"></span><h2>Developing Flow<a class="headerlink" href="#developing-flow" title="Link to this heading"></a></h2>
+<p>Several engineering models are used in HyRAM+ to develop boundary
+conditions for the integral models of jets/plumes and diffusion
+flames <span class="bibtex-citation" id="id41">[<a class="reference internal" href="references.html#id21" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.1 Technical Reference Manual. Technical Report SAND2022-5649, Sandia National Laboratories, April 2022. doi:10.2172/1865723.">54</a>]</span>. These engineering models
+describe the flow through an orifice, how the fluid expands to
+atmospheric pressure (if necessary), how the fluid warms to a level that
+the equation of state is valid (if necessary), and finally how the flow
+develops into the Gaussian profiles that serve as the boundary
+conditions to the models described in
+<a class="reference internal" href="#subsection-jet-plume"><span class="std std-ref">Gas Jet/Plume</span></a> and <a class="reference internal" href="#subsection-ekotojetflame"><span class="std std-ref">Jet Flame with Buoyancy Correction</span></a>.</p>
+<section id="orifice-flow">
+<span id="subsection-orificeflow"></span><h3>Orifice Flow<a class="headerlink" href="#orifice-flow" title="Link to this heading"></a></h3>
+<p>HyRAM+ assumes that fluid flow is isentropic through an
+orifice <span class="bibtex-citation" id="id42">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>.
+CoolProp <span class="bibtex-citation" id="id43">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span> is used to calculate the entropy
+(<span class="math notranslate nohighlight">\(s_0\)</span>) and enthalpy (<span class="math notranslate nohighlight">\(h_0\)</span>) of the fluid upstream of an
+orifice, using the specified pressure and temperature (or phase if a
+saturated vapor or saturated liquid is specified).
+CoolProp <span class="bibtex-citation" id="id44">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span> is then used to calculate the
+enthalpy (<span class="math notranslate nohighlight">\(h\)</span>) and density (<span class="math notranslate nohighlight">\(\rho\)</span>) of a fluid at a given
+pressure with the same entropy as the upstream fluid (<span class="math notranslate nohighlight">\(s_0\)</span>). For
+isentropic expansion, the stagnation enthalpy is conserved, where</p>
+<div class="math notranslate nohighlight" id="equation-isenthalpicexpansion">
+<span class="eqno">(54)<a class="headerlink" href="#equation-isenthalpicexpansion" title="Link to this equation"></a></span>\[\frac{v^2}{2} + h = h_0\]</div>
+<p>which can be solved for the velocity, <span class="math notranslate nohighlight">\(v\)</span>, and the mass flux can
+be calculated as</p>
+<div class="math notranslate nohighlight" id="equation-massflux">
+<span class="eqno">(55)<a class="headerlink" href="#equation-massflux" title="Link to this equation"></a></span>\[\dot{m''} = \rho v.\]</div>
+<p>A maximum mass flux is sought between the ambient and upstream
+pressures <span class="bibtex-citation" id="id45">[<a class="reference internal" href="references.html#id64" title="J.R. Travis, D. Piccioni Koch, and W. Breitung. A homogeneous non-equilibrium two-phase critical flow model. International Journal of Hydrogen Energy, 37(22):17373-17379, 2012. doi:10.1016/j.ijhydene.2012.07.077.">55</a>, <a class="reference internal" href="references.html#id65" title="Tom Spicer and Derek Miller. Quantifying the mass discharge rate of flashing two phase releases through simple holes to the atmosphere. Process Safety Progress, 37(3):382-396, 2018. doi:10.1002/prs.11964.">56</a>, <a class="reference internal" href="references.html#id66" title="Alexandros G. Venetsanos. Homogeneous non-equilibrium two-phase choked flow modeling. International Journal of Hydrogen Energy, 43(50):22715-22726, 2018. doi:10.1016/j.ijhydene.2018.10.053.">57</a>]</span>
+using a bounded solver <span class="bibtex-citation" id="id46">[<a class="reference internal" href="references.html#id21" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.1 Technical Reference Manual. Technical Report SAND2022-5649, Sandia National Laboratories, April 2022. doi:10.2172/1865723.">54</a>]</span>. If the maximum
+mass flux occurs at atmospheric pressure, the flow is unchoked, while if
+the maximum mass flux is at a pressure above atmospheric, the flow is
+choked. In the case of choked flow, the velocity through the orifice
+will be the speed of sound for the given throat conditions. The choked
+flow speed of sound for gases is the same as that calculated by
+CoolProp <span class="bibtex-citation" id="id47">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span>, but this algorithm also works for
+two-phase and liquid flows through the throat, for which the speed of
+sound is ill-defined.</p>
+<div class="admonition note" id="unchoked-note">
+<p class="admonition-title">Note</p>
+<p>If the flow is unchoked, HyRAM+ warns the user and suggests specifying
+the mass flow rate explicitly. If the user provides this mass flow rate,
+the calculations described above are ignored and the density of the fuel is calculated at ambient pressure and the upstream entropy.
+However, if the flow is choked and the mass flow rate is specified, the calculations described above
+are used and the user specified mass flow rate is ignored.</p>
+</div>
+<p>Orifices in HyRAM+ are assumed to be circular, characterized by their
+diameter, <span class="math notranslate nohighlight">\(d\)</span>, and a coefficient of discharge,
+<span class="math notranslate nohighlight">\(C_d\)</span> <span class="bibtex-citation" id="id48">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>. When the velocity and
+density of the fluid at the orifice is known, the mass flow rate is
+calculated as:</p>
+<div class="math notranslate nohighlight" id="equation-massflowrate">
+<span class="eqno">(56)<a class="headerlink" href="#equation-massflowrate" title="Link to this equation"></a></span>\[\dot{m} = \frac{\pi}{4} d^2 \dot{m''} C_d = \frac{\pi}{4} d^2 \rho v C_d.\]</div>
+</section>
+<section id="notional-nozzles">
+<span id="subsection-notionalnoz"></span><h3>Notional Nozzles<a class="headerlink" href="#notional-nozzles" title="Link to this heading"></a></h3>
+<p>Notional nozzles are used to calculate the effective diameter, velocity,
+and thermodynamic state after the complex shock structure of an
+under-expanded jet <span class="bibtex-citation" id="id49">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>. In HyRAM+, a
+notional nozzle model is used if the pressure at the orifice is above
+atmospheric pressure <span class="bibtex-citation" id="id50">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>. They are not
+necessarily a physical description of the phenomena, but a jet with the
+diameter, velocity and state (temperature and atmospheric pressure) of
+the notional nozzle would lead to the same dispersion characteristics as
+the underexpanded jet. There are five different notional nozzle models
+in HyRAM+, with each model conserving mass between flow through the real
+orifice and flow through the notional nozzle. This means that</p>
+<div class="math notranslate nohighlight" id="equation-nnmass">
+<span class="eqno">(57)<a class="headerlink" href="#equation-nnmass" title="Link to this equation"></a></span>\[\rho_{\rm eff} v_{\rm eff} A_{\rm eff} = \rho_{\rm throat} v_{\rm throat} A_{\rm throat} C_D\]</div>
+<p>where <span class="math notranslate nohighlight">\(\rho\)</span> is the density, <span class="math notranslate nohighlight">\(v\)</span> is the velocity, <span class="math notranslate nohighlight">\(A\)</span>
+is the cross-sectional area, <span class="math notranslate nohighlight">\(C_D\)</span> is the discharge coefficient,
+the subscript “throat” denotes the choke point (at the orifice, see
+<a class="reference internal" href="#subsection-orificeflow"><span class="std std-ref">Orifice Flow</span></a>), and the subscript “eff” denotes
+effective (after the shock structure and the pressure has returned to
+atmospheric).</p>
+<p>The default notional nozzle model in HyRAM+ is based on the work of
+Yüceil and Ötügen <span class="bibtex-citation" id="id51">[<a class="reference internal" href="references.html#id36" title="K. Bülent Yüceil and M. Volkan Ötügen. Scaling parameters for underexpanded supersonic jets. Physics of Fluids, 14(12):4206-4215, October 2002. doi:10.1063/1.1513796.">58</a>]</span>. In this case, mass
+(Equation <a class="reference internal" href="#equation-nnmass">(57)</a>), momentum, and energy are
+conserved <span class="bibtex-citation" id="id52">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>. Conservation of momentum is
+written as</p>
+<div class="math notranslate nohighlight" id="equation-nnmomentum">
+<span class="eqno">(58)<a class="headerlink" href="#equation-nnmomentum" title="Link to this equation"></a></span>\[\rho_{\rm eff} v_{\rm eff}^2 A_{\rm eff} = \rho_{\rm throat} v_{\rm throat}^2 A_{\rm throat} C_D + A_{\rm throat}(P_{\rm throat} - P_{\rm ambient})\]</div>
+<p>where <span class="math notranslate nohighlight">\(P\)</span> is the pressure. Simultaneous solution of
+Equations <a class="reference internal" href="#equation-nnmass">(57)</a> and
+<a class="reference internal" href="#equation-nnmomentum">(58)</a> yields a solution for the velocity
+at the notional nozzle</p>
+<div class="math notranslate nohighlight" id="equation-veff">
+<span class="eqno">(59)<a class="headerlink" href="#equation-veff" title="Link to this equation"></a></span>\[v_{\rm eff} = v_{\rm throat} C_D + \frac{P_{\rm throat} - P_{\rm ambient}}{\rho_{\rm throat} v_{\rm throat} C_D}\]</div>
+<p>and the effective area of the notional nozzle</p>
+<div class="math notranslate nohighlight" id="equation-nnaeff">
+<span class="eqno">(60)<a class="headerlink" href="#equation-nnaeff" title="Link to this equation"></a></span>\[A_{\rm eff} = \frac{\rho_{\rm throat} v_{\rm throat}^2 A_{\rm throat} C_D^2}{\rho_{\rm eff}\left(P_{\rm throat} - P_{\rm ambient} + \rho_{\rm throat} V_{\rm throat}^2 C_D^2\right)}\]</div>
+<p>The effective area calculation in Equation <a class="reference internal" href="#equation-nnaeff">(60)</a>
+requires the effective density, which can be calculated using the
+conservation of energy (assuming isentropic expansion), where</p>
+<div class="math notranslate nohighlight" id="equation-nnenergy">
+<span class="eqno">(61)<a class="headerlink" href="#equation-nnenergy" title="Link to this equation"></a></span>\[\frac{v_{\rm eff}^2}{2} + h(\rho_{\rm eff}, P_{\rm ambient}) = \frac{v_{\rm throat}^2}{2} + h_{\rm throat}.\]</div>
+<p>CoolProp <span class="bibtex-citation" id="id53">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span> is used to calculate the enthalpy
+and Equation <a class="reference internal" href="#equation-nnenergy">(61)</a> is iteratively solved to
+determine the effective density.</p>
+<p>Alternative to using Equation <a class="reference internal" href="#equation-nnenergy">(61)</a>, the
+second notional nozzle model follows the work of Birch et
+al. (1987) <span class="bibtex-citation" id="id54">[<a class="reference internal" href="references.html#id4" title="A. D. Birch, D. J. Hughes, and F. Swaffield. Velocity decay of high pressure jets. Combustion Science and Technology, 52(1-3):161-171, 1987. doi:10.1080/00102208708952575.">59</a>]</span>. In this work, the effective
+density is calculated by assuming that the temperature of the notional
+nozzle is the same as the temperature of the stagnant gas, or</p>
+<div class="math notranslate nohighlight" id="equation-birch2rho">
+<span class="eqno">(62)<a class="headerlink" href="#equation-birch2rho" title="Link to this equation"></a></span>\[\rho_{\rm eff} = \rho(T_0, P_{\rm ambient})\]</div>
+<p>where <span class="math notranslate nohighlight">\(T_0\)</span> is the temperature of the stagnant gas (storage
+temperature) and CoolProp <span class="bibtex-citation" id="id55">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span> is used to
+calculate the density.</p>
+<p>Three other notional nozzle models do not conserve momentum
+(Equation <a class="reference internal" href="#equation-nnmomentum">(58)</a>), but rather assume that
+the notional nozzle velocity is at the speed of sound, as follows. The
+third notional nozzle model follows the work of Birch et
+al. (1984) <span class="bibtex-citation" id="id56">[<a class="reference internal" href="references.html#id3" title="A. D. Birch, D. R. Brown, M. G. Dodson, and F. Swaffield. The structure and concentration decay of high pressure jets of natural gas. Combustion Science and Technology, 36(5-6):249-261, 1984. doi:10.1080/00102208408923739.">60</a>]</span>. For this model, it is assumed
+that the temperature at the notional nozzle is the same as temperature
+of the stagnant gas, the density (see
+Equation <a class="reference internal" href="#equation-birch2rho">(62)</a>) and velocity at the
+notional nozzle can be calculated</p>
+<div class="math notranslate nohighlight" id="equation-birch-v">
+<span class="eqno">(63)<a class="headerlink" href="#equation-birch-v" title="Link to this equation"></a></span>\[v_{\rm eff} = a(T_0, P_{\rm ambient})\]</div>
+<p>where <span class="math notranslate nohighlight">\(a\)</span> is the speed of sound, calculated using
+CoolProp <span class="bibtex-citation" id="id57">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span>. The conservation of mass,
+Equation <a class="reference internal" href="#equation-nnmass">(57)</a> along with
+Equations <a class="reference internal" href="#equation-birch2rho">(62)</a> and
+<a class="reference internal" href="#equation-birch-v">(63)</a>, can be used to specify the notional
+nozzle conditions.</p>
+<p>Alternatively, Ewan and Moodie <span class="bibtex-citation" id="id58">[<a class="reference internal" href="references.html#id9" title="B. C. R. Ewan and K. Moodie. Structure and velocity measurements in underexpanded jets. Combustion Science and Technology, 45(5-6):275-288, 1986. doi:10.1080/00102208608923857.">61</a>]</span> use the
+assumption that the temperature at the notional nozzle is the same as
+the temperature at the throat, or</p>
+<div class="math notranslate nohighlight" id="equation-ewanmoodierhoeff">
+<span class="eqno">(64)<a class="headerlink" href="#equation-ewanmoodierhoeff" title="Link to this equation"></a></span>\[\rho_{\rm eff} = \rho(T_{\rm throat}, P_{\rm ambient})\]</div>
+<div class="math notranslate nohighlight" id="equation-ewanmoodieveff">
+<span class="eqno">(65)<a class="headerlink" href="#equation-ewanmoodieveff" title="Link to this equation"></a></span>\[v_{\rm eff} = a(T_{\rm throat}, P_{\rm ambient}).\]</div>
+<p>Finally, Molkov et al. <span class="bibtex-citation" id="id59">[<a class="reference internal" href="references.html#id30" title="V. Molkov, D. Makarov, and M. Bragin. Physics and modelling of under-expanded jets and hydrogen dispersion in atmosphere. In Proceedings of the 24th International Conference on Interaction of Intense Energy Fluxes with Matter. March 1-6 2009.">62</a>]</span> specify that
+mass and energy are conserved between the orifice and the notional
+nozzle and that the notional nozzle is at the speed of sound, i.e.,
+Equation <a class="reference internal" href="#equation-nnmass">(57)</a> along with the simultaneous
+solution of the equations,</p>
+<div class="math notranslate nohighlight" id="equation-molkovenergy">
+<span class="eqno">(66)<a class="headerlink" href="#equation-molkovenergy" title="Link to this equation"></a></span>\[\frac{v_{\rm eff}^2}{2} + h(\rho_{\rm eff}, P_{\rm ambient}) = \frac{v_{\rm throat}^2}{2} + h_{\rm throat}\]</div>
+<div class="math notranslate nohighlight" id="equation-molkovveff">
+<span class="eqno">(67)<a class="headerlink" href="#equation-molkovveff" title="Link to this equation"></a></span>\[v_{\rm eff} = a(\rho_{\rm eff}, P_{\rm ambient})\]</div>
+<p>where <span class="math notranslate nohighlight">\(h\)</span> and <span class="math notranslate nohighlight">\(a\)</span> are calculated using
+CoolProp <span class="bibtex-citation" id="id60">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span>.</p>
+<p>To summarize, the 5 different notional nozzles available in HyRAM+ solve
+the equations <span class="bibtex-citation" id="id61">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>:</p>
+<ul class="simple">
+<li><p>(default) Yüceil and Ötügen <span class="bibtex-citation" id="id62">[<a class="reference internal" href="references.html#id36" title="K. Bülent Yüceil and M. Volkan Ötügen. Scaling parameters for underexpanded supersonic jets. Physics of Fluids, 14(12):4206-4215, October 2002. doi:10.1063/1.1513796.">58</a>]</span>:
+Equations <a class="reference internal" href="#equation-veff">(59)</a>, <a class="reference internal" href="#equation-nnaeff">(60)</a>, and
+<a class="reference internal" href="#equation-nnenergy">(61)</a></p></li>
+<li><p>Birch et al. (1987) <span class="bibtex-citation" id="id63">[<a class="reference internal" href="references.html#id4" title="A. D. Birch, D. J. Hughes, and F. Swaffield. Velocity decay of high pressure jets. Combustion Science and Technology, 52(1-3):161-171, 1987. doi:10.1080/00102208708952575.">59</a>]</span>:
+Equations <a class="reference internal" href="#equation-veff">(59)</a>, <a class="reference internal" href="#equation-nnaeff">(60)</a>, and
+<a class="reference internal" href="#equation-birch2rho">(62)</a></p></li>
+<li><p>Birch et al. (1984) <span class="bibtex-citation" id="id64">[<a class="reference internal" href="references.html#id3" title="A. D. Birch, D. R. Brown, M. G. Dodson, and F. Swaffield. The structure and concentration decay of high pressure jets of natural gas. Combustion Science and Technology, 36(5-6):249-261, 1984. doi:10.1080/00102208408923739.">60</a>]</span>:
+Equations <a class="reference internal" href="#equation-nnmass">(57)</a>,
+<a class="reference internal" href="#equation-birch2rho">(62)</a>, and <a class="reference internal" href="#equation-birch-v">(63)</a></p></li>
+<li><p>Ewan and Moodie <span class="bibtex-citation" id="id65">[<a class="reference internal" href="references.html#id9" title="B. C. R. Ewan and K. Moodie. Structure and velocity measurements in underexpanded jets. Combustion Science and Technology, 45(5-6):275-288, 1986. doi:10.1080/00102208608923857.">61</a>]</span>:
+Equations <a class="reference internal" href="#equation-nnmass">(57)</a>,
+<a class="reference internal" href="#equation-ewanmoodierhoeff">(64)</a>, and
+<a class="reference internal" href="#equation-ewanmoodieveff">(65)</a></p></li>
+<li><p>Molkov et al. <span class="bibtex-citation" id="id66">[<a class="reference internal" href="references.html#id30" title="V. Molkov, D. Makarov, and M. Bragin. Physics and modelling of under-expanded jets and hydrogen dispersion in atmosphere. In Proceedings of the 24th International Conference on Interaction of Intense Energy Fluxes with Matter. March 1-6 2009.">62</a>]</span>:
+Equations <a class="reference internal" href="#equation-nnmass">(57)</a>,
+<a class="reference internal" href="#equation-molkovenergy">(66)</a>, and
+<a class="reference internal" href="#equation-molkovveff">(67)</a></p></li>
+</ul>
+</section>
+<section id="initial-entrainment-and-heating">
+<span id="subsection-initentrainheat"></span><h3>Initial Entrainment and Heating<a class="headerlink" href="#initial-entrainment-and-heating" title="Link to this heading"></a></h3>
+<p>The models in HyRAM+ are valid for hydrogen, methane, propane, and
+blends, including saturated vapor and saturated liquid
+releases <span class="bibtex-citation" id="id67">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>. Specifically for cryogenic
+hydrogen, there are challenges calculating properties in regions of the
+flow where oxygen and nitrogen from the entrained air would condense due
+to the extremely low temperatures, as noted by Houf and
+Winters <span class="bibtex-citation" id="id68">[<a class="reference internal" href="references.html#id43" title="W.G. Houf and W.S. Winters. Simulation of high-pressure liquid hydrogen releases. International Journal of Hydrogen Energy, 38(19):8092-8099, June 2013. doi:10.1016/j.ijhydene.2013.01.052.">63</a>]</span>. To account for this, conservation
+of mass, energy and momentum can be applied until the temperature of the
+mixture (still assumed to be a plug-flow) is above a specified
+temperature (<span class="math notranslate nohighlight">\(T_{min}\)</span>).</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The default minimum temperature is 0 K, so initial entrainment and heating
+are currently neglected in the GUI implementation and can only be used in
+the Python implementation.</p>
+</div>
+<p>If the temperature of the notional nozzle (or
+at the orifice, if the flow is unchoked) is below <span class="math notranslate nohighlight">\(T_{min}\)</span>, the
+state after initial entrainment and heating is specified as the fuel at
+<span class="math notranslate nohighlight">\(T_{min}\)</span>, and simultaneous solution to the momentum and energy
+balances yields the mass fraction of fuel (<span class="math notranslate nohighlight">\(Y\)</span>) when the mixture
+has warmed to <span class="math notranslate nohighlight">\(T_{min}\)</span>, i.e.,</p>
+<div class="math notranslate nohighlight" id="equation-massflow-out">
+<span class="eqno">(68)<a class="headerlink" href="#equation-massflow-out" title="Link to this equation"></a></span>\[\dot{m}_{\rm out} = \dot{m}_{\rm in} + \frac{1-Y}{Y}\dot{m}_{\rm in}\]</div>
+<div class="math notranslate nohighlight" id="equation-velocity-out">
+<span class="eqno">(69)<a class="headerlink" href="#equation-velocity-out" title="Link to this equation"></a></span>\[v_{\rm out} = v_{\rm in}\frac{\dot{m}_{\rm in}}{\dot{m}_{\rm out}}\]</div>
+<div class="math notranslate nohighlight" id="equation-enthalpy-out">
+<span class="eqno">(70)<a class="headerlink" href="#equation-enthalpy-out" title="Link to this equation"></a></span>\[h_{\rm out} = (1 - Y)h_{\rm air}(T_{min}, P_{\rm ambient}) + Y h_{\rm H_2}(T_{min}, P_{\rm ambient}) +\frac{v_{\rm out}^2}{2}\]</div>
+<div class="math notranslate nohighlight" id="equation-massdot-h-out">
+<span class="eqno">(71)<a class="headerlink" href="#equation-massdot-h-out" title="Link to this equation"></a></span>\[\dot{m}_{\rm out}h_{\rm out} = \dot{m}_{in}h_{\rm in} + (\dot{m}_{\rm out} - \dot{m}_{\rm in})h_{\rm air}(T_{\rm ambient}, P_{\rm ambient}).\]</div>
+<p>Once the mass fraction (<span class="math notranslate nohighlight">\(Y\)</span>) is known, conservation of mass is
+used to yield the diameter of the plug flow at the end of the zone of
+initial entrainment and heating,</p>
+<div class="math notranslate nohighlight" id="equation-rho-out">
+<span class="eqno">(72)<a class="headerlink" href="#equation-rho-out" title="Link to this equation"></a></span>\[\rho_{\rm out} = \frac{1}{\frac{1-Y}{\rho_{\rm air}(T_{min}, P_{\rm ambient})} + \frac{Y}{\rho_{\rm H_2}(T_{min}, P_{\rm ambient})}}\]</div>
+<div class="math notranslate nohighlight" id="equation-diam-out">
+<span class="eqno">(73)<a class="headerlink" href="#equation-diam-out" title="Link to this equation"></a></span>\[d_{\rm out} = \sqrt{\frac{\pi \dot{m}_{\rm out}}{4 \rho_{\rm out} v_{\rm out}}}\]</div>
+<p>and the momentum driven entrainment rate (see
+Equation <a class="reference internal" href="#equation-entmom">(97)</a>) is used to calculate the length
+of this zone,</p>
+<div class="math notranslate nohighlight" id="equation-streamline-out">
+<span class="eqno">(74)<a class="headerlink" href="#equation-streamline-out" title="Link to this equation"></a></span>\[S_{\rm out} = \frac{(1-Y)(\dot{m}_{\rm out} - \dot{m}_{\rm in})}{\rho_{\rm ambient}(T_{\rm ambient}, P_{\rm ambient})E_{mom}}.\]</div>
+</section>
+<section id="establishment-of-a-gaussian-profile">
+<h3>Establishment of a Gaussian Profile<a class="headerlink" href="#establishment-of-a-gaussian-profile" title="Link to this heading"></a></h3>
+<p>The flows described in <a class="reference internal" href="#subsection-pooling"><span class="std std-ref">Pool Formation</span></a>, <a class="reference internal" href="#subsection-orificeflow"><span class="std std-ref">Orifice Flow</span></a>,
+<a class="reference internal" href="#subsection-notionalnoz"><span class="std std-ref">Notional Nozzles</span></a>, and <a class="reference internal" href="#subsection-initentrainheat"><span class="std std-ref">Initial Entrainment and Heating</span></a> are
+all assumed to be plug flows, where the properties (e.g., velocity,
+density) are constant across the entire cross-section of the
+flow <span class="bibtex-citation" id="id69">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>. However, jets, plumes, or flames
+from a pure source are well-known to have Gaussian profiles of their
+properties (e.g., velocity, density, mixture fraction) in the downstream
+regions <span class="bibtex-citation" id="id70">[<a class="reference internal" href="references.html#id8" title="I. W. Ekoto, A. J. Ruggles, L. W. Creitz, and J. X. Li. Updated jet flame radiation modeling with buoyancy corrections. International Journal of Hydrogen Energy, 39(35):20570-20577, December 2014. doi:10.1016/j.ijhydene.2014.03.235.">43</a>, <a class="reference internal" href="references.html#id12" title="W. Houf and R. Schefer. Analytical and experimental investigation of small-scale unintended releases of hydrogen. International Journal of Hydrogen Energy, 33(4):1435-1444, February 2008. doi:10.1016/j.ijhydene.2007.11.031.">64</a>]</span>. The final model for
+developing flow describes the transition from plug flow to the Gaussian
+profile that is used as an input to a one-dimensional system of ordinary
+differential equations that describes unignited dispersion or a
+diffusion flame (see <a class="reference internal" href="#subsection-jet-plume"><span class="std std-ref">Gas Jet/Plume</span></a> and
+<a class="reference internal" href="#subsection-ekotojetflame"><span class="std std-ref">Jet Flame with Buoyancy Correction</span></a>). Following the work of
+Winters <span class="bibtex-citation" id="id71">[<a class="reference internal" href="references.html#id42" title="W. S. Winters. Modeling leaks from liquid hydrogen storage systems. Technical Report SAND2009-0035, Sandia National Laboratories, January 2009. doi:10.2172/986606.">65</a>]</span>, the centerline velocity of the
+Gaussian flow is assumed to be equivalent to the plug flow velocity, the
+jet is characterized by a half-width, <span class="math notranslate nohighlight">\(B\)</span>, where the velocity
+drops to half of the center-line value, and a spreading ratio,
+<span class="math notranslate nohighlight">\(\lambda\)</span>, the ratio of density spreading relative to velocity.
+The center-line (denoted with a <span class="math notranslate nohighlight">\(cl\)</span> subscript) mass-fraction is
+related to <span class="math notranslate nohighlight">\(\lambda\)</span> via the relationship,</p>
+<div class="math notranslate nohighlight" id="equation-centerline">
+<span class="eqno">(75)<a class="headerlink" href="#equation-centerline" title="Link to this equation"></a></span>\[\frac{\lambda^2 + 1}{2 \lambda^2} =  \frac{Y_{cl} - Y_{\rm ambient}}{Y_{\rm plug} - Y_{\rm ambient}}.\]</div>
+<p>Then the center-line molecular weight can be calculated,</p>
+<div class="math notranslate nohighlight" id="equation-centerline-mw">
+<span class="eqno">(76)<a class="headerlink" href="#equation-centerline-mw" title="Link to this equation"></a></span>\[{\rm MW}_{cl} = \frac{1}{Y_{cl}/ {\rm MW_{fuel}} + (1 - Y_{cl})/{\rm MW}_{\rm air}}.\]</div>
+<p>The heat capacity of the fluid and ambient air are determined from
+CoolProp <span class="bibtex-citation" id="id72">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span> and used to calculate the
+individual and mixture enthalpies as <span class="math notranslate nohighlight">\(h = c_p\cdot T\)</span>, where</p>
+<div class="math notranslate nohighlight" id="equation-individual-heatcapacity">
+<span class="eqno">(77)<a class="headerlink" href="#equation-individual-heatcapacity" title="Link to this equation"></a></span>\[c_{p, {\rm plug}} = c_{p, {\rm fuel}}Y_{\rm plug} + c_{p, {\rm air}}(1-Y_{\rm plug})\]</div>
+<div class="math notranslate nohighlight" id="equation-mixture-heatcapacity">
+<span class="eqno">(78)<a class="headerlink" href="#equation-mixture-heatcapacity" title="Link to this equation"></a></span>\[c_{p, cl} = c_{p, {\rm plug}}Y_{cl} + c_{p, {\rm air}}(1-Y_{cl}),\]</div>
+<div class="math notranslate nohighlight" id="equation-enthalpy">
+<span class="eqno">(79)<a class="headerlink" href="#equation-enthalpy" title="Link to this equation"></a></span>\[\frac{\lambda^2+1}{2\lambda^2} = \frac{h_{cl} - h_{\rm ambient}}{h_{\rm plug} - h_{\rm ambient}}.\]</div>
+<p>From these equations, the center-line temperature can be calculated, and
+the center-line density is calculated using the ideal gas equation of
+state, where</p>
+<div class="math notranslate nohighlight" id="equation-centerline-density">
+<span class="eqno">(80)<a class="headerlink" href="#equation-centerline-density" title="Link to this equation"></a></span>\[\rho_{cl} = \frac{{\rm MW}_{cl}P}{RT_{cl}}.\]</div>
+<p>The length of the developing flow region is a function of the
+densimetric Froude number, as described by
+Winters <span class="bibtex-citation" id="id73">[<a class="reference internal" href="references.html#id42" title="W. S. Winters. Modeling leaks from liquid hydrogen storage systems. Technical Report SAND2009-0035, Sandia National Laboratories, January 2009. doi:10.2172/986606.">65</a>]</span> (see <a class="reference internal" href="#developing-flow-length-note"><span class="std std-ref">note below</span></a>).
+The densimetric Froude number
+and plug flow diameter are based either on the flow from the orifice (as
+described in <a class="reference internal" href="#subsection-orificeflow"><span class="std std-ref">Orifice Flow</span></a>), or on the expanded
+orifice (described in <a class="reference internal" href="#subsection-notionalnoz"><span class="std std-ref">Notional Nozzles</span></a>) after
+initial entrainment and heating (described in
+<a class="reference internal" href="#subsection-initentrainheat"><span class="std std-ref">Initial Entrainment and Heating</span></a>), if either or both of
+those engineering models are applied. The starting point of the
+streamline coordinate, <span class="math notranslate nohighlight">\(S_0\)</span> for the Gas Jet/Plume model
+(<a class="reference internal" href="#subsection-jet-plume"><span class="std std-ref">Gas Jet/Plume</span></a>) or the Jet Flame model
+(<a class="reference internal" href="#subsection-ekotojetflame"><span class="std std-ref">Jet Flame with Buoyancy Correction</span></a>) is given by</p>
+<div class="math notranslate nohighlight" id="equation-streamline-coordinate">
+<span class="eqno">(81)<a class="headerlink" href="#equation-streamline-coordinate" title="Link to this equation"></a></span>\[\begin{split}\frac{S_0 - S_{\rm out}}{d_{out}} =
+     \begin{cases}
+      6.2 &amp; {\rm Fr_{den}}^2\geq 40 \\
+      3.9+0.057{\rm Fr_{den}}^2 &amp; 5\leq {\rm Fr_{den}}^2 &lt; 40  \\
+      2.075 + 0.425{\rm Fr_{den}}^2 &amp; 1 \leq {\rm Fr_{den}}^2 &lt; 5\\
+      0 &amp; 0 \leq {\rm Fr_{den}}^2 &lt; 1
+     \end{cases},\end{split}\]</div>
+<p>where</p>
+<div class="math notranslate nohighlight" id="equation-froude">
+<span class="eqno">(82)<a class="headerlink" href="#equation-froude" title="Link to this equation"></a></span>\[{\rm Fr_{den}} = \frac{v_{\rm out}}{\sqrt{g d_{\rm out} |\rho_{\infty} - \rho_{\rm out}|/\rho_{\rm out}}}.\]</div>
+<div class="admonition note" id="developing-flow-length-note">
+<p class="admonition-title">Note</p>
+<p>In HyRAM+ versions 5.1 and previous, the developing flow length was fixed at
+<span class="math notranslate nohighlight">\(S/d = 6.2\)</span>, which was only valid for high densimetric Froude
+numbers</p>
+</div>
+</section>
+</section>
+<section id="unignited-releases">
+<span id="subsection-unignitedreleases"></span><h2>Unignited Releases<a class="headerlink" href="#unignited-releases" title="Link to this heading"></a></h2>
+<section id="gas-jet-plume">
+<span id="subsection-jet-plume"></span><h3>Gas Jet/Plume<a class="headerlink" href="#gas-jet-plume" title="Link to this heading"></a></h3>
+<p>For a jet or plume, HyRAM+ follows the one-dimensional model described
+by Houf and Winters <span class="bibtex-citation" id="id74">[<a class="reference internal" href="references.html#id43" title="W.G. Houf and W.S. Winters. Simulation of high-pressure liquid hydrogen releases. International Journal of Hydrogen Energy, 38(19):8092-8099, June 2013. doi:10.1016/j.ijhydene.2013.01.052.">63</a>]</span>. While the model only
+considers one dimension, this dimension is along the streamline, and the
+jet/plume can curve due to buoyancy effects or wind (see <a class="reference internal" href="#wind-note"><span class="std std-ref">note below</span></a>) <span class="bibtex-citation" id="id75">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>. The
+reduction in dimension comes from the assumption that the mean profiles
+of the velocity (<span class="math notranslate nohighlight">\(v\)</span>), density (<span class="math notranslate nohighlight">\(\rho\)</span>), and product of
+density and mass fraction (<span class="math notranslate nohighlight">\(Y\)</span>) of fuel are Gaussian, as</p>
+<div class="math notranslate nohighlight" id="equation-gauss-velocity">
+<span class="eqno">(83)<a class="headerlink" href="#equation-gauss-velocity" title="Link to this equation"></a></span>\[v = v_{cl}\exp\left(-\frac{r^2}{B^2}\right)\]</div>
+<div class="math notranslate nohighlight" id="equation-gauss-density">
+<span class="eqno">(84)<a class="headerlink" href="#equation-gauss-density" title="Link to this equation"></a></span>\[\rho = (\rho_{cl} - \rho_{amb})\exp\left(-\frac{r^2}{\lambda^2B^2}\right) + \rho_{amb}\]</div>
+<div class="math notranslate nohighlight" id="equation-gauss-density-massfrac-product">
+<span class="eqno">(85)<a class="headerlink" href="#equation-gauss-density-massfrac-product" title="Link to this equation"></a></span>\[\rho Y = \rho_{cl} Y_{cl}\exp\left(-\frac{r^2}{\lambda^2B^2}\right)\]</div>
+<p>where <span class="math notranslate nohighlight">\(B\)</span> is a characteristic half-width, <span class="math notranslate nohighlight">\(\lambda\)</span> is the
+ratio of density spreading relative to velocity, the subscript
+<span class="math notranslate nohighlight">\(cl\)</span> denotes the centerline, the subscript <span class="math notranslate nohighlight">\(amb\)</span> denotes
+ambient, and <span class="math notranslate nohighlight">\(r\)</span> is perpendicular to the stream-wise direction.
+Gravity acts in the negative <span class="math notranslate nohighlight">\(y\)</span>-direction, and the plume angle,
+<span class="math notranslate nohighlight">\(\theta\)</span> is relative to the <span class="math notranslate nohighlight">\(x\)</span>-axis (horizontal), as shown
+in <a class="reference internal" href="#coordinate-system-sketch"><span class="std std-numref">Fig. 13</span></a>.</p>
+<figure class="align-default" id="coordinate-system-sketch">
+<img alt="../_images/coordinate_system_sketch.png" src="../_images/coordinate_system_sketch.png" />
+<figcaption>
+<p><span class="caption-number">Fig. 13 </span><span class="caption-text">Sketch of plume model coordinates <span class="bibtex-citation" id="id76">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>.
+Gravity acts in the negative <span class="math notranslate nohighlight">\(y\)</span>-direction.</span><a class="headerlink" href="#coordinate-system-sketch" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>The derivatives of the spatial dimensions are therefore</p>
+<div class="math notranslate nohighlight" id="equation-dx-ds">
+<span class="eqno">(86)<a class="headerlink" href="#equation-dx-ds" title="Link to this equation"></a></span>\[\frac{dx}{dS} = \cos\theta,\]</div>
+<div class="math notranslate nohighlight" id="equation-dy-ds">
+<span class="eqno">(87)<a class="headerlink" href="#equation-dy-ds" title="Link to this equation"></a></span>\[\frac{dy}{dS} = \sin\theta.\]</div>
+<p>The conservation equations can be written as follows:</p>
+<div class="math notranslate nohighlight" id="equation-continuity">
+<span class="eqno">(88)<a class="headerlink" href="#equation-continuity" title="Link to this equation"></a></span>\[\text{continuity:} \quad \frac{d}{dS}\int_0^{\infty}(\rho v) 2\pi rdr = \rho_{amb} E,\]</div>
+<div class="math notranslate nohighlight" id="equation-x-momentum">
+<span class="eqno">(89)<a class="headerlink" href="#equation-x-momentum" title="Link to this equation"></a></span>\[\text{$x$-momentum: } \quad \frac{d}{dS}\int_0^{\infty}\left(\rho v^2\cos\theta\right) 2\pi rdr = v_{wind}\cos(\theta_{wind})\rho_{amb}E,\]</div>
+<div class="math notranslate nohighlight" id="equation-y-momentum">
+<span class="eqno">(90)<a class="headerlink" href="#equation-y-momentum" title="Link to this equation"></a></span>\[\text{$y$-momentum:} \quad \frac{d}{dS}\int_0^{\infty}\left(\rho v^2\sin\theta\right) rdr = \int_0^{\infty}(\rho_{amb} - \rho) g rdr + v_{wind}\sin(\theta_{wind})\rho_{amb}E,\]</div>
+<div class="math notranslate nohighlight" id="equation-species-continuity">
+<span class="eqno">(91)<a class="headerlink" href="#equation-species-continuity" title="Link to this equation"></a></span>\[\text{species continuity:} \quad  \frac{d}{dS}\int_0^{\infty}\left(\rho v Y \right)2\pi rdr = 0,\]</div>
+<div class="math notranslate nohighlight" id="equation-energy">
+<span class="eqno">(92)<a class="headerlink" href="#equation-energy" title="Link to this equation"></a></span>\[\text{energy:} \quad \frac{d}{dS}\int_0^{\infty}\rho v \left(h + \frac{v^2}{2} - h_{amb}\right) 2\pi r dr  = 0.\]</div>
+<p>In these equations, <span class="math notranslate nohighlight">\(v_{wind}\)</span> is the wind velocity, and <span class="math notranslate nohighlight">\(\theta_{wind}\)</span> is the angle of the wind relative to horizontal.</p>
+<div class="admonition note" id="wind-note">
+<p class="admonition-title">Note</p>
+<p>In the current implementation, wind acts only in the <span class="math notranslate nohighlight">\(x\)</span>-<span class="math notranslate nohighlight">\(y\)</span> plane and the jet is
+symmetric in the <span class="math notranslate nohighlight">\(z\)</span>-dimension.</p>
+</div>
+<p>Similar to Houf and Winters <span class="bibtex-citation" id="id77">[<a class="reference internal" href="references.html#id43" title="W.G. Houf and W.S. Winters. Simulation of high-pressure liquid hydrogen releases. International Journal of Hydrogen Energy, 38(19):8092-8099, June 2013. doi:10.1016/j.ijhydene.2013.01.052.">63</a>]</span>, HyRAM+ assumes
+that <span class="math notranslate nohighlight">\(h = c_p T\)</span> and the ideal gas equation of state is used for
+these ambient pressure mixtures <span class="bibtex-citation" id="id78">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>. The
+mixture molecular weight, heat capacity, and product of density and
+enthalpy all vary with respect to the radial coordinate (due to the fact
+that <span class="math notranslate nohighlight">\(Y\)</span> and <span class="math notranslate nohighlight">\(\rho\)</span> vary radially, see
+Equation <a class="reference internal" href="#equation-gauss-density-massfrac-product">(85)</a>) according to the following
+expressions:</p>
+<div class="math notranslate nohighlight" id="equation-mixture-mw-radial">
+<span class="eqno">(93)<a class="headerlink" href="#equation-mixture-mw-radial" title="Link to this equation"></a></span>\[{\rm MW} = \frac{{\rm MW}_{amb}{\rm MW}_{\rm fuel}}{Y({\rm MW}_{amb} - {\rm MW}_{\rm fuel}) + {\rm MW}_{\rm fuel}},\]</div>
+<div class="math notranslate nohighlight" id="equation-mixture-heatcapacity-radial">
+<span class="eqno">(94)<a class="headerlink" href="#equation-mixture-heatcapacity-radial" title="Link to this equation"></a></span>\[c_p = Y(c_{p, {\rm fuel}} - c_{p, {amb}}) + c_{p, {amb}} ,\]</div>
+<div class="math notranslate nohighlight" id="equation-mixture-density-radial">
+<span class="eqno">(95)<a class="headerlink" href="#equation-mixture-density-radial" title="Link to this equation"></a></span>\[\rho h = \frac{P}{R}c_p {\rm MW}.\]</div>
+<p>The Gaussian profiles in
+Equations <a class="reference internal" href="#equation-gauss-velocity">(83)</a>-<a class="reference internal" href="#equation-gauss-density-massfrac-product">(85)</a>
+are inputted into the governing equations, and with the exception of the
+energy equation, can be integrated
+analytically <span class="bibtex-citation" id="id79">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>. For the energy equation,
+Equation <a class="reference internal" href="#equation-energy">(92)</a>, the numeric integration to
+infinity is estimated by evaluation to <span class="math notranslate nohighlight">\(5B\)</span>. This results in a
+system of 7 first order differential equations where the independent
+variable is <span class="math notranslate nohighlight">\(S\)</span> and the dependent variables are <span class="math notranslate nohighlight">\(v_{cl}\)</span>,
+<span class="math notranslate nohighlight">\(B\)</span>, <span class="math notranslate nohighlight">\(\rho_{cl}\)</span>, <span class="math notranslate nohighlight">\(Y_{cl}\)</span>, <span class="math notranslate nohighlight">\(\theta\)</span>, <span class="math notranslate nohighlight">\(x\)</span>,
+and <span class="math notranslate nohighlight">\(y\)</span>. This system of equations is integrated from the starting
+point to the distance desired using an explicit Runge-Kutta method of
+order (4)5.</p>
+<p>The static entrainment model follows Houf and
+Schefer <span class="bibtex-citation" id="id80">[<a class="reference internal" href="references.html#id12" title="W. Houf and R. Schefer. Analytical and experimental investigation of small-scale unintended releases of hydrogen. International Journal of Hydrogen Energy, 33(4):1435-1444, February 2008. doi:10.1016/j.ijhydene.2007.11.031.">64</a>]</span>, where there is a combination of
+momentum and buoyancy driven
+entrainment <span class="bibtex-citation" id="id81">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>,</p>
+<div class="math notranslate nohighlight" id="equation-static-entrainment">
+<span class="eqno">(96)<a class="headerlink" href="#equation-static-entrainment" title="Link to this equation"></a></span>\[E_{static} = E_{mom} + E_{buoy},\]</div>
+<p>where</p>
+<div class="math notranslate nohighlight" id="equation-entmom">
+<span class="eqno">(97)<a class="headerlink" href="#equation-entmom" title="Link to this equation"></a></span>\[E_{mom} = 0.282\left(\frac{\pi d_{\rm exp}^2}{4}\frac{\rho_{\rm exp}v_{\rm exp}^2}{\rho_{\infty}}\right)^{1/2},\]</div>
+<p>where the “exp” subscript denotes after the notional nozzle and zone of
+initial entrainment and heating (if used; see
+<a class="reference internal" href="#subsection-notionalnoz"><span class="std std-ref">Notional Nozzles</span></a> and
+<a class="reference internal" href="#subsection-initentrainheat"><span class="std std-ref">Initial Entrainment and Heating</span></a>), and</p>
+<div class="math notranslate nohighlight" id="equation-entbuoy">
+<span class="eqno">(98)<a class="headerlink" href="#equation-entbuoy" title="Link to this equation"></a></span>\[E_{buoy} = \frac{a}{{\rm Fr}_l}(2\pi v_{cl} B)\sin\theta,\]</div>
+<p>where the local Froude number,</p>
+<div class="math notranslate nohighlight" id="equation-localfroude">
+<span class="eqno">(99)<a class="headerlink" href="#equation-localfroude" title="Link to this equation"></a></span>\[{\rm Fr}_l = \frac{v_{cl}^2}{g D(\rho_\infty - \rho_{cl})/\rho_{\rm exit}}.\]</div>
+<p>In these equations, <span class="math notranslate nohighlight">\(a\)</span> is empirically determined:</p>
+<div class="math notranslate nohighlight" id="equation-a-constant">
+<span class="eqno">(100)<a class="headerlink" href="#equation-a-constant" title="Link to this equation"></a></span>\[\begin{split}\begin{cases}
+        a = 17.313 - 0.116665{\rm Fr_{den}} + 2.0771 \times 10^{-4} {\rm Fr_{den}}^2, &amp; {\rm Fr_{den}} &lt; 268 \\
+        a = 0.97, &amp; {\rm Fr_{den}} \geq 268,
+\end{cases}\end{split}\]</div>
+<p>with the densimetric Froude number given in
+Equation <a class="reference internal" href="#equation-froude">(82)</a>.</p>
+<p>As the jet/plume becomes buoyancy-dominated (as opposed to
+momentum-dominated), the non-dimensional number</p>
+<div class="math notranslate nohighlight" id="equation-alpha-variable">
+<span class="eqno">(101)<a class="headerlink" href="#equation-alpha-variable" title="Link to this equation"></a></span>\[\alpha = \frac{E_{static}}{2\pi B v_{cl}}\]</div>
+<p>will increase. When <span class="math notranslate nohighlight">\(\alpha\)</span> reaches the limiting value of
+<span class="math notranslate nohighlight">\(\alpha = 0.082\)</span>, <span class="math notranslate nohighlight">\(\alpha\)</span> is held constant and the
+static entrainment value becomes:</p>
+<div class="math notranslate nohighlight" id="equation-limiting-entrainment">
+<span class="eqno">(102)<a class="headerlink" href="#equation-limiting-entrainment" title="Link to this equation"></a></span>\[E_{static} = 2\pi \alpha B v_{cl} = 0.164 \pi B v_{cl}.\]</div>
+<p>Entrainment due to wind is calculated as</p>
+<div class="math notranslate nohighlight" id="equation-wind-entrainment">
+<span class="eqno">(103)<a class="headerlink" href="#equation-wind-entrainment" title="Link to this equation"></a></span>\[E_{wind} = B\left(c_{\perp}\left|v_{wind}\sin(\theta_{plume} - \theta_{wind})\right| + c_{\parallel} \left|v_{wind}\cos(\theta_{plume} - \theta_{wind}) - v_{plume, CL}\right|\right),\]</div>
+<p>which has two empirical coefficients, a proportionality to the component of wind that is parallel to the flow direction, <span class="math notranslate nohighlight">\(c_{\parallel}\)</span>, and
+a proportionality to the component of the wind that is perpendicular, <span class="math notranslate nohighlight">\(c_{\perp}\)</span>.</p>
+<p>This wind driven entrainment is added to the static entrainment for a total entrainment as</p>
+<div class="math notranslate nohighlight" id="equation-entrainment">
+<span class="eqno">(104)<a class="headerlink" href="#equation-entrainment" title="Link to this equation"></a></span>\[E = E_{static} + E_{wind}.\]</div>
+<p>Mole fractions are used in many analyses, which are calculated after
+solving the system of equations using the mass fraction and molecular
+weight as</p>
+<div class="math notranslate nohighlight" id="equation-massfrac-solved">
+<span class="eqno">(105)<a class="headerlink" href="#equation-massfrac-solved" title="Link to this equation"></a></span>\[X = Y\frac{\rm MW}{\rm MW_{\rm fuel}}\]</div>
+</section>
+<section id="tank-mass">
+<span id="subsection-tankmass"></span><h3>Tank Mass<a class="headerlink" href="#tank-mass" title="Link to this heading"></a></h3>
+<p>The mass of fuel in a storage container (<span class="math notranslate nohighlight">\(m\)</span>) is calculated using
+the density of the fuel (<span class="math notranslate nohighlight">\(\rho\)</span>) and fixed volume of the container
+(<span class="math notranslate nohighlight">\(V\)</span>) using
+Equation <a class="reference internal" href="#equation-tankmass">(106)</a> <span class="bibtex-citation" id="id82">[<a class="reference internal" href="references.html#id17" title="Katrina M. Groth, Ethan S. Hecht, John T. Reynolds, Myra L. Blaylock, and Erin E. Carrier. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.1 technical reference manual. Technical Report SAND2017-2998, Sandia National Laboratories, March 2017. doi:10.2172/1365456.">66</a>]</span>.
+The density of the fuel (<span class="math notranslate nohighlight">\(\rho\)</span>) is calculated using the specified
+temperature and pressure using the CoolProp
+library <span class="bibtex-citation" id="id83">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span> as described in
+<a class="reference internal" href="#subsection-eos"><span class="std std-ref">Equation of State</span></a>.</p>
+<div class="math notranslate nohighlight" id="equation-tankmass">
+<span class="eqno">(106)<a class="headerlink" href="#equation-tankmass" title="Link to this equation"></a></span>\[m = \rho V\]</div>
+</section>
+<section id="tank-emptying">
+<span id="subsection-blowdown"></span><h3>Tank Emptying<a class="headerlink" href="#tank-emptying" title="Link to this heading"></a></h3>
+<p>In the case of a storage tank with a given volume, the transient process
+of the tank emptying (blowdown) can also be calculated by
+HyRAM+ <span class="bibtex-citation" id="id84">[<a class="reference internal" href="references.html#id17" title="Katrina M. Groth, Ethan S. Hecht, John T. Reynolds, Myra L. Blaylock, and Erin E. Carrier. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.1 technical reference manual. Technical Report SAND2017-2998, Sandia National Laboratories, March 2017. doi:10.2172/1365456.">66</a>]</span>. In this case, energy and mass
+are conserved <span class="bibtex-citation" id="id85">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>, following the work of
+Hosseini et al. <span class="bibtex-citation" id="id86">[<a class="reference internal" href="references.html#id41" title="M. Hosseini, I. Dincer, G.F. Naterer, and M.A. Rosen. Thermodynamic analysis of filling compressed gaseous hydrogen storage tanks. International Journal of Hydrogen Energy, 37(6):5063-5071, March 2012. doi:10.1016/j.ijhydene.2011.12.047.">67</a>]</span>. The mass flow rate
+<span class="math notranslate nohighlight">\(\dot{m}\)</span> is calculated as described in
+<a class="reference internal" href="#subsection-orificeflow"><span class="std std-ref">Orifice Flow</span></a>, whether the flow is choked or not.
+Energy is conserved in the tank volume, where</p>
+<div class="math notranslate nohighlight" id="equation-tank-energy-conservation">
+<span class="eqno">(107)<a class="headerlink" href="#equation-tank-energy-conservation" title="Link to this equation"></a></span>\[\frac{du}{dt} = \frac{\dot{m}(h - u)+q}{m},\]</div>
+<p>where <span class="math notranslate nohighlight">\(u\)</span> and <span class="math notranslate nohighlight">\(h\)</span> are the specific energy and specific
+enthalpy (J/kg), respectively, of the fuel in the tank (calculated using
+CoolProp <span class="bibtex-citation" id="id87">[<a class="reference internal" href="references.html#id40" title="Ian H. Bell, Jorrit Wronski, Sylvain Quoilin, and Vincent Lemort. Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp. Industrial &amp; Engineering Chemistry Research, 53(6):2498-2508, February 2014. doi:10.1021/ie4033999.">34</a>]</span>), <span class="math notranslate nohighlight">\(m\)</span> is the mass of fuel in
+the tank (kg, see <a class="reference internal" href="#subsection-tankmass"><span class="std std-ref">Tank Mass</span></a>, and <span class="math notranslate nohighlight">\(q\)</span> is
+the heat flow into the tank (J/s, <span class="math notranslate nohighlight">\(q = 0\)</span> if adiabatic). This
+equation and the equations describing the mass flow rate (which are
+functions of the pressure and temperature inside the tank) are
+integrated until the mass or pressure in the tank reaches the desired
+stopping point (e.g., the tank pressure reaches ambient).</p>
+</section>
+<section id="accumulation-in-confined-areas-enclosures">
+<span id="subsection-jet-confined-accumulation"></span><h3>Accumulation in Confined Areas/Enclosures<a class="headerlink" href="#accumulation-in-confined-areas-enclosures" title="Link to this heading"></a></h3>
+<p>When a release occurs in an enclosure, a stratified mixture of fuel and
+air can accumulate <span class="bibtex-citation" id="id88">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>. For hydrogen or
+methane, the accumulated mixture will be near the ceiling due to
+buoyancy <span class="bibtex-citation" id="id89">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>.</p>
+<p>The release inside an enclosure can be assumed to come from a tank
+with a fixed volume <span class="bibtex-citation" id="id90">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>. Therefore, the
+flow from the tank follows <a class="reference internal" href="#subsection-blowdown"><span class="std std-ref">Tank Emptying</span></a>. At each
+point in time for the blowdown, the jet/plume is modeled as described in
+<a class="reference internal" href="#subsection-jet-plume"><span class="std std-ref">Gas Jet/Plume</span></a>. The release can also be assumed to
+come from a steady-state source.</p>
+<p>When these releases occur indoors, the plumes could impinge on a
+wall <span class="bibtex-citation" id="id91">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>. Currently, should this
+impingement happen, the trajectory of the jet/plume is modified such
+that the fuel will travel vertically upwards along the wall
+(see <a class="reference internal" href="#trajectory-note"><span class="std std-ref">note below</span></a>, rather than
+in the horizontal direction, with the same features (e.g., half-width,
+centerline velocity).</p>
+<div class="admonition note" id="trajectory-note">
+<p class="admonition-title">Note</p>
+<p>Upward deflection when encountering a wall is assumed
+regardless of the fuel and may be a poor assumption for heavier than air fuels such
+as propane.</p>
+</div>
+<p>Accumulation occurs following the model of Lowesmith et
+al. <span class="bibtex-citation" id="id92">[<a class="reference internal" href="references.html#id28" title="B.J. Lowesmith, G. Hankinson, C. Spataru, and M. Stobbart. Gas build-up in a domestic property following releases of methane/hydrogen mixtures. International Journal of Hydrogen Energy, 34(14):5932-5939, July 2009. doi:10.1016/j.ijhydene.2009.01.060.">68</a>]</span>, where a layer forms along the
+ceiling <span class="bibtex-citation" id="id93">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>. Conservation of mass requires
+that</p>
+<div class="math notranslate nohighlight" id="equation-layercont">
+<span class="eqno">(108)<a class="headerlink" href="#equation-layercont" title="Link to this equation"></a></span>\[\frac{dV_l}{dt} = Q_{\rm in} - Q_{\rm out},\]</div>
+<p>where <span class="math notranslate nohighlight">\(V_l\)</span> is the volume of gas in the layer, and <span class="math notranslate nohighlight">\(Q\)</span> is
+the volumetric flow rate, with subscript “in” referring to the flow rate
+of fuel and air entrained into the jet at the height of the layer, and
+“out” referring to flow out the ventilation. Species conservation
+requires that</p>
+<div class="math notranslate nohighlight" id="equation-species-conservation">
+<span class="eqno">(109)<a class="headerlink" href="#equation-species-conservation" title="Link to this equation"></a></span>\[\frac{d(\chi V_l)}{dt} = Q_{\rm leak} - \chi Q_{\rm out},\]</div>
+<p>where <span class="math notranslate nohighlight">\(\chi\)</span> is the mole or volume fraction of fuel in the layer
+and <span class="math notranslate nohighlight">\(Q_{\rm leak}\)</span> is the leak rate of the fuel. Expanding the
+derivative and substituting Equation <a class="reference internal" href="#equation-layercont">(108)</a>
+yields</p>
+<div class="math notranslate nohighlight" id="equation-expanded-derivative-qleak">
+<span class="eqno">(110)<a class="headerlink" href="#equation-expanded-derivative-qleak" title="Link to this equation"></a></span>\[V_l\frac{d\chi}{dt} = Q_{\rm leak} - \chi Q_{\rm in}.\]</div>
+<p><span class="math notranslate nohighlight">\(Q_{\rm in}\)</span> is solved for by modeling a jet/plume within the
+enclosure to calculate the jet half-width (<span class="math notranslate nohighlight">\(B\)</span>) and centerline
+velocity (<span class="math notranslate nohighlight">\(v_{cl}\)</span>), as described in
+<a class="reference internal" href="#subsection-jet-plume"><span class="std std-ref">Gas Jet/Plume</span></a> at the height of the bottom of the
+layer. The volumetric flow rate (<span class="math notranslate nohighlight">\(Q_{\rm in}\)</span>) is calculated as:</p>
+<div class="math notranslate nohighlight" id="equation-volumetricflowrate">
+<span class="eqno">(111)<a class="headerlink" href="#equation-volumetricflowrate" title="Link to this equation"></a></span>\[Q_{\rm in} = \pi B^2 v_{cl}.\]</div>
+<p>Flows out of the enclosure are driven by buoyancy, and potentially wind
+or a fan. Buoyancy driven flow is calculated as</p>
+<div class="math notranslate nohighlight" id="equation-buoyancy-driven-flow">
+<span class="eqno">(112)<a class="headerlink" href="#equation-buoyancy-driven-flow" title="Link to this equation"></a></span>\[Q_b = C_d A_v\sqrt{g' H_l},\]</div>
+<p>where <span class="math notranslate nohighlight">\(C_d\)</span> is a coefficient of discharge, <span class="math notranslate nohighlight">\(A_v\)</span> is the area
+of the upper (outlet) vent, <span class="math notranslate nohighlight">\(H_l\)</span> is the height of the layer
+(between the bottom of the layer and the center-point of the outlet
+vent), and <span class="math notranslate nohighlight">\(g'\)</span> is reduced gravity:</p>
+<div class="math notranslate nohighlight" id="equation-reduced-gravity">
+<span class="eqno">(113)<a class="headerlink" href="#equation-reduced-gravity" title="Link to this equation"></a></span>\[g' = g \frac{\rho_{\rm air} - \rho_l}{\rho_{\rm air}},\]</div>
+<p>where <span class="math notranslate nohighlight">\(g\)</span> is the gravitational constant, <span class="math notranslate nohighlight">\(\rho_l\)</span> is the
+density of the layer, and <span class="math notranslate nohighlight">\(\rho_{\rm air}\)</span> is the density of air
+(at the temperature and pressure of the enclosure). The density in the
+layer (<span class="math notranslate nohighlight">\(\rho_l\)</span>) is calculated from the density of air
+(<span class="math notranslate nohighlight">\(\rho_{\rm air}\)</span>) and the density of the fuel
+(<span class="math notranslate nohighlight">\(\rho_{{\rm C}_{n}{\rm H}_{2n+2}}\)</span>), both at the temperature and
+pressure of the enclosure, as:</p>
+<div class="math notranslate nohighlight" id="equation-layerdensity">
+<span class="eqno">(114)<a class="headerlink" href="#equation-layerdensity" title="Link to this equation"></a></span>\[\rho_l = \chi \rho_{{\rm C}_{n}{\rm H}_{2n+2}} + (1 - \chi)\rho_{\rm air}.\]</div>
+<p>Wind (or mechanical ventilation) is assumed to drive the flow at a rate
+of:</p>
+<div class="math notranslate nohighlight" id="equation-windrate">
+<span class="eqno">(115)<a class="headerlink" href="#equation-windrate" title="Link to this equation"></a></span>\[Q_w = \frac{C_d A_v U_w}{\sqrt{2}} = \frac{C_d Q_{\rm vent}}{\sqrt{2}},\]</div>
+<p>where <span class="math notranslate nohighlight">\(C_d\)</span> is a coefficient of discharge, <span class="math notranslate nohighlight">\(A_v\)</span> is the area
+of the lower (inlet) vent, <span class="math notranslate nohighlight">\(U_w\)</span> is the velocity of the wind (or
+mechanical ventilation) through the lower (inlet) vent, and
+<span class="math notranslate nohighlight">\(Q_{\rm vent}\)</span> is the volumetric flow rate through the lower
+(inlet) vent (<span class="math notranslate nohighlight">\(Q_{\rm vent} = A_v U_w\)</span>). Note that
+<span class="math notranslate nohighlight">\(Q_{\rm vent}\)</span> is a user input.</p>
+<p>The total flow out of the enclosure, accounting for buoyancy driven flow
+and flow from the vent, is calculated as</p>
+<div class="math notranslate nohighlight" id="equation-totalflow">
+<span class="eqno">(116)<a class="headerlink" href="#equation-totalflow" title="Link to this equation"></a></span>\[Q_{\rm out} = Q_{\rm leak} + \sqrt{Q_b^2 + Q_w^2}.\]</div>
+</section>
+</section>
+<section id="ignited-releases">
+<h2>Ignited Releases<a class="headerlink" href="#ignited-releases" title="Link to this heading"></a></h2>
+<section id="flame-correlations">
+<span id="subsection-flamecorrelations"></span><h3>Flame Correlations<a class="headerlink" href="#flame-correlations" title="Link to this heading"></a></h3>
+<p>As noted by Houf and Schefer <span class="bibtex-citation" id="id94">[<a class="reference internal" href="references.html#id13" title="William Houf and Robert Schefer. Predicting radiative heat fluxes and flammability envelopes from unintended releases of hydrogen. International Journal of Hydrogen Energy, 32(1):136-151, January 2007. doi:10.1016/j.ijhydene.2006.04.009.">69</a>]</span>, a
+non-dimensional flame length, defined as</p>
+<div class="math notranslate nohighlight" id="equation-lstardef">
+<span class="eqno">(117)<a class="headerlink" href="#equation-lstardef" title="Link to this equation"></a></span>\[L^* = \frac{L_{\rm vis} f_s}{d_j\sqrt{\rho_j/\rho_{amb}}}\]</div>
+<p>collapses onto a single curve for a range of fuels (hydrogen, methane,
+and propane), where <span class="math notranslate nohighlight">\(L_{\rm vis}\)</span> is the visible flame length
+(from the orifice, including any liftoff distance), <span class="math notranslate nohighlight">\(f_s\)</span> is the
+mass fraction of fuel in a stoichiometric mixture of fuel and air
+(Equation <a class="reference internal" href="#equation-fs">(41)</a>), and <span class="math notranslate nohighlight">\(d_j\)</span>, <span class="math notranslate nohighlight">\(\rho_j\)</span>, and
+<span class="math notranslate nohighlight">\(\rho_{amb}\)</span> are the orifice diameter, density of fuel at the
+orifice, and density of air,
+respectively <span class="bibtex-citation" id="id95">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>. It is assumed that this
+curve will also be valid for blends <span class="bibtex-citation" id="id96">[<a class="reference internal" href="references.html#id22" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 5.0 Technical Reference Manual. Technical Report SAND2022-16425, Sandia National Laboratories, November 2022. doi:10.2172/1900089.">44</a>]</span>.
+The curve is given by</p>
+<div class="math notranslate nohighlight" id="equation-lstarcorrelation">
+<span class="eqno">(118)<a class="headerlink" href="#equation-lstarcorrelation" title="Link to this equation"></a></span>\[\begin{split}L^* =
+      \begin{cases}
+      \frac{13.5 {\rm Fr}_f^{2/5}}{(1 + 0.07 {\rm Fr}_f^2)^{1/5}}, &amp;{\rm Fr}_f &lt; 5, \\
+      23, &amp;{\rm Fr}_f &gt; 5,
+      \end{cases}\end{split}\]</div>
+<p>which is a function of the flame Froude number (Fr<span class="math notranslate nohighlight">\(_f\)</span>), which
+is the ratio of inertial (momentum) to buoyancy forces <span class="bibtex-citation" id="id97">[<a class="reference internal" href="references.html#id18" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Risk Assessment Models (HyRAM) Version 3.0 Technical Reference Manual. Technical Report SAND2020-10600, Sandia National Laboratories, September 2020. doi:10.2172/1673177.">11</a>]</span>. The flame Froude number is
+defined as</p>
+<div class="math notranslate nohighlight" id="equation-flamefroude">
+<span class="eqno">(119)<a class="headerlink" href="#equation-flamefroude" title="Link to this equation"></a></span>\[{\rm Fr}_f = \frac{u_j f_s^{3/2}}{\sqrt{g d_j (T_{\rm ad} - T_{amb}) / T_{amb} \sqrt{\rho_j/\rho_{amb}}}},\]</div>
+<p>where <span class="math notranslate nohighlight">\(g\)</span> is the gravitational constant, <span class="math notranslate nohighlight">\(u_j\)</span> is the
+velocity of the jet at the orifice, <span class="math notranslate nohighlight">\(T_{\rm ad}\)</span> is the adiabatic
+flame temperature (for a stoichiometric mixture, see
+<a class="reference internal" href="#subsection-combustion"><span class="std std-ref">Combustion</span></a>), and <span class="math notranslate nohighlight">\(T_{amb}\)</span> is the
+ambient temperature. The flame width is constant at
+<span class="math notranslate nohighlight">\(W_f = 0.17 L_{\rm vis}\)</span> <span class="bibtex-citation" id="id98">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>, <a class="reference internal" href="references.html#id62" title="Stephen R. Turns and Franklin H. Myhr. Oxides of nitrogen emissions from turbulent jet flames: part I—fuel effects and flame radiation. Combustion and Flame, 87(3):319-335, 1991. doi:10.1016/0010-2180(91)90116-S.">70</a>, <a class="reference internal" href="references.html#id63" title="R. W. Schefer, W. G. Houf, B. Bourne, and J. Colton. Spatial and radiative properties of an open-flame hydrogen plume. International Journal of Hydrogen Energy, 31(10):1332-1340, 2006. doi:10.1016/j.ijhydene.2005.11.020.">71</a>]</span>.</p>
+<p>The total emitted radiative power from a flame, <span class="math notranslate nohighlight">\(S_{\rm rad}\)</span>, is
+related to the total energy in the flame by the radiant
+fraction <span class="bibtex-citation" id="id99">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>,</p>
+<div class="math notranslate nohighlight" id="equation-srad">
+<span class="eqno">(120)<a class="headerlink" href="#equation-srad" title="Link to this equation"></a></span>\[S_{\rm rad} = X_{\rm rad} \dot m_{\rm fuel}\Delta H_c,\]</div>
+<p>where <span class="math notranslate nohighlight">\(X_{\rm rad}\)</span> is the radiant fraction,
+<span class="math notranslate nohighlight">\(\dot m_{\rm fuel}\)</span> is the mass flow rate of fuel, and
+<span class="math notranslate nohighlight">\(\Delta H_c\)</span> is the heat of combustion (120 MJ/kg for hydrogen, 50
+MJ/kg for methane, and 46.4 MJ/kg for
+propane <span class="bibtex-citation" id="id100">[<a class="reference internal" href="references.html#id46" title="Sam Mannan, editor. Lees' Loss Prevention in the Process Industries. Elsevier Science &amp; Technology, 3rd edition, 2005. doi:10.1016/B978-0-7506-7555-0.X5081-6.">46</a>, <a class="reference internal" href="references.html#id47" title="Morgan J. Hurley, Daniel T. Gottuk, John R. Hall Jr., Kazunori Harada, Erica D. Kuligowski, Milosh Puchovsky, José L. Torero, John M. Watts Jr., and Christopher J. Wieczorek, editors. SFPE Handbook of Fire Protection Engineering. Springer, New York, NY, 5th edition, 2016. doi:10.1007/978-1-4939-2565-0.">47</a>]</span>). The
+radiant fraction (<span class="math notranslate nohighlight">\(X_{\rm rad}\)</span>) varies with the flame residence
+time (<span class="math notranslate nohighlight">\(\tau_f\)</span>); the relationship is <span class="bibtex-citation" id="id101">[<a class="reference internal" href="references.html#id31" title="Pratikash P. Panda and Ethan S. Hecht. Ignition and flame characteristics of cryogenic hydrogen releases. International Journal of Hydrogen Energy, 42(1):775-785, January 2017. doi:10.1016/j.ijhydene.2016.08.051.">72</a>]</span></p>
+<div class="math notranslate nohighlight" id="equation-radiant-fraction">
+<span class="eqno">(121)<a class="headerlink" href="#equation-radiant-fraction" title="Link to this equation"></a></span>\[X_{\rm rad} = {9.45} \times 10^{-4} (\tau_f a_pT_{\rm ad}^4)^{0.47},\]</div>
+<p>where <span class="math notranslate nohighlight">\(a_p\)</span> is the Planck-mean absorption coefficient for an
+optically thin flame. To calculate the absorption coefficient, the
+absorption coefficients of H<span class="math notranslate nohighlight">\(_2\)</span>O and CO<span class="math notranslate nohighlight">\(_2\)</span> are
+calculated at the adiabatic flame temperature from correlations given by
+Chmielewski and Gieras <span class="bibtex-citation" id="id102">[<a class="reference internal" href="references.html#id6" title="Maciej Chmielewski and Marian Gieras. Planck mean absorption coefficients of H2O, CO2, CO and NO for radiation numerical modeling in combusting flows. Journal of Power Technologies, 95(2):97–104, 2015.">73</a>]</span>. The total
+Planck-mean absorption coefficient is calculated by averaging the
+absorption coefficient for all of the products of combustion (only
+H<span class="math notranslate nohighlight">\(_2\)</span>O and CO<span class="math notranslate nohighlight">\(_2\)</span> are radiatively active), weighted by
+the stoichiometric mole fractions of the products. This results in
+absorption coefficients similar to those reported by Molina et
+al. <span class="bibtex-citation" id="id103">[<a class="reference internal" href="references.html#id29" title="Alejandro Molina, Robert W. Schefer, and William G. Houf. Radiative fraction and optical thickness in large-scale hydrogen-jet fires. Proceedings of the Combustion Institute, 31(2):2565-2572, January 2007. doi:10.1016/j.proci.2006.08.060.">74</a>]</span> (approximately 0.2 for a hydrogen
+flame and 0.5 for a methane flame).</p>
+<p>The flame residence time can be calculated as</p>
+<div class="math notranslate nohighlight" id="equation-restime">
+<span class="eqno">(122)<a class="headerlink" href="#equation-restime" title="Link to this equation"></a></span>\[\tau_f = \frac{\pi \rho_f W_f^2 L_{\rm vis} f_s}{12\dot m_{\rm fuel}},\]</div>
+<p>where <span class="math notranslate nohighlight">\(\rho_f\)</span> is the flame
+density <span class="bibtex-citation" id="id104">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>. The flame density is
+calculated as the density at the adiabatic flame temperature:</p>
+<div class="math notranslate nohighlight" id="equation-flame-density">
+<span class="eqno">(123)<a class="headerlink" href="#equation-flame-density" title="Link to this equation"></a></span>\[\rho_f = \frac{p_{amb} W_{\rm mix}}{R T_{\rm ad}},\]</div>
+<p>where <span class="math notranslate nohighlight">\(p_{amb}\)</span> is the ambient pressure, <span class="math notranslate nohighlight">\(W_{\rm mix}\)</span> is
+the mean molecular weight of the stoichiometric products of combustion
+in air, and <span class="math notranslate nohighlight">\(R\)</span> is the universal gas constant.</p>
+<p>The transmissivity, which can reduce the radiated heat flux, is
+calculated to account for the absorption from water vapor and
+CO<span class="math notranslate nohighlight">\(_2\)</span> <span class="bibtex-citation" id="id105">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>, using a correlation
+from Wayne <span class="bibtex-citation" id="id106">[<a class="reference internal" href="references.html#id35" title="F. David Wayne. An economical formula for calculating atmospheric infrared transmissivities. Journal of Loss Prevention in the Process Industries, 4(2):86 - 92, January 1991. doi:10.1016/0950-4230(91)80012-J.">75</a>]</span>:</p>
+<div class="math notranslate nohighlight" id="equation-transmissivity">
+<span class="eqno">(124)<a class="headerlink" href="#equation-transmissivity" title="Link to this equation"></a></span>\[\begin{split}\begin{aligned}
+      \tau =1.006 &amp; - 0.001171\left(\log_{10}X_{\rm H_2O}\right) - 0.02368 \left(\log_{10}X_{\rm H_2O}\right)^2 \\
+      &amp;- 0.03188 \left(\log_{10}X_{\rm CO_2}\right) + 0.001164 \left(\log_{10}X_{\rm CO_2}\right)^2,
+      \end{aligned}\end{split}\]</div>
+<p>where <span class="math notranslate nohighlight">\(X_{\rm H_2O}\)</span> and <span class="math notranslate nohighlight">\(X_{\rm CO_2}\)</span> is proportional to
+the amount of water vapor or CO<span class="math notranslate nohighlight">\(_2\)</span> in the path (dimensionless).
+These values are calculated by:</p>
+<div class="math notranslate nohighlight" id="equation-x-co2">
+<span class="eqno">(125)<a class="headerlink" href="#equation-x-co2" title="Link to this equation"></a></span>\[X_{\rm CO_2} = L \cdot \frac{273}{T} \cdot \frac{c_{\rm CO_2}}{335},\]</div>
+<div class="math notranslate nohighlight" id="equation-x-h2o">
+<span class="eqno">(126)<a class="headerlink" href="#equation-x-h2o" title="Link to this equation"></a></span>\[X_{\rm H_2O} = R_H \cdot L \cdot S_{\rm mm} \cdot \frac{2.88651 \times 10^{2}}{T}.\]</div>
+<p>In these relationships, <span class="math notranslate nohighlight">\(L\)</span> is the path length (m) through which
+the radiative light must travel, <span class="math notranslate nohighlight">\(T\)</span> is the ambient temperature
+(K), <span class="math notranslate nohighlight">\(c_{\rm CO_2}\)</span> is the concentration of CO<span class="math notranslate nohighlight">\(_2\)</span> in the
+atmosphere (ppm, assumed to be 400 ppm), <span class="math notranslate nohighlight">\(R_H\)</span> is the fractional
+relative humidity (ranges from 0–1), and <span class="math notranslate nohighlight">\(S_{\rm mm}\)</span> is the
+saturated water vapor pressure (mm Hg), estimated by the relationship:</p>
+<div class="math notranslate nohighlight" id="equation-saturated-water-vapor-pressure">
+<span class="eqno">(127)<a class="headerlink" href="#equation-saturated-water-vapor-pressure" title="Link to this equation"></a></span>\[S_{\rm mm} = \exp \left( 10.386 - \frac{5132}{T} \right).\]</div>
+</section>
+<section id="jet-flame-with-buoyancy-correction">
+<span id="subsection-ekotojetflame"></span><h3>Jet Flame with Buoyancy Correction<a class="headerlink" href="#jet-flame-with-buoyancy-correction" title="Link to this heading"></a></h3>
+<p>A similar model to the jet/plume model described in
+<a class="reference internal" href="#subsection-jet-plume"><span class="std std-ref">Gas Jet/Plume</span></a> is also used to describe a
+flame <span class="bibtex-citation" id="id107">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>. The model is described by Ekoto
+et al. <span class="bibtex-citation" id="id108">[<a class="reference internal" href="references.html#id8" title="I. W. Ekoto, A. J. Ruggles, L. W. Creitz, and J. X. Li. Updated jet flame radiation modeling with buoyancy corrections. International Journal of Hydrogen Energy, 39(35):20570-20577, December 2014. doi:10.1016/j.ijhydene.2014.03.235.">43</a>]</span>. The major difference between the
+jet/plume model and the flame model is that rather than the mole
+fraction, the mixture fraction, shown in
+Equation <a class="reference internal" href="#equation-mixfrac">(43)</a>, is a conserved scalar. Similar
+assumptions are made for Gaussian profiles of the velocity and mixture
+fraction:</p>
+<div class="math notranslate nohighlight" id="equation-vcomb">
+<span class="eqno">(128)<a class="headerlink" href="#equation-vcomb" title="Link to this equation"></a></span>\[v = v_{cl}\exp\left(-\frac{r^2}{B^2}\right),\]</div>
+<div class="math notranslate nohighlight" id="equation-mixfracrad">
+<span class="eqno">(129)<a class="headerlink" href="#equation-mixfracrad" title="Link to this equation"></a></span>\[f = f_{cl}\exp\left(-\frac{r^2}{\lambda^2B^2}\right),\]</div>
+<p>with the conservation equations written as</p>
+<div class="math notranslate nohighlight" id="equation-x-centerline-flame">
+<span class="eqno">(130)<a class="headerlink" href="#equation-x-centerline-flame" title="Link to this equation"></a></span>\[\text{$x$-centerline:} \quad \frac{dx}{dS} = \cos\theta,\]</div>
+<div class="math notranslate nohighlight" id="equation-y-centerline-flame">
+<span class="eqno">(131)<a class="headerlink" href="#equation-y-centerline-flame" title="Link to this equation"></a></span>\[\text{$y$-centerline:} \quad \frac{dy}{dS} = \sin\theta,\]</div>
+<div class="math notranslate nohighlight" id="equation-continuity-flame">
+<span class="eqno">(132)<a class="headerlink" href="#equation-continuity-flame" title="Link to this equation"></a></span>\[\text{continuity:} \quad \frac{d}{dS}2\pi\int_0^{\infty}\rho v r dr = \rho_{amb} E,\]</div>
+<div class="math notranslate nohighlight" id="equation-x-momentum-flame">
+<span class="eqno">(133)<a class="headerlink" href="#equation-x-momentum-flame" title="Link to this equation"></a></span>\[\text{$x$-momentum: } \quad \frac{d}{dS}{2\pi}\int_0^{\infty}\rho v^2\cos\theta r dr = \rho_{amb} E v_{\rm wind}\cos(\theta_{wind}),\]</div>
+<div class="math notranslate nohighlight" id="equation-y-momentum-flame">
+<span class="eqno">(134)<a class="headerlink" href="#equation-y-momentum-flame" title="Link to this equation"></a></span>\[\text{$y$-momentum:} \quad \frac{d}{dS}{2\pi}\int_0^{\infty}\rho v^2\sin\theta r dr = {2\pi}\int_0^{\infty}(\rho_{amb} - \rho) g r dr + \rho_{amb} E v_{\rm wind}\sin(\theta_{wind}),\]</div>
+<div class="math notranslate nohighlight" id="equation-mixture-fraction-flame">
+<span class="eqno">(135)<a class="headerlink" href="#equation-mixture-fraction-flame" title="Link to this equation"></a></span>\[\text{mixture fraction:} \quad \frac{d}{dS}{2\pi}\int_0^{\infty}\rho V f r dr = 0.\]</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Energy conservation is not included in this formulation, but
+rather the mixture is assumed to be thermally
+perfect <span class="bibtex-citation" id="id109">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>, with combustion calculations
+shown in <a class="reference internal" href="#subsection-combustion"><span class="std std-ref">Combustion</span></a>. These calculations
+assume that the mixture is always in equilibrium (neglecting
+heat-losses), which results in a calculation of flame temperature and
+density as functions of mixture fraction similar to
+<a class="reference internal" href="#combustion-t-rho"><span class="std std-numref">Fig. 12</span></a> (with slight variations depending
+on the reactant temperature).</p>
+</div>
+<p>Equation <a class="reference internal" href="#equation-x-momentum-flame">(133)</a> does not explicitly set
+the right-hand side of the <span class="math notranslate nohighlight">\(x\)</span>-momentum equation to 0, as is done
+in the unignited jet/plume model
+(Equation <a class="reference internal" href="#equation-x-momentum">(89)</a>) <span class="bibtex-citation" id="id110">[<a class="reference internal" href="references.html#id21" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.1 Technical Reference Manual. Technical Report SAND2022-5649, Sandia National Laboratories, April 2022. doi:10.2172/1865723.">54</a>]</span>.
+While the GUI version of HyRAM+ sets <span class="math notranslate nohighlight">\(v_{\rm wind}=0\)</span>, the Python
+backend enables specification of a cross-wind velocity,
+<span class="math notranslate nohighlight">\(v_{\rm wind}\)</span>. The Gaussian profiles in
+Equations <a class="reference internal" href="#equation-vcomb">(128)</a> and
+<a class="reference internal" href="#equation-mixfracrad">(129)</a> are numerically evaluated out to
+<span class="math notranslate nohighlight">\(5B\)</span> (an estimate of <span class="math notranslate nohighlight">\(\infty\)</span>), along with the radial
+profiles of the density (based on the mixture fraction), which can
+be plugged into
+Equations <a class="reference internal" href="#equation-x-centerline-flame">(130)</a>-<a class="reference internal" href="#equation-mixture-fraction-flame">(135)</a>
+and numerically integrated. This results in a system of six first order
+differential equations where the independent variable is <span class="math notranslate nohighlight">\(S\)</span> and
+the dependent variables are <span class="math notranslate nohighlight">\(v_{cl}\)</span>, <span class="math notranslate nohighlight">\(B\)</span>, <span class="math notranslate nohighlight">\(\theta\)</span>,
+<span class="math notranslate nohighlight">\(f_{cl}\)</span>, <span class="math notranslate nohighlight">\(x\)</span>, and <span class="math notranslate nohighlight">\(y\)</span>. This system of equations is
+integrated from the starting point to the distance desired using the
+LSODA algorithm from the scipy.integrate
+sub-package <span class="bibtex-citation" id="id111">[<a class="reference internal" href="references.html#id37" title="Pauli Virtanen, Ralf Gommers, Travis E. Oliphant, Matt Haberland, Tyler Reddy, David Cournapeau, Evgeni Burovski, Pearu Peterson, Warren Weckesser, Jonathan Bright, Stéfan J. van der Walt, Matthew Brett, Joshua Wilson, K. Jarrod Millman, Nikolay Mayorov, Andrew R. J. Nelson, Eric Jones, Robert Kern, Eric Larson, CJ Carey, İlhan Polat, Yu Feng, Eric W. Moore, Jake VanderPlas, Denis Laxalde, Josef Perktold, Robert Cimrman, Ian Henriksen, E. A. Quintero, Charles R Harris, Anne M. Archibald, Antônio H. Ribeiro, Fabian Pedregosa, Paul van Mulbregt, and SciPy 1.0 Contributors. SciPy 1.0: Fundamental Algorithms for Scientific Computing in Python. Nature Methods, 17:261-272, 2020. doi:10.1038/s41592-019-0686-2.">31</a>]</span>. By default, the
+integration distance is twice the visible flame length, calculated using the
+correlations in Equations <a class="reference internal" href="#equation-lstardef">(117)</a> and
+<a class="reference internal" href="#equation-lstarcorrelation">(118)</a>.</p>
+<p>Similar to the nonreacting jet, entrainment in the jet flame is modeled
+as the sum of momentum, buoyancy and wind contributions
+(Equation <a class="reference internal" href="#equation-entrainment">(104)</a>) <span class="bibtex-citation" id="id112">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>.
+However, the contributions have modified empirical parameters and
+calculation methods. The momentum driven entrainment is calculated as</p>
+<div class="math notranslate nohighlight" id="equation-entmom-flame">
+<span class="eqno">(136)<a class="headerlink" href="#equation-entmom-flame" title="Link to this equation"></a></span>\[E_{mom} = 0.0342\left(\frac{\pi d_{\rm exp}^2}{4}\frac{\rho_{\rm exp}v_{\rm exp}^2}{\rho_{\infty}}\right)^{1/2}\]</div>
+<p>and buoyancy driven entrainment is calculated as</p>
+<div class="math notranslate nohighlight" id="equation-ebuoy-flame">
+<span class="eqno">(137)<a class="headerlink" href="#equation-ebuoy-flame" title="Link to this equation"></a></span>\[E_{buoy} = 2\pi\alpha_{buoy}g\sin\theta\frac{\int_0^\infty(\rho_{amb} - \rho)dr}{B v_{cl}\rho_{exit}}\]</div>
+<p>where
+<span class="math notranslate nohighlight">\(\alpha_{buoy} = 5.75 \times 10^{-4}\)</span> <span class="bibtex-citation" id="id113">[<a class="reference internal" href="references.html#id8" title="I. W. Ekoto, A. J. Ruggles, L. W. Creitz, and J. X. Li. Updated jet flame radiation modeling with buoyancy corrections. International Journal of Hydrogen Energy, 39(35):20570-20577, December 2014. doi:10.1016/j.ijhydene.2014.03.235.">43</a>]</span>.</p>
+<p>Wind driven entrainment is given in Equation <a class="reference internal" href="#equation-wind-entrainment">(103)</a>, although <span class="math notranslate nohighlight">\(c_{\parallel}\)</span> and <span class="math notranslate nohighlight">\(c_{\perp}\)</span>
+can be assigned different values from the unignited model.</p>
+</section>
+<section id="radiation-from-a-curved-flame">
+<span id="subsection-flame-rad"></span><h3>Radiation From a Curved Flame<a class="headerlink" href="#radiation-from-a-curved-flame" title="Link to this heading"></a></h3>
+<p>The radiative heat flux from the buoyancy corrected, curved flame is
+calculated by a weighted multi-source
+model <span class="bibtex-citation" id="id114">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>, similar to that described by
+Hankinson and Lowesmith <span class="bibtex-citation" id="id115">[<a class="reference internal" href="references.html#id11" title="Geoffrey Hankinson and Barbara Joan Lowesmith. A consideration of methods of determining the radiative characteristics of jet fires. Combustion and Flame, 159(3):1165-1177, March 2012. doi:10.1016/j.combustflame.2011.09.004.">76</a>]</span>. The heat flux
+at a point along the flame is calculated as</p>
+<div class="math notranslate nohighlight" id="equation-heat-flux-flame">
+<span class="eqno">(138)<a class="headerlink" href="#equation-heat-flux-flame" title="Link to this equation"></a></span>\[q = \tau S_{\rm rad}\frac{V_F}{A_f},\]</div>
+<p>where <span class="math notranslate nohighlight">\(S_{\rm rad}\)</span> is calculated according to
+Equations <a class="reference internal" href="#equation-srad">(120)</a>-<a class="reference internal" href="#equation-restime">(122)</a>,
+<span class="math notranslate nohighlight">\(V_F\)</span> is the view-factor, proportional to the heat flux
+transmitted to the observer, <span class="math notranslate nohighlight">\(\tau\)</span> is the transmissivity,
+calculated by Equation <a class="reference internal" href="#equation-transmissivity">(124)</a>, and
+<span class="math notranslate nohighlight">\(A_f\)</span> is the surface area of the flame. Contributions to the total
+heat flux are broken up into many (<span class="math notranslate nohighlight">\(N\)</span>, generally 50) points along
+the length of the curved flame, and the weighted average proceeds as</p>
+<div class="math notranslate nohighlight" id="equation-transmissivity-weighted-average">
+<span class="eqno">(139)<a class="headerlink" href="#equation-transmissivity-weighted-average" title="Link to this equation"></a></span>\[\tau\frac{V_F}{A_f} = \sum_{i = 1}^N\frac{w_i\cos\beta_i}{4\pi D_i^2} \tau_i,\]</div>
+<p>where the emitter strength weighting parameter is</p>
+<div class="math notranslate nohighlight" id="equation-emitter-strength">
+<span class="eqno">(140)<a class="headerlink" href="#equation-emitter-strength" title="Link to this equation"></a></span>\[\begin{split}w_i =
+      \begin{cases}
+      i w_1 &amp; i \leq 0.75 N \\
+      \left[ n - \frac{n-1}{N - n-1}(i - (n + 1))\right]w_1 &amp; i &gt; 0.75N,
+      \end{cases}\end{split}\]</div>
+<p>with the constraint that <span class="math notranslate nohighlight">\(1 \leq n \leq N\)</span> and
+<span class="math notranslate nohighlight">\(\sum_{i = 1}^N w_i = 1\)</span>. In these equations, <span class="math notranslate nohighlight">\(D\)</span> and
+<span class="math notranslate nohighlight">\(\beta\)</span> are the distance and angle, respectively between the
+observer and unit normal to the point emitter.</p>
+</section>
+<section id="overpressure-in-enclosures">
+<span id="subsection-enclosureopmodel"></span><h3>Overpressure in Enclosures<a class="headerlink" href="#overpressure-in-enclosures" title="Link to this heading"></a></h3>
+<p>If a confined mixture ignites, significant overpressures can develop
+within the enclosure or confinement
+area <span class="bibtex-citation" id="id116">[<a class="reference internal" href="references.html#id16" title="Katrina M. Groth, Ethan S. Hecht, and John T. Reynolds. Methodology for assessing the safety of Hydrogen Systems: HyRAM 1.0 technical reference manual. Technical Report SAND2015-10216, Sandia National Laboratories, November 2015. doi:10.2172/1814840.">3</a>]</span>. Overpressure is calculated
+assuming that the cause of overpressure is the volume change on
+combustion pressurizing the enclosure. Within HyRAM+, the models
+described in <a class="reference internal" href="#subsection-jet-confined-accumulation"><span class="std std-ref">Accumulation in Confined Areas/Enclosures</span></a> are used
+to calculate the volume of fuel within the layer and entire enclosure.
+It is assumed that all of the fuel within the flammability limits (in
+both the jet/plume and the accumulated layer) reacts, and the
+overpressure is calculated, following Bauwens and
+Dorofeev <span class="bibtex-citation" id="id117">[<a class="reference internal" href="references.html#id2" title="C.R. Bauwens and S.B. Dorofeev. CFD modeling and consequence analysis of an accidental hydrogen release in a large scale facility. International Journal of Hydrogen Energy, 39(35):20447-20454, December 2014. doi:10.1016/j.ijhydene.2014.04.142.">77</a>]</span> as</p>
+<div class="math notranslate nohighlight" id="equation-bauwens-dorofeev-overp">
+<span class="eqno">(141)<a class="headerlink" href="#equation-bauwens-dorofeev-overp" title="Link to this equation"></a></span>\[\Delta p = p_0 \left( \left[ \left( \frac{V_T + V_{\rm fuel}}{V_T} \right) \left( \frac{V_T + V_{\rm stoich} (\sigma - 1)}{V_T} \right) \right]^\gamma - 1 \right),\]</div>
+<p>where <span class="math notranslate nohighlight">\(p_0\)</span> is the initial pressure, <span class="math notranslate nohighlight">\(V_T\)</span> is the total
+volume of the enclosure, <span class="math notranslate nohighlight">\(V_{\rm fuel}\)</span> is the expanded volume of
+pure fuel following the release, <span class="math notranslate nohighlight">\(V_{\rm stoich}\)</span> is the volume of
+a stoichiometric mixture of the consumed fuel, <span class="math notranslate nohighlight">\(\sigma\)</span> is the
+expansion ratio of a stoichiometric fuel-air mixture, and <span class="math notranslate nohighlight">\(\gamma\)</span>
+is the specific heat ratio of air. The expanded volume is given by
+<span class="math notranslate nohighlight">\(V_{\rm fuel} = m_{\rm fuel}/\rho_{\rm fuel}\)</span> where
+<span class="math notranslate nohighlight">\(m_{\rm fuel}\)</span> is the mass of fuel consumed and
+<span class="math notranslate nohighlight">\(\rho_{\rm fuel}\)</span> is the density of the fuel at ambient
+conditions. <span class="math notranslate nohighlight">\(V_{\rm stoich}\)</span> is <span class="math notranslate nohighlight">\(V_{\rm fuel}\)</span> divided by
+the stoichiometric mole fraction of fuel.</p>
+</section>
+<section id="unconfined-overpressure">
+<span id="subsection-unconfinedopmodel"></span><h3>Unconfined Overpressure<a class="headerlink" href="#unconfined-overpressure" title="Link to this heading"></a></h3>
+<p>If an unconfined mixture ignites after a release has been flowing for
+some time, an overpressure can be observed as the initial mixture
+burns <span class="bibtex-citation" id="id118">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>. In this context, the
+overpressure is defined as the pressure above ambient. HyRAM+ has
+four different methods for calculating the overpressure, each of
+which requires the calculations from an unconfined and unignited
+jet/plume as described in <a class="reference internal" href="#subsection-jet-plume"><span class="std std-ref">Gas Jet/Plume</span></a>. Each
+method calculates an overpressure and possibly impulse as a function of
+distance, <span class="math notranslate nohighlight">\(R\)</span>. The origin for the overpressure/impulse (distance
+from which <span class="math notranslate nohighlight">\(R\)</span> is measured) is the point at which the fuel
+concentration is assumed to be halfway between the lower and upper
+flammability limits along the jet streamline. This is assumed to be a
+reasonable origin location, given the overpressure blast wave will
+originate from the flammable mixture (and is roughly consistent with the suggested ignition
+concentration by Jallais et al. <span class="bibtex-citation" id="id119">[<a class="reference internal" href="references.html#id70" title="Simon Jallais, Elena Vyazmina, Derek Miller, and J. Kelly Thomas. Hydrogen jet vapor cloud explosion: a model for predicting blast size and application to risk assessment. Process Safety Progress, 37(3):397-410, 2018. doi:10.1002/prs.11965.">78</a>]</span> for hydrogen).</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Although four overpressure models are described below and available via the Python interface,
+currently only the BST, TNT, and Bauwens models are
+accessible from the graphical user interface.</p>
+</div>
+<section id="baker-strehlow-tang-bst-model">
+<h4>Baker-Strehlow-Tang (BST) Model<a class="headerlink" href="#baker-strehlow-tang-bst-model" title="Link to this heading"></a></h4>
+<p>The Baker-Strehlow-Tang (BST) model is based on blast curves that relate
+overpressure and impulse to the Mach flame
+speed <span class="bibtex-citation" id="id120">[<a class="reference internal" href="references.html#id61" title="Center for Chemical Process Safety. Guidelines for Vapor Cloud Explosion, Pressure Vessel Burst, BLEVE, and Flash Fire Hazards. John Wiley &amp; Sons Ltd., 2010. doi:10.1002/9780470640449.">79</a>]</span>. The flammable mass of fuel
+within the unignited jet/plume (<span class="math notranslate nohighlight">\(m_{flam}\)</span>) is first found by
+volumetrically integrating the product of the mass fraction (<span class="math notranslate nohighlight">\(Y\)</span>)
+and density (<span class="math notranslate nohighlight">\(\rho\)</span>) of the jet/plume that is within the
+flammability limits (<span class="math notranslate nohighlight">\(Y_{\rm LFL}\)</span>, <span class="math notranslate nohighlight">\(Y_{\rm UFL}\)</span>) along the
+entire length of the jet/plume streamline coordinate
+(<span class="math notranslate nohighlight">\(S\)</span>) <span class="bibtex-citation" id="id121">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>, or</p>
+<div class="math notranslate nohighlight" id="equation-flame-mass">
+<span class="eqno">(142)<a class="headerlink" href="#equation-flame-mass" title="Link to this equation"></a></span>\[m_{\rm flam} = \int_{S = 0}^{S = \infty}\left(\int_{r_{Y = Y_{\rm UFL}}}^{r_{Y=Y_{\rm LFL}}}\rho Y 2\pi r dr\right)dS .\]</div>
+<p>The energy within the unignited flammable mixture (<span class="math notranslate nohighlight">\(E_{\rm flam}\)</span>)
+is related to the flammable mass through the relationship</p>
+<div class="math notranslate nohighlight" id="equation-flame-energy">
+<span class="eqno">(143)<a class="headerlink" href="#equation-flame-energy" title="Link to this equation"></a></span>\[E_{\rm flam} = k_{\rm reflection} m_{\rm flam} \Delta H_c\]</div>
+<p>where <span class="math notranslate nohighlight">\(k_{\rm reflection}\)</span> is a ground reflection factor (assumed
+to be 2) and <span class="math notranslate nohighlight">\(\Delta H_c\)</span> is the heat of combustion of the
+fuel <span class="bibtex-citation" id="id122">[<a class="reference internal" href="references.html#id61" title="Center for Chemical Process Safety. Guidelines for Vapor Cloud Explosion, Pressure Vessel Burst, BLEVE, and Flash Fire Hazards. John Wiley &amp; Sons Ltd., 2010. doi:10.1002/9780470640449.">79</a>]</span>. The scaled distance is related to
+the energy through the relationship <span class="bibtex-citation" id="id123">[<a class="reference internal" href="references.html#id61" title="Center for Chemical Process Safety. Guidelines for Vapor Cloud Explosion, Pressure Vessel Burst, BLEVE, and Flash Fire Hazards. John Wiley &amp; Sons Ltd., 2010. doi:10.1002/9780470640449.">79</a>]</span></p>
+<div class="math notranslate nohighlight" id="equation-flame-energy-distance">
+<span class="eqno">(144)<a class="headerlink" href="#equation-flame-energy-distance" title="Link to this equation"></a></span>\[R^*_{\rm BST} = \frac{R}{(E_{\rm flam}/P_{\rm ambient})^{1/3}}.\]</div>
+<p>The scaled overpressure and impulse are related to the scaled distance,
+based on the Mach flame speed, as shown in
+<a class="reference internal" href="#bst-p-i"><span class="std std-numref">Fig. 14</span></a> <span class="bibtex-citation" id="id124">[<a class="reference internal" href="references.html#id61" title="Center for Chemical Process Safety. Guidelines for Vapor Cloud Explosion, Pressure Vessel Burst, BLEVE, and Flash Fire Hazards. John Wiley &amp; Sons Ltd., 2010. doi:10.1002/9780470640449.">79</a>]</span>. The
+Mach flame speed selection is an important choice for BST model results,
+and can depend on the fuel being combusted, confinement and congestion
+of the flammable mixture, and other
+factors <span class="bibtex-citation" id="id125">[<a class="reference internal" href="references.html#id61" title="Center for Chemical Process Safety. Guidelines for Vapor Cloud Explosion, Pressure Vessel Burst, BLEVE, and Flash Fire Hazards. John Wiley &amp; Sons Ltd., 2010. doi:10.1002/9780470640449.">79</a>]</span>. The default value in HyRAM+
+for the Mach flame speed is 0.35 (see <a class="reference internal" href="#flame-speed-note"><span class="std std-ref">note below</span></a>),
+based on overpressure observations for
+unconfined releases of hydrogen <span class="bibtex-citation" id="id126">[<a class="reference internal" href="references.html#id70" title="Simon Jallais, Elena Vyazmina, Derek Miller, and J. Kelly Thomas. Hydrogen jet vapor cloud explosion: a model for predicting blast size and application to risk assessment. Process Safety Progress, 37(3):397-410, 2018. doi:10.1002/prs.11965.">78</a>]</span>;
+this value can be changed by the user.</p>
+<div class="admonition note" id="flame-speed-note">
+<p class="admonition-title">Note</p>
+<p>The default Mach flame speed value was 5.2 for HyRAM+ versions 4.0
+and 4.1, which is used for detonations; however for later versions of HyRAM+,
+the default Mach flame speed of 0.35, which agrees with  experimental observations of
+unconfined deflagrations was deemed more appropriate
+for greater accuracy and applicability.</p>
+</div>
+<figure class="align-default" id="bst-p-i">
+<img alt="../_images/BST_P_I.png" src="../_images/BST_P_I.png" />
+<figcaption>
+<p><span class="caption-number">Fig. 14 </span><span class="caption-text">Mapping of scaled distance to scaled overpressure (left) and scaled
+impulse (right) for the BST unconfined overpressure
+model <span class="bibtex-citation" id="id127">[<a class="reference internal" href="references.html#id21" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.1 Technical Reference Manual. Technical Report SAND2022-5649, Sandia National Laboratories, April 2022. doi:10.2172/1865723.">54</a>]</span>.</span><a class="headerlink" href="#bst-p-i" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>The scaled overpressure (<span class="math notranslate nohighlight">\(P^*\)</span>) is the peak overpressure
+(<span class="math notranslate nohighlight">\(P_s\)</span>) relative to ambient pressure (<span class="math notranslate nohighlight">\(P_{\rm ambient}\)</span>),</p>
+<div class="math notranslate nohighlight" id="equation-scaled-overp">
+<span class="eqno">(145)<a class="headerlink" href="#equation-scaled-overp" title="Link to this equation"></a></span>\[P^* = P_s / P_{\rm ambient},\]</div>
+<p>and the impulse (<span class="math notranslate nohighlight">\(I\)</span>) is scaled by the flammable energy
+(<span class="math notranslate nohighlight">\(E_{\rm flam}\)</span>), ambient pressure (<span class="math notranslate nohighlight">\(P_{\rm ambient}\)</span>), and
+speed of sound for air (<span class="math notranslate nohighlight">\(a_{\rm air} = 340\)</span> m/s) as</p>
+<div class="math notranslate nohighlight" id="equation-impulse-bst">
+<span class="eqno">(146)<a class="headerlink" href="#equation-impulse-bst" title="Link to this equation"></a></span>\[I^*_{\rm BST} = \frac{I a_{\rm air}}{(E_{\rm flam} P_{\rm ambient}^2)^{1/3}}.\]</div>
+</section>
+<section id="jallais-model">
+<h4>Jallais Model<a class="headerlink" href="#jallais-model" title="Link to this heading"></a></h4>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Currently the Jallais model is not accessible from the graphical user
+interface, but can be used from the Python package.</p>
+</div>
+<p>The Jallais model is based on the work of Jallais et
+al. <span class="bibtex-citation" id="id128">[<a class="reference internal" href="references.html#id70" title="Simon Jallais, Elena Vyazmina, Derek Miller, and J. Kelly Thomas. Hydrogen jet vapor cloud explosion: a model for predicting blast size and application to risk assessment. Process Safety Progress, 37(3):397-410, 2018. doi:10.1002/prs.11965.">78</a>]</span>. As implemented in HyRAM+, this
+model is based on the BST model above but with a few modifications. For
+calculating the flammable mass (see
+Equation <a class="reference internal" href="#equation-flame-mass">(142)</a>), the Jallais model uses
+flammability limits of 10–75 vol-% hydrogen in air rather than the full
+flammability range for hydrogen of
+4-75 vol-% <span class="bibtex-citation" id="id129">[<a class="reference internal" href="references.html#id70" title="Simon Jallais, Elena Vyazmina, Derek Miller, and J. Kelly Thomas. Hydrogen jet vapor cloud explosion: a model for predicting blast size and application to risk assessment. Process Safety Progress, 37(3):397-410, 2018. doi:10.1002/prs.11965.">78</a>]</span>. The Jallais model calculates the
+flame speed (<span class="math notranslate nohighlight">\(v_f\)</span>) for use in the BST model based on the mass
+flow rate (<span class="math notranslate nohighlight">\(\dot{m}\)</span>) of the leak, as per
+Equation <a class="reference internal" href="#equation-jallaismachflamespeeds">(147)</a>.</p>
+<div class="math notranslate nohighlight" id="equation-jallaismachflamespeeds">
+<span class="eqno">(147)<a class="headerlink" href="#equation-jallaismachflamespeeds" title="Link to this equation"></a></span>\[\begin{split}v_f =
+    \begin{cases}
+        100~{\rm m/s} &amp; \dot{m} &lt; 0.5~{\rm kg/s} \\
+        140~{\rm m/s} &amp; 0.5~{\rm kg/s} &lt; \dot{m} &lt; 1~{\rm kg/s} \\
+        240~{\rm m/s} &amp; 1~{\rm kg/s} &lt; \dot{m} &lt; 10~{\rm kg/s}
+    \end{cases}\end{split}\]</div>
+<p>The flame speed (<span class="math notranslate nohighlight">\(v_f\)</span>) is then used to calculate the Mach flame
+speed (<span class="math notranslate nohighlight">\(M_f\)</span>) for the BST method using the speed of sound in air
+(<span class="math notranslate nohighlight">\(a_{\rm air}\)</span>) in
+Equation <a class="reference internal" href="#equation-machflamespeed">(148)</a>.</p>
+<div class="math notranslate nohighlight" id="equation-machflamespeed">
+<span class="eqno">(148)<a class="headerlink" href="#equation-machflamespeed" title="Link to this equation"></a></span>\[M_f = \frac{v_f}{a_{\rm air}}\]</div>
+<p>The calculated Mach flame speed (<span class="math notranslate nohighlight">\(M_f\)</span>) is then used to select the
+closest (based on absolute value) Mach flame speed curve (see
+<a class="reference internal" href="#bst-p-i"><span class="std std-numref">Fig. 14</span></a>) for use in the BST method.</p>
+<p>As these modifications to the BST method were done specifically for
+hydrogen, this model is only valid for hydrogen.</p>
+</section>
+<section id="tnt-equivalence-model">
+<h4>TNT Equivalence Model<a class="headerlink" href="#tnt-equivalence-model" title="Link to this heading"></a></h4>
+<p>The TNT equivalence method is based on calculating the mass of TNT that
+is equivalent to the energy as the fuel being
+combusted <span class="bibtex-citation" id="id130">[<a class="reference internal" href="references.html#id61" title="Center for Chemical Process Safety. Guidelines for Vapor Cloud Explosion, Pressure Vessel Burst, BLEVE, and Flash Fire Hazards. John Wiley &amp; Sons Ltd., 2010. doi:10.1002/9780470640449.">79</a>]</span>. The flammable mass of fuel
+within the jet/plume (<span class="math notranslate nohighlight">\(m_{flam}\)</span>) is found by volumetrically
+integrating the product of the mass fraction and density of the
+jet/plume that is within the flammability limits (see
+Equation <a class="reference internal" href="#equation-flame-mass">(142)</a>) <span class="bibtex-citation" id="id131">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>.
+The flammable mass is scaled by an equivalence factor
+(<span class="math notranslate nohighlight">\(F_{equiv}\)</span>, 3% by default <span class="bibtex-citation" id="id132">[<a class="reference internal" href="references.html#id61" title="Center for Chemical Process Safety. Guidelines for Vapor Cloud Explosion, Pressure Vessel Burst, BLEVE, and Flash Fire Hazards. John Wiley &amp; Sons Ltd., 2010. doi:10.1002/9780470640449.">79</a>]</span>, and
+the equivalent mass of TNT (<span class="math notranslate nohighlight">\(m_{TNT_{equiv}}\)</span>) is calculated as</p>
+<div class="math notranslate nohighlight" id="equation-tntequivmass">
+<span class="eqno">(149)<a class="headerlink" href="#equation-tntequivmass" title="Link to this equation"></a></span>\[m_{\rm TNT_{\rm equiv}} = F_{\rm equiv} \frac{m_{\rm flam} \Delta H_c}{\Delta H_{c, {\rm TNT}}},\]</div>
+<p>where <span class="math notranslate nohighlight">\(\Delta H_{c, {\rm TNT}} = 4.68\)</span> MJ/kg is the equivalent
+specific blast energy of TNT <a class="footnote-reference brackets" href="#id135" id="id133" role="doc-noteref"><span class="fn-bracket">[</span>*<span class="fn-bracket">]</span></a>. The scaled distance
+(<span class="math notranslate nohighlight">\(R^*_{\rm TNT}\)</span>) is related to the equivalent mass of TNT
+(<span class="math notranslate nohighlight">\(m_{\rm TNT_{\rm equiv}}\)</span>) through the relationship</p>
+<div class="math notranslate nohighlight" id="equation-scaled-distance-tnt">
+<span class="eqno">(150)<a class="headerlink" href="#equation-scaled-distance-tnt" title="Link to this equation"></a></span>\[R^*_{\rm TNT} = \frac{R}{m_{\rm TNT_{\rm equiv}}^{1/3}},\]</div>
+<p>and the scaled overpressure (<span class="math notranslate nohighlight">\(P^*\)</span>) and scaled impulse
+(<span class="math notranslate nohighlight">\(I^*_{\rm TNT}\)</span>) resulting from combustion are related to the
+scaled distance as shown by <a class="reference internal" href="#tnt-p-i"><span class="std std-numref">Fig. 15</span></a>.</p>
+<figure class="align-default" id="tnt-p-i">
+<img alt="../_images/TNT_P_I.png" src="../_images/TNT_P_I.png" />
+<figcaption>
+<p><span class="caption-number">Fig. 15 </span><span class="caption-text">Mapping of scaled distance to scaled overpressure (left) and scaled
+impulse (right) for the TNT equivalence unconfined overpressure
+model <span class="bibtex-citation" id="id134">[<a class="reference internal" href="references.html#id21" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.1 Technical Reference Manual. Technical Report SAND2022-5649, Sandia National Laboratories, April 2022. doi:10.2172/1865723.">54</a>]</span>.</span><a class="headerlink" href="#tnt-p-i" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>The scaled overpressure (<span class="math notranslate nohighlight">\(P^*\)</span>) is the overpressure (<span class="math notranslate nohighlight">\(P_s\)</span>)
+relative to ambient pressure (see
+Equation <a class="reference internal" href="#equation-scaled-overp">(145)</a>), and the impulse
+(<span class="math notranslate nohighlight">\(I\)</span>) is scaled by the third root of the TNT mass
+(<span class="math notranslate nohighlight">\(m_{\rm TNT_{\rm equiv}}\)</span>), or</p>
+<div class="math notranslate nohighlight" id="equation-scaled-impulse-tnt">
+<span class="eqno">(151)<a class="headerlink" href="#equation-scaled-impulse-tnt" title="Link to this equation"></a></span>\[I^*_{\rm TNT} = \frac{I}{m_{\rm TNT_{\rm equiv}}^{1/3}}.\]</div>
+<aside class="footnote-list brackets">
+<aside class="footnote brackets" id="id135" role="doc-footnote">
+<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id133">*</a><span class="fn-bracket">]</span></span>
+<p>Previous versions of HyRAM+ (e.g., <span class="bibtex-citation" id="id136">[<a class="reference internal" href="references.html#id21" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.1 Technical Reference Manual. Technical Report SAND2022-5649, Sandia National Laboratories, April 2022. doi:10.2172/1865723.">54</a>]</span>)
+had a separate Engineering Toolkit calculation that used a slightly
+different value for the TNT blast energy.</p>
+</aside>
+</aside>
+</section>
+<section id="bauwens-method">
+<h4>Bauwens Method<a class="headerlink" href="#bauwens-method" title="Link to this heading"></a></h4>
+<p>The Bauwens method for unconfined overpressure calculation is based on
+the work of Bauwens and
+Dorofeev <span class="bibtex-citation" id="id137">[<a class="reference internal" href="references.html#id58" title="C. Regis L. Bauwens and Sergey B. Dorofeev. Modeling detonation limits for arbitrary non-uniform concentration distributions in fuel–air mixtures. Combustion and Flame, 221:338-345, 2020. doi:10.1016/j.combustflame.2020.08.003.">80</a>, <a class="reference internal" href="references.html#id59" title="C. Regis L. Bauwens and Sergey B. Dorofeev. Quantifying the potential consequences of a detonation in a hydrogen jet release. In Proceedings of the International Conference on Hydrogen Safety (ICHS 2019). Adelaide (Austrailia), September 24-26 2019. URL: https://hysafe.info/uploads/papers/2019/279.pdf.">81</a>]</span>. In this method,
+the detonable mass within the unconfined jet/plume is calculated and
+the overpressure is based on detonation of that mass of
+fuel <span class="bibtex-citation" id="id138">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>. Due to the dependence of this
+model on detonation cell size, it has not been updated to work with
+mixtures/blends yet <span class="bibtex-citation" id="id139">[<a class="reference internal" href="references.html#id22" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 5.0 Technical Reference Manual. Technical Report SAND2022-16425, Sandia National Laboratories, November 2022. doi:10.2172/1900089.">44</a>]</span>.</p>
+<p>The detonation cell size (<span class="math notranslate nohighlight">\(\lambda_{det}\)</span>) is calculated at each
+point in the jet/plume, based on equivalence ratio (<span class="math notranslate nohighlight">\(\phi\)</span>) and
+fits to data from the detonation
+database <span class="bibtex-citation" id="id140">[<a class="reference internal" href="references.html#id60" title="California Institute of Technology and Joseph E. Shepherd. Detonation Database. https://shepherd.caltech.edu/detn_db/html/db_10.html.">82</a>]</span>. The fits to the data
+are based on a polynomial fit in log-log
+space <span class="bibtex-citation" id="id141">[<a class="reference internal" href="references.html#id21" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.1 Technical Reference Manual. Technical Report SAND2022-5649, Sandia National Laboratories, April 2022. doi:10.2172/1865723.">54</a>]</span>:</p>
+<div class="math notranslate nohighlight" id="equation-polynomial-fit-bauwens">
+<span class="eqno">(152)<a class="headerlink" href="#equation-polynomial-fit-bauwens" title="Link to this equation"></a></span>\[\ln \lambda_{det} = a + b \ln \phi + c (\ln \phi)^2 + d (\ln \phi)^3 + e (\ln \phi)^4,\]</div>
+<p>where the parameters <span class="math notranslate nohighlight">\(a\)</span>–<span class="math notranslate nohighlight">\(e\)</span> are given in
+<a class="reference internal" href="#tab-detonationcellsizeparameters"><span class="std std-numref">Table 21</span></a>. The equivalence ratio
+(<span class="math notranslate nohighlight">\(\phi\)</span>) is calculated from the mole fraction field (<span class="math notranslate nohighlight">\(X\)</span>,
+see <a class="reference internal" href="#subsection-jet-plume"><span class="std std-ref">Gas Jet/Plume</span></a>) and the stoichiometric fuel to
+air ratio (<span class="math notranslate nohighlight">\({\rm FAR}_s\)</span>) as</p>
+<div class="math notranslate nohighlight" id="equation-equivalence-ratio-bauwens">
+<span class="eqno">(153)<a class="headerlink" href="#equation-equivalence-ratio-bauwens" title="Link to this equation"></a></span>\[\phi = \frac{X/(1-X)}{{\rm FAR}_s}\]</div>
+<p>where</p>
+<div class="math notranslate nohighlight" id="equation-far-bauwens">
+<span class="eqno">(154)<a class="headerlink" href="#equation-far-bauwens" title="Link to this equation"></a></span>\[{\rm FAR}_s = \frac{1}{4.76\frac{1+3n_C}{2}},\]</div>
+<p>where <span class="math notranslate nohighlight">\(n_C\)</span> is the number of carbon atoms in the fuel.</p>
+<table class="docutils align-default" id="tab-detonationcellsizeparameters">
+<caption><span class="caption-number">Table 21 </span><span class="caption-text">Detonation cell size fitted parameters</span><a class="headerlink" href="#tab-detonationcellsizeparameters" title="Link to this table"></a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p><strong>Fuel</strong></p></th>
+<th class="head"><p><strong>a</strong></p></th>
+<th class="head"><p><strong>b</strong></p></th>
+<th class="head"><p><strong>c</strong></p></th>
+<th class="head"><p><strong>d</strong></p></th>
+<th class="head"><p><strong>e</strong></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>H<span class="math notranslate nohighlight">\(_2\)</span></p></td>
+<td><p>2.94771698</p></td>
+<td><p>-0.16536739</p></td>
+<td><p>2.2608031</p></td>
+<td><p>-1.18064551</p></td>
+<td><p>0.45823461</p></td>
+</tr>
+<tr class="row-odd"><td><p>CH<span class="math notranslate nohighlight">\(_4\)</span></p></td>
+<td><p>5.768321</p></td>
+<td><p>1.13938677</p></td>
+<td><p>113.36802963</p></td>
+<td><p>0</p></td>
+<td><p>0</p></td>
+</tr>
+<tr class="row-even"><td><p>C<span class="math notranslate nohighlight">\(_3\)</span>H<span class="math notranslate nohighlight">\(_8\)</span></p></td>
+<td><p>4.44856885</p></td>
+<td><p>-0.73108257</p></td>
+<td><p>5.50526263</p></td>
+<td><p>0</p></td>
+<td><p>0</p></td>
+</tr>
+</tbody>
+</table>
+<p>The fits and data for different fuels are shown in
+<a class="reference internal" href="#detonation-cell-size"><span class="std std-numref">Fig. 16</span></a>.</p>
+<figure class="align-default" id="detonation-cell-size">
+<img alt="../_images/detonation_cell_size.png" src="../_images/detonation_cell_size.png" />
+<figcaption>
+<p><span class="caption-number">Fig. 16 </span><span class="caption-text">Detonation cell size data (points) from the detonation
+database <span class="bibtex-citation" id="id142">[<a class="reference internal" href="references.html#id60" title="California Institute of Technology and Joseph E. Shepherd. Detonation Database. https://shepherd.caltech.edu/detn_db/html/db_10.html.">82</a>]</span> and fits to the data
+(lines) on a linear (left) and logarithmic (right)
+scale <span class="bibtex-citation" id="id143">[<a class="reference internal" href="references.html#id21" title="Brian D. Ehrhart, Ethan S. Hecht, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.1 Technical Reference Manual. Technical Report SAND2022-5649, Sandia National Laboratories, April 2022. doi:10.2172/1865723.">54</a>]</span>.</span><a class="headerlink" href="#detonation-cell-size" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<p>Once the detonation cell size is calculated, the gradient in the radial
+direction of the detonation cell size (<span class="math notranslate nohighlight">\(d\lambda_{det}/dr\)</span>) is
+found numerically <span class="bibtex-citation" id="id144">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>. In addition, the
+number of cells that fit within the layer (<span class="math notranslate nohighlight">\(n_{\lambda_{det}}\)</span>) is
+numerically calculated as</p>
+<div class="math notranslate nohighlight" id="equation-num-cells-bauwens">
+<span class="eqno">(155)<a class="headerlink" href="#equation-num-cells-bauwens" title="Link to this equation"></a></span>\[n_{\lambda_{det}} = \int_0^r \frac{dr}{\lambda_{det}(r)}.\]</div>
+<p>Detonations are presumed to propagate in areas that are within the
+flammability limits, with a detonation cell size gradient less than 0.1
+(<span class="math notranslate nohighlight">\(d\lambda_{det}/dr\)</span> &lt; 0.1), and where there are at least five
+cells within the layer (<span class="math notranslate nohighlight">\(n_{\lambda_{det}} \geq 5\)</span>). The mass of
+fuel within the jet/plume that meets these constraints is calculated as
+the detonable mass (<span class="math notranslate nohighlight">\(m_{\rm det}\)</span>). In equation form,</p>
+<div class="math notranslate nohighlight" id="equation-fuel-mass-bauwens">
+<span class="eqno">(156)<a class="headerlink" href="#equation-fuel-mass-bauwens" title="Link to this equation"></a></span>\[m_{\rm det} = \int_{S = 0}^{\infty}\left(\int_{r=0}^{\infty}\rho Y 2\pi r dr\right) dS,~~~~~{\rm where}~Y_{\rm lean}\leq Y\leq Y_{\rm rich},~d\lambda_{det}/dr &lt; 0.1,~{\rm and~}n_{\lambda_{det}} \geq 5.\]</div>
+<p>The dimensionless distance (<span class="math notranslate nohighlight">\(R^*_{\rm Bauwens}\)</span>) from the center
+of the detonable region is calculated as</p>
+<div class="math notranslate nohighlight" id="equation-distance-bauwens">
+<span class="eqno">(157)<a class="headerlink" href="#equation-distance-bauwens" title="Link to this equation"></a></span>\[R^*_{\rm Bauwens} = R\left(\frac{P_{\rm ambient}}{E_{\rm det}}\right)^{1/3},\]</div>
+<p>where the energy of detonable fuel (<span class="math notranslate nohighlight">\(E_{\rm det}\)</span>) is calculated
+as</p>
+<div class="math notranslate nohighlight" id="equation-energy-bauwens">
+<span class="eqno">(158)<a class="headerlink" href="#equation-energy-bauwens" title="Link to this equation"></a></span>\[E_{\rm det} = m_{\rm det}\Delta H_c .\]</div>
+<p>Finally, the scaled overpressure (<span class="math notranslate nohighlight">\(P^*\)</span>) is calculated as</p>
+<div class="math notranslate nohighlight" id="equation-overpressure-bauwens">
+<span class="eqno">(159)<a class="headerlink" href="#equation-overpressure-bauwens" title="Link to this equation"></a></span>\[P^* = \frac{0.34}{(R^*_{\rm Bauwens})^{4/3}} + \frac{0.062}{(R^*_{\rm Bauwens})^{2}}+ \frac{0.0033}{(R^*_{\rm Bauwens})^{3}}.\]</div>
+<p>To prevent infinite overpressure calculation and division by zero
+errors, the scaled distance, <span class="math notranslate nohighlight">\(R^*\)</span>, is limited to a minimum value
+of 0.01 and any scaled distances less than that will use 0.01 in
+calculation of the scaled overpressure.</p>
+<p>There is currently no calculation of impulse for this model. This means
+that the overpressure probit models in
+<a class="reference internal" href="qra.html#subsection-overpharm"><span class="std std-ref">Overpressure Harm</span></a> that use impulse cannot
+be used with this model <span class="bibtex-citation" id="id145">[<a class="reference internal" href="references.html#id20" title="Ethan S. Hecht, Brian D. Ehrhart, Myra L. Blaylock, Erin E. Carrier, Katrina M. Groth, and John T. Reynolds. Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+) Version 4.0 Technical Reference Manual. Technical Report SAND2021-14813, Sandia National Laboratories, November 2021. doi:10.2172/1832082.">32</a>]</span>.</p>
+</section>
+</section>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="qra.html" class="btn btn-neutral float-left" title="Quantitative Risk Assessment Models" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="implementation.html" class="btn btn-neutral float-right" title="Implementation Details" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2015-2026 National Technology &amp; Engineering Solutions of Sandia, LLC (NTESS).
+Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain
+rights in this software.
+
+You should have received a copy of the GNU General Public License along with
+HyRAM+. If not, see https://www.gnu.org/licenses/.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

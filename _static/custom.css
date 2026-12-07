@@ -1,0 +1,14 @@
+/* Center the equation formula itself */
+div.math p {
+    text-align: center;
+}
+
+/* Force the equation number to the far right */
+.eqno {
+    float: right;
+}
+
+div[role="contentinfo"] p::after {
+  content: "\A" var(--sand-number);
+  white-space: pre;
+}

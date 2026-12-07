@@ -1,0 +1,251 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Technical Reference Manual &mdash; hyram 7.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+      <link rel="stylesheet" type="text/css" href="_static/custom.css?v=e5f539bb" />
+
+  
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=0d2a8836"></script>
+      <script src="_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Acknowledgements" href="trm/acknowledgements.html" />
+    <link rel="prev" title="HyRAM+ Documentation" href="index.html" />
+   
+  <style>
+    div[role="contentinfo"] p::before {
+      content: "SAND2026-27645W";
+      display: block;
+      margin-bottom: 0.5em;
+    }
+  </style>
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html">
+            
+              <img src="_static/banner_slim_lg.jpg" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Documentation</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Technical Reference Manual</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="trm/acknowledgements.html">Acknowledgements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trm/introduction.html">Introduction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trm/qra.html">Quantitative Risk Assessment Models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trm/physics.html">Physics Models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trm/implementation.html">Implementation Details</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trm/references.html">References</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Python Package</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="py/hyram.html">hyram</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">hyram</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Technical Reference Manual</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/trm.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="technical-reference-manual">
+<h1>Technical Reference Manual<a class="headerlink" href="#technical-reference-manual" title="Link to this heading"></a></h1>
+<p>The Hydrogen Plus Other Alternative Fuels Risk Assessment Models (HyRAM+)
+software is an open-source toolkit that provides publicly
+available models and default input values to enable straightforward and
+consistent safety assessments for hydrogen and other alternative fuel
+systems, such as natural gas and propane. The HyRAM+ quantitative risk
+assessment calculation incorporates annual likelihood of leaks or
+failures for both compressed gaseous and liquefied flammable fuels, as
+well as probabilistic models for the effects of heat flux and
+overpressure. HyRAM+ contains experimentally validated models of various
+aspects of release behavior, including orifice flow, unignited
+dispersion, and flame behavior. This documentation provides a description of
+the methodology and models contained in HyRAM+.</p>
+<div class="toctree-wrapper compound">
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="trm/acknowledgements.html">Acknowledgements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="trm/introduction.html">Introduction</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="trm/introduction.html#design-goals-and-limitations">Design Goals and Limitations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trm/introduction.html#summary-of-changes-made">Summary of Changes Made</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="trm/qra.html">Quantitative Risk Assessment Models</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="trm/qra.html#frequency-of-a-release">Frequency of a Release</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#frequency-of-random-leaks">Frequency of Random Leaks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#default-component-counts">Default Component Counts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#default-component-leak-frequencies">Default Component Leak Frequencies</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#frequency-of-dispenser-releases">Frequency of Dispenser Releases</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#default-dispenser-failure-probabilities">Default Dispenser Failure Probabilities</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="trm/qra.html#outcome-likelihood-of-a-release">Outcome Likelihood of a Release</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#default-detection-and-isolation-probability">Default Detection and Isolation Probability</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#default-ignition-probabilities">Default Ignition Probabilities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#default-pool-explosion-probability">Default Pool Explosion Probability</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="trm/qra.html#consequence-models">Consequence Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#occupant-locations">Occupant Locations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#shutdown-scenario-consequences">Shutdown Scenario Consequences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#dissipation-scenario-consequences">Dissipation Scenario Consequences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#jet-fire-scenario-consequences">Jet Fire Scenario Consequences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#jet-explosion-scenario-consequences">Jet Explosion Scenario Consequences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#pool-explosion-scenario-consequences">Pool Explosion Scenario Consequences</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="trm/qra.html#harm-and-loss-models">Harm and Loss Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#thermal-harm">Thermal Harm</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#overpressure-harm">Overpressure Harm</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="trm/qra.html#risk-metrics">Risk Metrics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trm/qra.html#uncertainty-quantification">Uncertainty Quantification</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#inputs">Inputs</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="trm/qra.html#default-component-leak-frequency-distributions">Default Component Leak Frequency Distributions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="trm/qra.html#default-dispenser-failure-probability-distributions">Default Dispenser Failure Probability Distributions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="trm/qra.html#default-occupant-locations">Default Occupant Locations</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="trm/qra.html#workflow">Workflow</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="trm/physics.html">Physics Models</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="trm/physics.html#properties-of-the-fluids">Properties of the Fluids</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#equation-of-state">Equation of State</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#combustion">Combustion</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="trm/physics.html#pool-formation">Pool Formation</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#engineering">Engineering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#gas-accumulation-over-spreading-pools-gasp">Gas Accumulation over Spreading Pools (GASP)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#shallow-water-equations">Shallow water equations</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="trm/physics.html#developing-flow">Developing Flow</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#orifice-flow">Orifice Flow</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#notional-nozzles">Notional Nozzles</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#initial-entrainment-and-heating">Initial Entrainment and Heating</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#establishment-of-a-gaussian-profile">Establishment of a Gaussian Profile</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="trm/physics.html#unignited-releases">Unignited Releases</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#gas-jet-plume">Gas Jet/Plume</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#tank-mass">Tank Mass</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#tank-emptying">Tank Emptying</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#accumulation-in-confined-areas-enclosures">Accumulation in Confined Areas/Enclosures</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="trm/physics.html#ignited-releases">Ignited Releases</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#flame-correlations">Flame Correlations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#jet-flame-with-buoyancy-correction">Jet Flame with Buoyancy Correction</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#radiation-from-a-curved-flame">Radiation From a Curved Flame</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#overpressure-in-enclosures">Overpressure in Enclosures</a></li>
+<li class="toctree-l3"><a class="reference internal" href="trm/physics.html#unconfined-overpressure">Unconfined Overpressure</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="trm/physics.html#baker-strehlow-tang-bst-model">Baker-Strehlow-Tang (BST) Model</a></li>
+<li class="toctree-l4"><a class="reference internal" href="trm/physics.html#jallais-model">Jallais Model</a></li>
+<li class="toctree-l4"><a class="reference internal" href="trm/physics.html#tnt-equivalence-model">TNT Equivalence Model</a></li>
+<li class="toctree-l4"><a class="reference internal" href="trm/physics.html#bauwens-method">Bauwens Method</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="trm/implementation.html">Implementation Details</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="trm/implementation.html#python-calculation-dependencies">Python Calculation Dependencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="trm/implementation.html#unit-conversions">Unit Conversions</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="trm/references.html">References</a></li>
+</ul>
+</div>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="index.html" class="btn btn-neutral float-left" title="HyRAM+ Documentation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="trm/acknowledgements.html" class="btn btn-neutral float-right" title="Acknowledgements" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2015-2026 National Technology &amp; Engineering Solutions of Sandia, LLC (NTESS).
+Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government retains certain
+rights in this software.
+
+You should have received a copy of the GNU General Public License along with
+HyRAM+. If not, see https://www.gnu.org/licenses/.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
